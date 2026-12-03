@@ -25,9 +25,12 @@
     "kit:typecheck": "yarn workspace @elvis8899/kit-routes typecheck && yarn workspace @elvis8899/kit-eslint-config typecheck",
     "kit:test": "yarn workspace @elvis8899/kit-routes test && yarn workspace @elvis8899/kit-eslint-config test",
     "kit:format": "yarn workspace @elvis8899/kit-routes format && yarn workspace @elvis8899/kit-eslint-config format",
-    "kit:format:check": "yarn workspace @elvis8899/kit-routes format:check && yarn workspace @elvis8899/kit-eslint-config format:check"
+    "kit:format:check": "yarn workspace @elvis8899/kit-routes format:check && yarn workspace @elvis8899/kit-eslint-config format:check",
+    "changeset": "changeset",
+    "kit:release": "yarn kit:build && changeset publish"
   },
   "devDependencies": {
+    "@changesets/cli": "^2.31.1",
     "husky": "^9.1.7",
     "prettier": "^3.9.10",
     "prettier-plugin-organize-imports": "^4.3.0",

@@ -1,0 +1,85 @@
+name: Kit
+
+# The @elvis8899/kit-* packages (packages/kit*): built and tested on every
+# change to them, and released to npmjs.com from main (packages/README.md)
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "packages/kit*/**"
+      - ".changeset/**"
+      - "package.json"
+      - "yarn.lock"
+      - ".github/workflows/kit.yml"
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "packages/kit*/**"
+      - ".changeset/**"
+      - "package.json"
+      - "yarn.lock"
+      - ".github/workflows/kit.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Use Node.js from .nvmrc
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      # The install's postinstall builds the kit and the contracts
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile
+      - name: Format
+        run: yarn kit:format:check
+      # TypeScript 7 over the sources and the specs (the build is 6's)
+      - name: Type check
+        run: yarn kit:typecheck
+      - name: Test
+        run: yarn kit:test
+
+  # Changesets: while changesets are pending on main, opens (or updates) the
+  # "Version the kit" pull request that applies them (versions, changelogs);
+  # once it's merged, publishes every kit package whose version isn't on
+  # npm yet. Skipped until the repository's NPM_TOKEN secret is set
+  release:
+    needs: test
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      # npm's provenance statement, which links each version to this build
+      id-token: write
+    env:
+      NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+        if: env.NPM_TOKEN != ''
+      - name: Use Node.js from .nvmrc
+        if: env.NPM_TOKEN != ''
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          registry-url: https://registry.npmjs.org
+      - name: Install dependencies
+        if: env.NPM_TOKEN != ''
+        run: yarn install --frozen-lockfile
+      - name: Version or publish
+        if: env.NPM_TOKEN != ''
+        uses: changesets/action@v1
+        with:
+          version: yarn changeset version
+          # Builds the kit, then publishes what npm doesn't have
+          publish: yarn kit:release
+          title: Version the kit
+          commit: Version the kit
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NPM_CONFIG_PROVENANCE: "true"
