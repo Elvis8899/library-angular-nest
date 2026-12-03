@@ -1,0 +1,110 @@
+# @elvis8899/kit-routes
+
+An API's routes declared once, with [Zod](https://zod.dev) 4: the server serves each route from its declaration and the client calls it by its method and path, both typed from the same schemas. It depends on nothing but `zod` (a peer dependency), and ships as ESM with its types.
+
+```bash
+yarn add @elvis8899/kit-routes zod
+```
+
+Part of the `@elvis8899/kit-*` packages, which share one version number (see [`packages/README.md`](../README.md)).
+
+## What it holds
+
+- **Routes**: `route.get | post | put | delete(path, spec)`, `oneOf(X, Y)`, and the types read from a route: `RouteRequest` (what a client sends), `RouteAnswer` (what it receives), `RouteCall` (what the server's binding receives: path parameters and query string as text), `RouteSent` (what the server's handler returns, `Date`s before JSON), `RouteErrorCode` (the codes a route's `errors` list), `PathParams`, `RouteTable` and `ApiRoutesOf` (every route by `"METHOD path"`).
+- **Named contracts**: `contract(schema, { id, description })` names a schema for the OpenAPI document; `contracts` is the registry, `contractSchemas()` the OpenAPI 3.0 components, `contractRef`, `contractList` and `contractQuery` the pieces a route's documentation uses.
+- **Wire helpers**: `Timestamp` (an ISO string on the wire, a `Date` on the server), `Sent<X>`, `page(item)` and `Page<Item>`, `PageQuery`, `optionalParam`, `QueryString<X>` and `QueryParams<X>` (a query string as the server receives it and as a client sends it).
+- **Errors**: `ErrorCode` (`<module>.<what>`), `ApiErrorBody`, and the interfaces an app merges into: `ErrorDetailsOf` (what some codes send as `details`) and `ErrorLocales` (the languages an error's `messages` are written in).
+
+The page helpers' descriptions, which the OpenAPI document shows, are in Portuguese.
+
+## Usage
+
+An app keeps its contracts in a package of its own (`@my-app/contracts`) and builds them on the kit. A domain declares its schemas and its route table:
+
+```ts
+// book/schemas.ts
+import { z } from "zod";
+import { contract, page, Timestamp } from "@elvis8899/kit-routes";
+
+export const BookRequest = contract(z.object({ title: z.string().min(1) }), { id: "BookRequest", description: "A book's details" });
+export type BookRequest = z.input<typeof BookRequest>;
+
+export const BookResponse = contract(z.object({ id: z.guid(), title: z.string(), addedAt: Timestamp }), { id: "BookResponse" });
+export const BookPage = contract(page(BookResponse), { id: "BookPage" });
+```
+
+```ts
+// book/routes.ts
+import { optionalParam, PageQuery, route } from "@elvis8899/kit-routes";
+import { z } from "zod";
+import { BookPage, BookRequest, BookResponse } from "./schemas.js";
+
+export const BookQuery = PageQuery.extend({
+  available: optionalParam(z.stringbool()),
+});
+
+export const bookRoutes = {
+  books: route.get("books", { query: BookQuery, answers: BookPage }),
+  book: route.get("books/:id", { answers: BookResponse, errors: ["book.notFound"] }),
+  addBook: route.post("books", {
+    body: BookRequest,
+    answers: BookResponse,
+    status: 201,
+    errors: [["book.titleTaken", "details.bookId: the book with that title"]],
+  }),
+  removeBook: route.delete("books/:id", { status: 204, errors: ["book.notFound"] }),
+};
+```
+
+All the tables together give the client its routes by `"METHOD path"`:
+
+```ts
+// apiRoutes.ts
+import type { ApiRoutesOf } from "@elvis8899/kit-routes";
+import { bookRoutes } from "./book/routes.js";
+import { userRoutes } from "./user/routes.js";
+
+export const apiRouteTables = { book: bookRoutes, user: userRoutes };
+export type ApiRoutes = ApiRoutesOf<typeof apiRouteTables>;
+```
+
+The types follow from the routes:
+
+```ts
+import type { RouteAnswer, RouteCall, RouteErrorCode, RouteRequest, RouteSent } from "@elvis8899/kit-routes";
+
+type Add = ApiRoutes["POST books"];
+RouteRequest<Add>; // { body: { title: string } }
+RouteAnswer<Add>; // { id: string; title: string; addedAt: string }
+RouteSent<Add>; // { id: string; title: string; addedAt: Date }
+RouteErrorCode<Add>; // "book.titleTaken"
+
+type List = ApiRoutes["GET books"];
+RouteRequest<List>; // { query?: { page?: number; limit?: number; available?: boolean } }
+RouteCall<List>; // { query: { page?: string; limit?: string; available?: string } }
+```
+
+An app's error details and languages are declaration merging, once, in its contracts:
+
+```ts
+// errors.ts
+export {};
+
+declare module "@elvis8899/kit-routes" {
+  interface ErrorDetailsOf {
+    "book.titleTaken": { bookId: string };
+  }
+  interface ErrorLocales {
+    "pt-BR": true;
+    "en-US": true;
+  }
+}
+```
+
+`ApiErrorBody<"book.titleTaken">` then has `details?: { bookId: string }` and `messages: { "pt-BR": string; "en-US": string }`. With no `ErrorLocales`, an error's body has no `messages`.
+
+The registry is a module-level value: the app and the kit must load one copy of the kit (and of `zod`), as a workspace or a deduplicated install does.
+
+## Development
+
+From the repository's root: `yarn kit:build`, `yarn kit:test`. In this folder: `yarn build` (TypeScript 6, to `dist/`), `yarn typecheck` (TypeScript 7, the specs included), `yarn test` (100% coverage).

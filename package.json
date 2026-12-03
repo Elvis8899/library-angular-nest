@@ -11,16 +11,21 @@
     "packages/*"
   ],
   "scripts": {
-    "postinstall": "yarn contracts:build",
+    "postinstall": "yarn kit:build && yarn contracts:build",
     "prepare": "husky",
     "format:staged": "pretty-quick --staged --pattern \"frontend/**\" --pattern \"backend/**\" --pattern \"packages/**\"",
-    "build": "yarn contracts:build && yarn workspace backend build && yarn workspace frontend build",
-    "lint": "yarn workspace @library/contracts format && yarn workspace backend lint && yarn workspace frontend lint",
-    "lint:check": "yarn workspace @library/contracts format:check && yarn workspace backend lint:check && yarn workspace frontend lint:check && yarn workspace frontend lint:styles",
-    "typecheck": "yarn contracts:build && yarn workspace backend typecheck && yarn workspace frontend typecheck",
-    "test": "yarn workspace @library/contracts test && yarn workspace backend test:cov && yarn workspace frontend test",
+    "build": "yarn kit:build && yarn contracts:build && yarn workspace backend build && yarn workspace frontend build",
+    "lint": "yarn kit:format && yarn workspace @library/contracts format && yarn workspace backend lint && yarn workspace frontend lint",
+    "lint:check": "yarn kit:format:check && yarn workspace @library/contracts format:check && yarn workspace backend lint:check && yarn workspace frontend lint:check && yarn workspace frontend lint:styles",
+    "typecheck": "yarn kit:build && yarn contracts:build && yarn kit:typecheck && yarn workspace backend typecheck && yarn workspace frontend typecheck",
+    "test": "yarn kit:test && yarn workspace @library/contracts test && yarn workspace backend test:cov && yarn workspace frontend test",
     "contracts:build": "yarn workspace @library/contracts build",
-    "contracts:watch": "yarn workspace @library/contracts watch"
+    "contracts:watch": "yarn workspace @library/contracts watch",
+    "kit:build": "yarn workspace @elvis8899/kit-routes build",
+    "kit:typecheck": "yarn workspace @elvis8899/kit-routes typecheck",
+    "kit:test": "yarn workspace @elvis8899/kit-routes test",
+    "kit:format": "yarn workspace @elvis8899/kit-routes format",
+    "kit:format:check": "yarn workspace @elvis8899/kit-routes format:check"
   },
   "devDependencies": {
     "husky": "^9.1.7",
