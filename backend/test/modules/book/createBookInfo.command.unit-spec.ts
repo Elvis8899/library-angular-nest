@@ -1,38 +1,32 @@
 import {
-  CreateBookInfo,
-  CreateBookInfoHandler,
-} from "@modules/book/commands/createBookInfo/createBookInfo.command";
+  DomainEventPublisher,
+  executeTask,
+  HttpError,
+} from "@elvis8899/kit-server";
+import { CreateBookInfo } from "@modules/book/commands/createBookInfo.command";
 import { BookInfoRepository } from "@modules/book/database/bookInfo.repository.port";
-import { UnprocessableEntityException } from "@nestjs/common";
-import { DomainEventPublisher } from "@shared/domainEventPublisher/domainEventPublisher";
 import {
   Resource,
   RESOURCE_CHANGED,
 } from "@shared/domainEventPublisher/resourceChanged.event";
-import { executeTask } from "@shared/utils/application/executeTask";
 import { BookInfoBuilder } from "@test/modules/book/bookInfoBuilder";
 import { useHandlerModule } from "@test/util/handlerModule";
 
 //Adapters
 
 describe("[Unit] Create BookInfo", () => {
-  const ctx = useHandlerModule(
-    { providers: [CreateBookInfoHandler] },
-    (get) => ({
-      bookInfoRepository: get(BookInfoRepository),
-      createBookInfoHandler: get(CreateBookInfoHandler),
-      eventBookInfo: get(DomainEventPublisher),
-    }),
-  );
+  const ctx = useHandlerModule({ providers: [CreateBookInfo] }, (get) => ({
+    bookInfoRepository: get(BookInfoRepository),
+    createBookInfoHandler: get(CreateBookInfo),
+    eventBookInfo: get(DomainEventPublisher),
+  }));
 
   it("Should create bookInfo if bookInfo is valid", async () => {
     //Given a potentially valid bookInfo
     const bookInfo = new BookInfoBuilder().buildCreateDTO();
 
     //When we create a bookInfo
-    const resultPromise = ctx.createBookInfoHandler.execute(
-      new CreateBookInfo(bookInfo),
-    );
+    const resultPromise = ctx.createBookInfoHandler.execute({ book: bookInfo });
 
     //Then it should have created a bookInfo
     const { id } = await resultPromise;
@@ -48,7 +42,7 @@ describe("[Unit] Create BookInfo", () => {
 
     const bookInfo = new BookInfoBuilder().buildCreateDTO();
     //When we create a bookInfo
-    await ctx.createBookInfoHandler.execute(new CreateBookInfo(bookInfo));
+    await ctx.createBookInfoHandler.execute({ book: bookInfo });
 
     //Then it should have created a bookInfo and emitted an event
     // Its event, then the screens' reload
@@ -65,13 +59,11 @@ describe("[Unit] Create BookInfo", () => {
     async (price) => {
       const bookInfo = new BookInfoBuilder().withPrice(price).buildCreateDTO();
 
-      const resultPromise = ctx.createBookInfoHandler.execute(
-        new CreateBookInfo(bookInfo),
-      );
+      const resultPromise = ctx.createBookInfoHandler.execute({
+        book: bookInfo,
+      });
 
-      await expect(resultPromise).rejects.toBeInstanceOf(
-        UnprocessableEntityException,
-      );
+      await expect(resultPromise).rejects.toBeInstanceOf(HttpError);
       const bookInfos = await executeTask(ctx.bookInfoRepository.findAll());
       expect(bookInfos).toEqual([]);
     },

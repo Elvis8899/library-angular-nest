@@ -1,5 +1,5 @@
+import { UUID } from "@elvis8899/kit-server";
 import { LoginRequest, RefreshTokenRequest } from "@library/contracts";
-import { UUID } from "@shared/uuid/uuid";
 import { z } from "zod";
 
 export const LoginInput = LoginRequest;

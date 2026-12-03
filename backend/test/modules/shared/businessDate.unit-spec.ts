@@ -1,4 +1,5 @@
-import { SystemClock } from "@shared/clock/clock";
+import { SystemClock } from "@elvis8899/kit-server";
+import { businessTimeZone } from "@library/contracts";
 import { DbDateColumn } from "@shared/utils/database/dbDateColumn";
 import {
   businessDateOf,
@@ -35,7 +36,7 @@ describe("[Unit] Business dates", () => {
 
 describe("[Unit] Clocks", () => {
   it("Should give the current instant and its business day", () => {
-    const clock = new SystemClock();
+    const clock = new SystemClock(businessTimeZone);
     const before = Date.now();
 
     const now = clock.now().getTime();

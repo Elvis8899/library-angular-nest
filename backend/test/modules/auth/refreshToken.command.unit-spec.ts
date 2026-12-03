@@ -1,9 +1,8 @@
-import {
-  RefreshTokenCommand,
-  RefreshTokenCommandHandler,
-} from "@modules/auth/commands/refreshToken/refreshToken.command";
+import { executeTask, HttpError, O } from "@elvis8899/kit-server";
+import { RefreshTokenCommand } from "@modules/auth/commands/refreshToken.command";
 import { FakeRefreshSessionRepository } from "@modules/auth/database/fakeRefreshSession.repository";
 import { InvalidRefreshTokenException } from "@modules/auth/domain/auth.errors";
+import { JwtService } from "@modules/auth/utils/jwtService";
 import {
   generateTokens,
   getSignTokenParams,
@@ -11,10 +10,6 @@ import {
   refreshVerifyOptions,
 } from "@modules/auth/utils/tokens";
 import { UserRepository } from "@modules/user/database/user.repository.port";
-import { UnprocessableEntityException } from "@nestjs/common";
-import { JwtService } from "@nestjs/jwt";
-import { executeTask } from "@shared/utils/application/executeTask";
-import { O } from "@shared/utils/application/monads";
 import { UserBuilder } from "@test/dataBuilders/userBuilder";
 import { createTestId, TableNameEnum } from "@test/util/defaultIds";
 import { useHandlerModule } from "@test/util/handlerModule";
@@ -27,9 +22,7 @@ describe("[Unit] Refresh token", () => {
   };
 
   const refresh = (refreshToken: string) =>
-    ctx.refreshTokenCommandHandler.execute(
-      new RefreshTokenCommand({ refreshToken }),
-    );
+    ctx.refreshTokenCommand.execute({ refresh: { refreshToken } });
 
   // A logged in user: stored, with a refresh session and its token
   const login = async () => {
@@ -45,15 +38,12 @@ describe("[Unit] Refresh token", () => {
     return generateTokens(ctx.jwtService)(user, session);
   };
 
-  const ctx = useHandlerModule(
-    { providers: [JwtService, RefreshTokenCommandHandler] },
-    (get) => ({
-      userRepository: get(UserRepository),
-      refreshSessionRepository: get(FakeRefreshSessionRepository),
-      jwtService: get(JwtService),
-      refreshTokenCommandHandler: get(RefreshTokenCommandHandler),
-    }),
-  );
+  const ctx = useHandlerModule({ providers: [RefreshTokenCommand] }, (get) => ({
+    userRepository: get(UserRepository),
+    refreshSessionRepository: get(FakeRefreshSessionRepository),
+    jwtService: get(JwtService),
+    refreshTokenCommand: get(RefreshTokenCommand),
+  }));
 
   it("Should return new tokens for a valid refresh token", async () => {
     //Given a logged in user
@@ -152,9 +142,7 @@ describe("[Unit] Refresh token", () => {
   });
 
   it("Should not accept an empty refresh token", async () => {
-    await expect(refresh("")).rejects.toBeInstanceOf(
-      UnprocessableEntityException,
-    );
+    await expect(refresh("")).rejects.toBeInstanceOf(HttpError);
   });
 
   it("Should not refresh a deactivated account's token", async () => {

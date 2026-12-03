@@ -1,9 +1,9 @@
+import { E } from "@elvis8899/kit-server";
 import {
   BookItem,
   BookItemStatus,
   ensureAvailable,
 } from "@modules/book/domain/bookItem.entity";
-import { E } from "@shared/utils/application/monads";
 import { createTestId, TableNameEnum } from "@test/util/defaultIds";
 
 describe("[Unit] BookItem rules", () => {

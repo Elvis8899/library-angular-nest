@@ -1,11 +1,11 @@
-import { HttpStatus } from "@nestjs/common";
+import { errorAnswer, FPF } from "@elvis8899/kit-server";
 import {
   DomainError,
   DomainErrorKindEnum,
   unknownException,
 } from "@shared/utils/domain/shared.errors";
-import { toHttpException } from "@shared/utils/http/domainError.filter";
 import { ErrorCodeCase, itAnswersWithErrorCodes } from "@test/util/errorCodes";
+import { HttpStatus } from "@test/util/httpStatus";
 
 // Each kind's status, which every module's error is answered with
 // (domainErrors.unit-spec.ts checks each against its kind)
@@ -49,27 +49,27 @@ describe("[Unit] unknownException", () => {
     const exception = unknownException(databaseError);
 
     expect(exception.cause).toBe(databaseError);
-    expect(
-      JSON.stringify(toHttpException(exception).getResponse()),
-    ).not.toContain("User_email_key");
+    expect(JSON.stringify(errorAnswer(exception).body)).not.toContain(
+      "User_email_key",
+    );
   });
 });
 
-describe("[Unit] toHttpException", () => {
+describe("[Unit] A domain error's body", () => {
   it("Should send an error's details in the body, and no details key without them", () => {
     const withDetails = new DomainError(
       DomainErrorKindEnum.Conflict,
       "user.cpfTaken",
       "Com detalhes.",
-      { details: { available: 2 } },
+      { details: FPF.unsafeCoerce<object, never>({ available: 2 }) },
     );
 
-    expect(toHttpException(withDetails).getResponse()).toMatchObject({
+    expect(errorAnswer(withDetails).body).toMatchObject({
       code: "user.cpfTaken",
       details: { available: 2 },
     });
     expect(
-      toHttpException(unknownException(new Error("x"))).getResponse(),
+      errorAnswer(unknownException(new Error("x"))).body,
     ).not.toHaveProperty("details");
   });
 });

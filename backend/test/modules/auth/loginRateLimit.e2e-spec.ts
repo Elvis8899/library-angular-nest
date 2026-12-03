@@ -1,9 +1,9 @@
 import { authConfig } from "@modules/auth/auth.config";
-import { HttpStatus } from "@nestjs/common";
-import { MockAuthGuardBuilder } from "@test/dataBuilders/mockAuthGuardBuilder";
+import { MockAuthCheckBuilder } from "@test/dataBuilders/mockAuthCheckBuilder";
 import { useE2eApp } from "@test/util/e2eApp";
+import { HttpStatus } from "@test/util/httpStatus";
 
-const e2e = useE2eApp({ authGuard: new MockAuthGuardBuilder().build() });
+const e2e = useE2eApp({ authCheck: new MockAuthCheckBuilder().build() });
 
 describe("[e2e] POST /v1/login rate limit", () => {
   const login = (email: string) =>

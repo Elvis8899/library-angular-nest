@@ -1,7 +1,9 @@
 import {
-  UpdateUser,
-  UpdateUserHandler,
-} from "@modules/user/commands/updateUser/updateUser.command";
+  DomainEventPublisher,
+  executeTask,
+  HttpError,
+} from "@elvis8899/kit-server";
+import { UpdateUser } from "@modules/user/commands/updateUser.command";
 import { UserRepository } from "@modules/user/database/user.repository.port";
 import { UserRoleEnum } from "@modules/user/domain/user.entity";
 import {
@@ -9,13 +11,10 @@ import {
   UserEmailAlreadyExistsException,
   UserNotFoundException,
 } from "@modules/user/domain/user.errors";
-import { UnprocessableEntityException } from "@nestjs/common";
-import { DomainEventPublisher } from "@shared/domainEventPublisher/domainEventPublisher";
 import {
   Resource,
   RESOURCE_CHANGED,
 } from "@shared/domainEventPublisher/resourceChanged.event";
-import { executeTask } from "@shared/utils/application/executeTask";
 import { UserBuilder } from "@test/dataBuilders/userBuilder";
 import { useHandlerModule } from "@test/util/handlerModule";
 
@@ -25,9 +24,9 @@ describe("[Unit] Update User", () => {
   const userBuilder = new UserBuilder(1);
   let originalUserId: string;
 
-  const ctx = useHandlerModule({ providers: [UpdateUserHandler] }, (get) => ({
+  const ctx = useHandlerModule({ providers: [UpdateUser] }, (get) => ({
     userRepository: get(UserRepository),
-    updateUserHandler: get(UpdateUserHandler),
+    updateUserHandler: get(UpdateUser),
     eventUser: get(DomainEventPublisher),
   }));
 
@@ -43,9 +42,10 @@ describe("[Unit] Update User", () => {
     const userDTO = userBuilder.buildCreateDTO();
 
     //When we update it
-    const resultPromise = ctx.updateUserHandler.execute(
-      new UpdateUser(userDTO, originalUserId),
-    );
+    const resultPromise = ctx.updateUserHandler.execute({
+      id: originalUserId,
+      changes: userDTO,
+    });
 
     //Then it should have suscessfully updated
     await expect(resultPromise).resolves.toEqual(undefined);
@@ -62,9 +62,10 @@ describe("[Unit] Update User", () => {
 
     //When we update it without optional keys
     userDTO.cpf = "";
-    const resultPromise = ctx.updateUserHandler.execute(
-      new UpdateUser(userDTO, originalUserId),
-    );
+    const resultPromise = ctx.updateUserHandler.execute({
+      id: originalUserId,
+      changes: userDTO,
+    });
 
     //Then it should have updated the user
     await expect(resultPromise).resolves.toEqual(undefined);
@@ -80,9 +81,10 @@ describe("[Unit] Update User", () => {
     const spy = vi.spyOn(ctx.eventUser, "publishEvent");
 
     //When we update the user
-    await ctx.updateUserHandler.execute(
-      new UpdateUser(userDTO, originalUserId),
-    );
+    await ctx.updateUserHandler.execute({
+      id: originalUserId,
+      changes: userDTO,
+    });
 
     //Then it should have updated the user and emitted an event
     // Its event, then the screens' reload
@@ -102,9 +104,10 @@ describe("[Unit] Update User", () => {
     const invalidUserId = "c017f4a9-c458-4ea7-829c-021c6a608503";
 
     //When we update the user with an id that doesn't exist
-    const resultPromise = ctx.updateUserHandler.execute(
-      new UpdateUser(userDTO, invalidUserId),
-    );
+    const resultPromise = ctx.updateUserHandler.execute({
+      id: invalidUserId,
+      changes: userDTO,
+    });
 
     //Then it should have thrown an error and not have updated the user
     await expect(resultPromise).rejects.toBeInstanceOf(UserNotFoundException);
@@ -115,14 +118,13 @@ describe("[Unit] Update User", () => {
     const userDTO = userBuilder.withName("").buildCreateDTO();
 
     //When we update the user
-    const resultPromise = ctx.updateUserHandler.execute(
-      new UpdateUser(userDTO, originalUserId),
-    );
+    const resultPromise = ctx.updateUserHandler.execute({
+      id: originalUserId,
+      changes: userDTO,
+    });
 
     //Then it should have thrown an error and not have updated the user
-    await expect(resultPromise).rejects.toBeInstanceOf(
-      UnprocessableEntityException,
-    );
+    await expect(resultPromise).rejects.toBeInstanceOf(HttpError);
 
     const users = await executeTask(ctx.userRepository.findAll());
     expect(users.length).toEqual(1);
@@ -138,9 +140,10 @@ describe("[Unit] Update User", () => {
 
     //When we update the user to have the other's CPF
     const userDTO = userBuilder.withCPF(other.cpf).buildCreateDTO();
-    const resultPromise = ctx.updateUserHandler.execute(
-      new UpdateUser(userDTO, userBuilder.build().id),
-    );
+    const resultPromise = ctx.updateUserHandler.execute({
+      id: userBuilder.build().id,
+      changes: userDTO,
+    });
 
     //Then it should have thrown an error and not have updated the user
     await expect(resultPromise).rejects.toBeInstanceOf(
@@ -160,9 +163,10 @@ describe("[Unit] Update User", () => {
 
     //When we update the user to have same name
     const userDTO = secondUserBuilder.withEmail(repeatEmail).buildCreateDTO();
-    const resultPromise = ctx.updateUserHandler.execute(
-      new UpdateUser(userDTO, secondUser.id),
-    );
+    const resultPromise = ctx.updateUserHandler.execute({
+      id: secondUser.id,
+      changes: userDTO,
+    });
 
     //Then it should have thrown an error and not have updated the user
     await expect(resultPromise).rejects.toBeInstanceOf(
@@ -177,9 +181,10 @@ describe("[Unit] Update User", () => {
       .buildCreateDTO();
 
     // When we update the user
-    await ctx.updateUserHandler.execute(
-      new UpdateUser(userDTO, originalUserId),
-    );
+    await ctx.updateUserHandler.execute({
+      id: originalUserId,
+      changes: userDTO,
+    });
 
     // Then the name changed, the password and the sessions didn't
     const users = await executeTask(ctx.userRepository.findAll());

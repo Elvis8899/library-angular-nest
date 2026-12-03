@@ -1,8 +1,7 @@
+import { FPF, UUID } from "@elvis8899/kit-server";
 import { UserRequest } from "@library/contracts";
 import { formatDocument } from "@modules/user/domain/document";
 import { User, UserRoleEnum } from "@modules/user/domain/user.entity";
-import { FPF } from "@shared/utils/application/monads";
-import { UUID } from "@shared/uuid/uuid";
 import { createTestId, TableNameEnum } from "@test/util/defaultIds";
 import { z } from "zod";
 

@@ -1,8 +1,8 @@
+import { UUID } from "@elvis8899/kit-server";
 import { BookInfoRequest } from "@library/contracts";
 import { BookItem } from "@modules/book/domain/bookItem.entity";
 import { Money } from "@modules/book/domain/money";
 import { BaseDateEntity } from "@shared/utils/domain/dateEntity.base";
-import { UUID } from "@shared/uuid/uuid";
 import { z } from "zod";
 
 export const BookInfo = z

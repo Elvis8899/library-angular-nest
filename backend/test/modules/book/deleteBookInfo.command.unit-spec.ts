@@ -1,15 +1,11 @@
-import {
-  DeleteBookInfo,
-  DeleteBookInfoHandler,
-} from "@modules/book/commands/deleteBookInfo/deleteBookInfo.command";
+import { DomainEventPublisher, executeTask } from "@elvis8899/kit-server";
+import { DeleteBookInfo } from "@modules/book/commands/deleteBookInfo.command";
 import { BookInfoRepository } from "@modules/book/database/bookInfo.repository.port";
 import { BookInfoNotFoundException } from "@modules/book/domain/bookInfo.errors";
-import { DomainEventPublisher } from "@shared/domainEventPublisher/domainEventPublisher";
 import {
   Resource,
   RESOURCE_CHANGED,
 } from "@shared/domainEventPublisher/resourceChanged.event";
-import { executeTask } from "@shared/utils/application/executeTask";
 import { BookInfoBuilder } from "@test/modules/book/bookInfoBuilder";
 import { seedBook } from "@test/modules/book/createBook";
 import { useHandlerModule } from "@test/util/handlerModule";
@@ -17,14 +13,11 @@ import { useHandlerModule } from "@test/util/handlerModule";
 //Adapters
 
 describe("[Unit] Delete BookInfo", () => {
-  const ctx = useHandlerModule(
-    { providers: [DeleteBookInfoHandler] },
-    (get) => ({
-      bookInfoRepository: get(BookInfoRepository),
-      deleteBookInfoHandler: get(DeleteBookInfoHandler),
-      eventModule: get(DomainEventPublisher),
-    }),
-  );
+  const ctx = useHandlerModule({ providers: [DeleteBookInfo] }, (get) => ({
+    bookInfoRepository: get(BookInfoRepository),
+    deleteBookInfoHandler: get(DeleteBookInfo),
+    eventModule: get(DomainEventPublisher),
+  }));
 
   it("Should delete bookInfo if id is valid", async () => {
     //Given a valid id
@@ -34,9 +27,7 @@ describe("[Unit] Delete BookInfo", () => {
     const id = bookInfo.id;
 
     //When we delete a bookInfo
-    const resultPromise = ctx.deleteBookInfoHandler.execute(
-      new DeleteBookInfo(id),
-    );
+    const resultPromise = ctx.deleteBookInfoHandler.execute({ id: id });
     //Then it should have deleted a bookInfo
     await expect(resultPromise).resolves.toBe(undefined);
     const bookInfos = await executeTask(ctx.bookInfoRepository.findAll());
@@ -51,9 +42,7 @@ describe("[Unit] Delete BookInfo", () => {
     const newId = "00000000-0000-0000-0000-000000000000";
 
     //When we delete a bookInfo
-    const resultPromise = ctx.deleteBookInfoHandler.execute(
-      new DeleteBookInfo(newId),
-    );
+    const resultPromise = ctx.deleteBookInfoHandler.execute({ id: newId });
     //Then it should not have deleted a bookInfo
     await expect(resultPromise).rejects.toBeInstanceOf(
       BookInfoNotFoundException,
@@ -72,7 +61,7 @@ describe("[Unit] Delete BookInfo", () => {
     const id = bookInfo.id;
 
     //When we delete a bookInfo
-    await ctx.deleteBookInfoHandler.execute(new DeleteBookInfo(id));
+    await ctx.deleteBookInfoHandler.execute({ id: id });
 
     //Then it should have deleted a bookInfo and emitted an event
     // Its event, then the screens' reload

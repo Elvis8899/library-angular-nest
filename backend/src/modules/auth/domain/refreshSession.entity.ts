@@ -1,4 +1,4 @@
-import { UUID } from "@shared/uuid/uuid";
+import { UUID } from "@elvis8899/kit-server";
 import { z } from "zod";
 
 /**

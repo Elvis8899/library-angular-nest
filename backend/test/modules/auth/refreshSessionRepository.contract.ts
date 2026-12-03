@@ -1,10 +1,7 @@
+import { executeTask, executeTasks } from "@elvis8899/kit-server";
 import { RefreshSessionRepository } from "@modules/auth/database/refreshSession.repository.port";
 import { RefreshSession } from "@modules/auth/domain/refreshSession.entity";
 import { UserRepository } from "@modules/user/database/user.repository.port";
-import {
-  executeTask,
-  executeTasks,
-} from "@shared/utils/application/executeTask";
 import { UserBuilder } from "@test/dataBuilders/userBuilder";
 import { createTestId, TableNameEnum } from "@test/util/defaultIds";
 import { RepositoryKind, useRepositories } from "@test/util/repositoryContract";

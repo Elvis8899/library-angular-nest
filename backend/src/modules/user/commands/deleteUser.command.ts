@@ -1,44 +1,38 @@
+import {
+  Command,
+  FPF,
+  injectable,
+  orFail,
+  perform,
+  publishRTE,
+  RTE,
+  UUID,
+} from "@elvis8899/kit-server";
 import { Resource } from "@library/contracts";
 import { UserRepository } from "@modules/user/database/user.repository.port";
 import { userDeleted } from "@modules/user/domain/events/userDeleted.event";
 import { userNotFoundException } from "@modules/user/domain/user.errors";
-import { Command, CommandHandler } from "@shared/utils/application/cqrs";
-import { inputRTE } from "@shared/utils/application/fromInput";
-import { FPF, RTE } from "@shared/utils/application/monads";
-import { orFail, perform } from "@shared/utils/application/perform";
-import {
-  changedRTE,
-  publishRTE,
-  UseCaseHandler,
-} from "@shared/utils/application/useCase";
-import { UUID } from "@shared/uuid/uuid";
+import { changedRTE } from "@shared/domainEventPublisher/resourceChanged.event";
+import { z } from "zod";
 
-export class DeleteUser extends Command {
-  constructor(public readonly id: string) {
-    super();
-  }
-}
+const Input = z.object({ id: UUID });
+type Input = z.output<typeof Input>;
 
-@CommandHandler(DeleteUser)
-export class DeleteUserHandler extends UseCaseHandler<DeleteUser> {
+export class DeleteUser extends Command(Input) {
   constructor(private readonly userRepository: UserRepository) {
     super();
   }
 
-  protected logged(command: DeleteUser): unknown {
+  protected logged(command: z.input<typeof Input>): unknown {
     return command.id;
   }
 
-  protected pipeline(command: DeleteUser) {
+  protected pipeline(command: Input) {
     return FPF.pipe(
-      inputRTE(UUID, "id", command.id),
-
       //Validate User exists
-      RTE.chain((key) =>
-        orFail(
-          perform(this.userRepository).findById(key),
-          userNotFoundException,
-        ),
+      orFail(
+        perform(this.userRepository).findById(command.id),
+        userNotFoundException,
       ),
 
       //Delete entity
@@ -50,3 +44,4 @@ export class DeleteUserHandler extends UseCaseHandler<DeleteUser> {
     );
   }
 }
+injectable(DeleteUser, [UserRepository]);

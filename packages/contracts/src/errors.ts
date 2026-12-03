@@ -52,5 +52,5 @@ export type ErrorCode = (typeof errorCodes)[number];
 /** What an error of the code sends as `details`: undefined for most. */
 export type ErrorDetails<C extends ErrorCode> = KitErrorDetails<C>;
 
-/** An error's body: Nest's usual fields, the code and its details. */
+/** An error's body: its status and reason, message, code and details. */
 export type ApiErrorBody<C extends ErrorCode = ErrorCode> = KitApiErrorBody<C>;

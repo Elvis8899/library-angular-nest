@@ -1,39 +1,26 @@
-import { PageQuery, QueryString } from "@library/contracts";
-import { AuditQueryInput } from "@modules/audit/domain/auditQuery";
+import { FPF, injectable, perform, Query, RTE } from "@elvis8899/kit-server";
+import { AuditEntry as AuditEntryContract, Sent } from "@library/contracts";
+import {
+  auditEntryView,
+  AuditQueryInput,
+} from "@modules/audit/domain/auditQuery";
 import { UserRepository } from "@modules/user/database/user.repository.port";
 import { userNamesRTE } from "@modules/user/database/userNames";
-import { AuditEntry } from "@shared/audit/auditEntry";
 import { AuditLog } from "@shared/audit/auditLog";
-import { Query, QueryHandler } from "@shared/utils/application/cqrs";
-import { inputsRTE } from "@shared/utils/application/fromInput";
-import { FPF, RTE } from "@shared/utils/application/monads";
-import { perform } from "@shared/utils/application/perform";
-import { UseCaseHandler } from "@shared/utils/application/useCase";
 import { Paginated } from "@shared/utils/database/repository.port";
-import {
-  PageRequest,
-  PageRequestSchema,
-} from "@shared/utils/domain/query.base";
+import { PageRequestSchema } from "@shared/utils/domain/query.base";
+import { z } from "zod";
 
-export class AuditEntriesQuery extends Query<AuditPage> {
-  constructor(
-    // The query string's, or numbers from a caller in the code
-    public readonly page: PageRequest | QueryString<typeof PageQuery>,
-    // The query string's, parsed by the handler
-    public readonly filters: Record<string, unknown>,
-  ) {
-    super();
-  }
-}
+const Input = z.object({
+  page: PageRequestSchema,
+  filters: AuditQueryInput,
+});
+type Input = z.output<typeof Input>;
 
-export interface AuditPage {
-  page: Paginated<AuditEntry>;
-  /** The names of the users the page shows. */
-  names: ReadonlyMap<string, string>;
-}
+/** A page of the audit, each entry with the name of who made it. */
+export type AuditPage = Paginated<Sent<typeof AuditEntryContract>>;
 
-@QueryHandler(AuditEntriesQuery)
-export class AuditEntriesQueryHandler extends UseCaseHandler<AuditEntriesQuery> {
+export class AuditEntriesQuery extends Query(Input)<AuditPage> {
   constructor(
     private readonly auditLog: AuditLog,
     private readonly userRepository: UserRepository,
@@ -41,21 +28,20 @@ export class AuditEntriesQueryHandler extends UseCaseHandler<AuditEntriesQuery> 
     super();
   }
 
-  protected pipeline(query: AuditEntriesQuery) {
+  protected pipeline({ page: window, filters }: Input) {
     return FPF.pipe(
-      inputsRTE({
-        window: [PageRequestSchema, "page", query.page],
-        filters: [AuditQueryInput, "AuditQuery", query.filters],
-      }),
-      RTE.chain(({ window, filters }) =>
-        perform(this.auditLog).findPage(filters, window),
-      ),
+      perform(this.auditLog).findPage(filters, window),
       RTE.bindTo("page"),
       RTE.bind("names", ({ page }) =>
         userNamesRTE(this.userRepository)(
           page.data.map(({ userId }) => userId),
         ),
       ),
+      RTE.map(({ page: { data, ...paging }, names }) => ({
+        ...paging,
+        data: data.map(auditEntryView(names)),
+      })),
     );
   }
 }
+injectable(AuditEntriesQuery, [AuditLog, UserRepository]);

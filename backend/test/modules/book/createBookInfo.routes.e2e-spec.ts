@@ -1,14 +1,14 @@
+import { FPF } from "@elvis8899/kit-server";
 import { Created } from "@library/contracts";
-import { HttpStatus } from "@nestjs/common";
-import { FPF } from "@shared/utils/application/monads";
 import { useE2eApp } from "@test/util/e2eApp";
+import { HttpStatus } from "@test/util/httpStatus";
 
 import { UserRoleEnum } from "@modules/user/domain/user.entity";
-import { MockAuthGuardBuilder } from "@test/dataBuilders/mockAuthGuardBuilder";
+import { MockAuthCheckBuilder } from "@test/dataBuilders/mockAuthCheckBuilder";
 import { BookInfoBuilder } from "@test/modules/book/bookInfoBuilder";
-const mockAuthGuard = new MockAuthGuardBuilder();
+const mockAuthGuard = new MockAuthCheckBuilder();
 
-const e2e = useE2eApp({ authGuard: mockAuthGuard });
+const e2e = useE2eApp({ authCheck: mockAuthGuard });
 
 describe("[e2e] POST /v1/bookInfos", () => {
   const v1Route = "/v1/bookInfos";

@@ -1,4 +1,11 @@
 import { Prisma, RentalStatus } from "@db/generated/client";
+import {
+  FPF,
+  injectable,
+  O,
+  TE,
+  validateFromUnknown,
+} from "@elvis8899/kit-server";
 import { revokeAccessTokens } from "@modules/auth/domain/tokenRevocation.entity";
 import { UserRepository } from "@modules/user/database/user.repository.port";
 import { formatDocument } from "@modules/user/domain/document";
@@ -9,10 +16,7 @@ import {
   userHasActiveRentalsException,
   userNotFoundException,
 } from "@modules/user/domain/user.errors";
-import { Injectable } from "@nestjs/common";
 import { PrismaService } from "@shared/prisma/prisma.service";
-import { FPF, O, TE } from "@shared/utils/application/monads";
-import { validateFromUnknown } from "@shared/utils/application/validateWith";
 import { prismaTasks } from "@shared/utils/database/prismaTasks";
 import { Paginated } from "@shared/utils/database/repository.port";
 import { rowReads } from "@shared/utils/database/rowReads";
@@ -20,7 +24,6 @@ import { transactionTask } from "@shared/utils/database/transaction";
 import { mapUniqueViolations } from "@shared/utils/database/uniqueViolation";
 import { PaginatedQueryParams } from "@shared/utils/domain/query.base";
 
-@Injectable()
 export class RealUserRepository implements UserRepository {
   constructor(private prisma: PrismaService) {}
 
@@ -158,3 +161,4 @@ export class RealUserRepository implements UserRepository {
     });
   };
 }
+injectable(RealUserRepository, [PrismaService]);

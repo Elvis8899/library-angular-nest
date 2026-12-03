@@ -1,29 +1,27 @@
+import {
+  Command,
+  FPF,
+  injectable,
+  orFail,
+  perform,
+  publishRTE,
+  RTE,
+  UUID,
+} from "@elvis8899/kit-server";
 import { Resource } from "@library/contracts";
 import { BookInfoRepository } from "@modules/book/database/bookInfo.repository.port";
 import { storedCoverKey } from "@modules/book/domain/bookCover";
 import { bookInfoNotFoundException } from "@modules/book/domain/bookInfo.errors";
 import { bookInfoDeleted } from "@modules/book/domain/events/bookInfoDeleted.event";
+import { changedRTE } from "@shared/domainEventPublisher/resourceChanged.event";
 import { FileStorage } from "@shared/storage/fileStorage";
 import { removeUnusedRTE } from "@shared/storage/storedFiles";
-import { Command, CommandHandler } from "@shared/utils/application/cqrs";
-import { inputRTE } from "@shared/utils/application/fromInput";
-import { FPF, RTE } from "@shared/utils/application/monads";
-import { orFail, perform } from "@shared/utils/application/perform";
-import {
-  changedRTE,
-  publishRTE,
-  UseCaseHandler,
-} from "@shared/utils/application/useCase";
-import { UUID } from "@shared/uuid/uuid";
+import { z } from "zod";
 
-export class DeleteBookInfo extends Command {
-  constructor(public readonly props: string) {
-    super();
-  }
-}
+const Input = z.object({ id: UUID });
+type Input = z.output<typeof Input>;
 
-@CommandHandler(DeleteBookInfo)
-export class DeleteBookInfoHandler extends UseCaseHandler<DeleteBookInfo> {
+export class DeleteBookInfo extends Command(Input) {
   constructor(
     private readonly bookInfoRepository: BookInfoRepository,
     private readonly storage: FileStorage,
@@ -31,20 +29,16 @@ export class DeleteBookInfoHandler extends UseCaseHandler<DeleteBookInfo> {
     super();
   }
 
-  protected logged(command: DeleteBookInfo): unknown {
-    return command.props;
+  protected logged({ id }: z.input<typeof Input>): unknown {
+    return id;
   }
 
-  protected pipeline(command: DeleteBookInfo) {
+  protected pipeline({ id }: Input) {
     return FPF.pipe(
-      inputRTE(UUID, "id", command.props),
-
       //Validate BookInfo exists
-      RTE.chain((id) =>
-        orFail(
-          perform(this.bookInfoRepository).findById(id),
-          bookInfoNotFoundException,
-        ),
+      orFail(
+        perform(this.bookInfoRepository).findById(id),
+        bookInfoNotFoundException,
       ),
 
       //Delete entity
@@ -63,3 +57,4 @@ export class DeleteBookInfoHandler extends UseCaseHandler<DeleteBookInfo> {
     );
   }
 }
+injectable(DeleteBookInfo, [BookInfoRepository, FileStorage]);

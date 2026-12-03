@@ -1,14 +1,14 @@
 import { BookInfo, coverPath, maxCoverBytes } from "@library/contracts";
 import { UserRoleEnum } from "@modules/user/domain/user.entity";
-import { HttpStatus } from "@nestjs/common";
-import { MockAuthGuardBuilder } from "@test/dataBuilders/mockAuthGuardBuilder";
+import { MockAuthCheckBuilder } from "@test/dataBuilders/mockAuthCheckBuilder";
 import { BookInfoBuilder } from "@test/modules/book/bookInfoBuilder";
 import { createBook } from "@test/modules/book/createBook";
 import { useE2eApp } from "@test/util/e2eApp";
+import { HttpStatus } from "@test/util/httpStatus";
 import { bodyOf } from "@test/util/responseBodies";
 
-const authGuard = new MockAuthGuardBuilder();
-const e2e = useE2eApp({ authGuard, resetEachTest: true });
+const authCheck = new MockAuthCheckBuilder();
+const e2e = useE2eApp({ authCheck, resetEachTest: true });
 
 const png = Buffer.from("\x89PNG\r\n\x1a\n cover", "latin1");
 const book = new BookInfoBuilder();
@@ -29,12 +29,12 @@ describe("[e2e] PUT, GET and DELETE /v1/bookInfos/{id}/cover", () => {
     const path = coverPath(await readBook());
 
     // Anyone who sees the books reads it
-    authGuard.withRole(UserRoleEnum.Client);
+    authCheck.withRole(UserRoleEnum.Client);
     const served = await e2e
       .http()
       .get(path ?? "")
       .buffer(true);
-    authGuard.reset();
+    authCheck.reset();
     const removed = await e2e.http().delete(coverRoute);
 
     expect(uploaded.status).toBe(HttpStatus.OK);
@@ -79,7 +79,7 @@ describe("[e2e] PUT, GET and DELETE /v1/bookInfos/{id}/cover", () => {
   });
 
   it("Should let only the admins change or remove a cover", async () => {
-    authGuard.withRole(UserRoleEnum.Client);
+    authCheck.withRole(UserRoleEnum.Client);
 
     const [changed, removed] = [
       await upload(),

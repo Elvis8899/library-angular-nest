@@ -1,12 +1,12 @@
-import { HttpStatus } from "@nestjs/common";
-import { FPF } from "@shared/utils/application/monads";
+import { FPF } from "@elvis8899/kit-server";
 import { useE2eApp } from "@test/util/e2eApp";
+import { HttpStatus } from "@test/util/httpStatus";
 
+import { executeTask } from "@elvis8899/kit-server";
 import { UserRepository } from "@modules/user/database/user.repository.port";
 import { UserRoleEnum } from "@modules/user/domain/user.entity";
 import { BcryptPasswordHasher } from "@modules/user/utils/bcryptPasswordHasher";
-import { executeTask } from "@shared/utils/application/executeTask";
-import { MockAuthGuardBuilder } from "@test/dataBuilders/mockAuthGuardBuilder";
+import { MockAuthCheckBuilder } from "@test/dataBuilders/mockAuthCheckBuilder";
 import { UserBuilder } from "@test/dataBuilders/userBuilder";
 
 const passwordHasher = new BcryptPasswordHasher();
@@ -15,7 +15,7 @@ const userBuilder = new UserBuilder();
 const originalUser = userBuilder.withName("Test").build();
 
 const e2e = useE2eApp({
-  authGuard: new MockAuthGuardBuilder(),
+  authCheck: new MockAuthCheckBuilder(),
   resetEachTest: true,
 });
 

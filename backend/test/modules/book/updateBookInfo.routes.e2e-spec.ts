@@ -1,17 +1,17 @@
-import { HttpStatus } from "@nestjs/common";
-import { FPF } from "@shared/utils/application/monads";
+import { FPF } from "@elvis8899/kit-server";
 import { useE2eApp } from "@test/util/e2eApp";
+import { HttpStatus } from "@test/util/httpStatus";
 
+import { executeTask } from "@elvis8899/kit-server";
 import { BookInfoRepository } from "@modules/book/database/bookInfo.repository.port";
-import { executeTask } from "@shared/utils/application/executeTask";
-import { MockAuthGuardBuilder } from "@test/dataBuilders/mockAuthGuardBuilder";
+import { MockAuthCheckBuilder } from "@test/dataBuilders/mockAuthCheckBuilder";
 import { BookInfoBuilder } from "@test/modules/book/bookInfoBuilder";
 let bookInfoRepository: BookInfoRepository;
 const bookInfoBuilder = new BookInfoBuilder();
 const originalBookInfo = bookInfoBuilder.withName("Test").build();
 
 const e2e = useE2eApp({
-  authGuard: new MockAuthGuardBuilder(),
+  authCheck: new MockAuthCheckBuilder(),
   resetEachTest: true,
 });
 

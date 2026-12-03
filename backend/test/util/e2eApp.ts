@@ -1,35 +1,31 @@
-import { AuthGuard } from "@modules/auth/guards/auth.guard";
-import { CanActivate } from "@nestjs/common";
-import { NestFastifyApplication } from "@nestjs/platform-fastify";
-import { Test, TestingModule } from "@nestjs/testing";
-import { FakeLoggerService } from "@shared/logger/fakeLogger.service";
+import {
+  Container,
+  FPF,
+  RouteCheck,
+  UseCaseObserver,
+} from "@elvis8899/kit-server";
+import { AuthCheck } from "@modules/auth/checks/auth.check";
 import { PrismaService } from "@shared/prisma/prisma.service";
-import { FPF } from "@shared/utils/application/monads";
-import { UseCaseObserver } from "@shared/utils/application/useCaseObserver";
-import { AppModule } from "@src/app.module";
-import { MockAuthGuardBuilder } from "@test/dataBuilders/mockAuthGuardBuilder";
-import { createTestApp } from "@test/util/createTestApp";
+import { App, createApp } from "@src/app.setup";
+import { MockAuthCheckBuilder } from "@test/dataBuilders/mockAuthCheckBuilder";
 import { resetDatabase } from "@test/util/resetDatabase";
-import { ScreenChangeCheck } from "@test/util/screenChanges";
 import { typedGet, TypedGet } from "@test/util/typedGet";
-import { PinoLogger } from "nestjs-pino";
+import { UseCaseChecks } from "@test/util/useCaseChecks";
 import request from "supertest";
 
 export interface E2eOptions {
-  /** Replaces AuthGuard, usually a MockAuthGuardBuilder. Without it,
+  /** Replaces AuthCheck, usually a MockAuthCheckBuilder. Without it,
    * requests need a real token. */
-  authGuard?: CanActivate | MockAuthGuardBuilder;
+  authCheck?: RouteCheck | MockAuthCheckBuilder;
   trustProxy?: boolean | string[];
-  /** Runs before app.init(), e.g. to watch the routes Nest registers. */
-  beforeInit?: (app: NestFastifyApplication) => void;
-  /** Empties the database and resets the MockAuthGuardBuilder before each
+  /** Empties the database and resets the MockAuthCheckBuilder before each
    * test, before the spec's own hooks, as most specs need. */
   resetEachTest?: boolean;
 }
 
 export interface E2eApp {
-  app: NestFastifyApplication;
-  module: TestingModule;
+  app: App;
+  container: Container;
   prisma: PrismaService;
   /** A provider, typed from its class token: e2e.get(UserRepository) */
   get: TypedGet;
@@ -37,40 +33,35 @@ export interface E2eApp {
   http: () => ReturnType<typeof request>;
 }
 
-/** Builds the full app as main.ts does, with a silent logger. */
+/** Builds the full app as main.ts does (its logger silent at the specs'
+ * level), with the specs' run checks and the auth check given. */
 export const buildE2eApp = async (options: E2eOptions): Promise<E2eApp> => {
-  const builder = Test.createTestingModule({ imports: [AppModule] })
-    .overrideProvider(PinoLogger)
-    .useClass(FakeLoggerService)
-    .overrideProvider(UseCaseObserver)
-    .useClass(ScreenChangeCheck);
-  const module = await (
-    options.authGuard
-      ? builder.overrideGuard(AuthGuard).useValue(options.authGuard)
-      : builder
-  ).compile();
-  const app = await createTestApp(module, options.trustProxy);
-  options.beforeInit?.(app);
-  await app.init();
-  await app.getHttpAdapter().getInstance().ready();
+  const app = await createApp({
+    trustProxy: options.trustProxy,
+    override: (container) => {
+      container.override(UseCaseObserver, new UseCaseChecks());
+      if (options.authCheck)
+        container.override(AuthCheck, FPF.unsafeCoerce(options.authCheck));
+    },
+  });
   return {
     app,
-    module,
-    prisma: module.get(PrismaService),
-    get: typedGet(module),
-    http: () => request(app.getHttpServer()),
+    container: app.container,
+    prisma: app.container.get(PrismaService),
+    get: typedGet(app.container),
+    http: () => request(app.server),
   };
 };
 
-export const closeE2eApp = async ({ app, prisma }: E2eApp): Promise<void> => {
+/** Closes the app: its sockets, server and database connections. */
+export const closeE2eApp = async ({ app }: E2eApp): Promise<void> => {
   await app.close();
-  await prisma.$disconnect();
 };
 
 /**
  * Builds the app before the suite's tests, on an empty database, and closes
  * it after them. Call it once at the top of a spec, before its own hooks,
- * which can then use it: `const e2e = useE2eApp({ authGuard, resetEachTest:
+ * which can then use it: `const e2e = useE2eApp({ authCheck, resetEachTest:
  * true })`.
  */
 export const useE2eApp = (options: E2eOptions = {}): E2eApp => {
@@ -83,8 +74,8 @@ export const useE2eApp = (options: E2eOptions = {}): E2eApp => {
   if (options.resetEachTest)
     beforeEach(async () => {
       await resetDatabase(e2e.prisma);
-      if (options.authGuard instanceof MockAuthGuardBuilder)
-        options.authGuard.reset();
+      if (options.authCheck instanceof MockAuthCheckBuilder)
+        options.authCheck.reset();
     });
   afterAll(async () => {
     await closeE2eApp(e2e);

@@ -2,21 +2,17 @@ import { kitConfig, noRestrictedImports } from "@elvis8899/kit-eslint-config";
 import comments from "@eslint-community/eslint-plugin-eslint-comments/configs";
 import { defineConfig } from "eslint/config";
 
-// Commands and queries name what they answer, and the decorators check
-// their handlers against it
-const nestCqrs = [
+// The server is @elvis8899/kit-server's: NestJS is gone, and so is the
+// reflection its decorators needed
+const noNest = [
+  { name: "nestjs-pino", message: "Log with @elvis8899/kit-server's Logger." },
   {
-    name: "@nestjs/cqrs",
-    message: "Import from @shared/utils/application/cqrs.",
+    name: "reflect-metadata",
+    message: "Declare a class's dependencies with injectable.",
   },
 ];
-// Subscribers name a domain event, and the decorator checks the payload they
-// take against it
-const nestEventEmitter = [
-  {
-    name: "@nestjs/event-emitter",
-    message: "Subscribe with @shared/domainEventPublisher/onDomainEvent.",
-  },
+const noNestPatterns = [
+  { group: ["@nestjs/*"], message: "The server is @elvis8899/kit-server's." },
 ];
 
 export default defineConfig(
@@ -28,7 +24,7 @@ export default defineConfig(
     // Written by prisma generate, and the coverage report
     ignores: ["prisma/generated/**", "coverage/**"],
     extends: [comments.recommended],
-    restrictedImports: { paths: [...nestCqrs, ...nestEventEmitter] },
+    restrictedImports: { paths: noNest, patterns: noNestPatterns },
     // Casts go through FPF.unsafeCoerce, which makes them easy to spot;
     // `as const` is still allowed
     noTypeAssertions: true,
@@ -54,14 +50,6 @@ export default defineConfig(
       "@typescript-eslint/no-extraneous-class": "off",
     },
   }),
-  {
-    // The files that wrap @nestjs/cqrs and @nestjs/event-emitter
-    files: [
-      "src/modules/shared/utils/application/cqrs.ts",
-      "src/modules/shared/domainEventPublisher/*.ts",
-    ],
-    rules: { "no-restricted-imports": noRestrictedImports() },
-  },
   {
     // The seed and the scripts are command-line tools: they report progress
     files: ["prisma/seed.ts", "scripts/**/*.ts"],

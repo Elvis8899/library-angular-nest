@@ -1,21 +1,19 @@
+import {
+  Query,
+  UUID,
+  injectable,
+  orFail,
+  perform,
+} from "@elvis8899/kit-server";
 import { BookInfoRepository } from "@modules/book/database/bookInfo.repository.port";
 import { BookInfo } from "@modules/book/domain/bookInfo.entity";
 import { bookInfoNotFoundException } from "@modules/book/domain/bookInfo.errors";
-import { Query, QueryHandler } from "@shared/utils/application/cqrs";
-import { inputRTE } from "@shared/utils/application/fromInput";
-import { FPF, RTE } from "@shared/utils/application/monads";
-import { orFail, perform } from "@shared/utils/application/perform";
-import { UseCaseHandler } from "@shared/utils/application/useCase";
-import { UUID } from "@shared/uuid/uuid";
+import { z } from "zod";
 
-export class GetBookInfoByIdQuery extends Query<BookInfo> {
-  constructor(public readonly id: string) {
-    super();
-  }
-}
+const Input = z.object({ id: UUID });
+type Input = z.output<typeof Input>;
 
-@QueryHandler(GetBookInfoByIdQuery)
-export class GetBookInfoByIdQueryHandler extends UseCaseHandler<GetBookInfoByIdQuery> {
+export class GetBookInfoByIdQuery extends Query(Input)<BookInfo> {
   constructor(private readonly bookInfoRepository: BookInfoRepository) {
     super();
   }
@@ -26,15 +24,11 @@ export class GetBookInfoByIdQueryHandler extends UseCaseHandler<GetBookInfoByIdQ
    * domain and repository layers completely
    * and execute query directly
    */
-  protected pipeline(query: GetBookInfoByIdQuery) {
-    return FPF.pipe(
-      inputRTE(UUID, "id", query.id),
-      RTE.chain((id) =>
-        orFail(
-          perform(this.bookInfoRepository).findById(id),
-          bookInfoNotFoundException,
-        ),
-      ),
+  protected pipeline({ id }: Input) {
+    return orFail(
+      perform(this.bookInfoRepository).findById(id),
+      bookInfoNotFoundException,
     );
   }
 }
+injectable(GetBookInfoByIdQuery, [BookInfoRepository]);

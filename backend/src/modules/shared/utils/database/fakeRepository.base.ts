@@ -1,4 +1,4 @@
-import { FPF, O, Ord, TE } from "@shared/utils/application/monads";
+import { FPF, O, Ord, TE } from "@elvis8899/kit-server";
 import {
   Paginated,
   RepositoryDefaultPort,

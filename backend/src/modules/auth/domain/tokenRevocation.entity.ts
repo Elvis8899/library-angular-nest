@@ -1,6 +1,5 @@
+import { FPF, O, UUID } from "@elvis8899/kit-server";
 import { authConfig } from "@modules/auth/auth.config";
-import { FPF, O } from "@shared/utils/application/monads";
-import { UUID } from "@shared/uuid/uuid";
 import { z } from "zod";
 
 /**

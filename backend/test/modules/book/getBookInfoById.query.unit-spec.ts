@@ -1,9 +1,6 @@
 import { BookInfoRepository } from "@modules/book/database/bookInfo.repository.port";
 import { BookInfoNotFoundException } from "@modules/book/domain/bookInfo.errors";
-import {
-  GetBookInfoByIdQuery,
-  GetBookInfoByIdQueryHandler,
-} from "@modules/book/queries/getBookInfoById/getBookInfoById.query";
+import { GetBookInfoByIdQuery } from "@modules/book/queries/getBookInfoById.query";
 import { BookInfoBuilder } from "@test/modules/book/bookInfoBuilder";
 import { seedBook } from "@test/modules/book/createBook";
 import { useHandlerModule } from "@test/util/handlerModule";
@@ -12,10 +9,10 @@ import { useHandlerModule } from "@test/util/handlerModule";
 
 describe("[Unit] List BookInfos", () => {
   const ctx = useHandlerModule(
-    { providers: [GetBookInfoByIdQueryHandler] },
+    { providers: [GetBookInfoByIdQuery] },
     (get) => ({
       bookInfoRepository: get(BookInfoRepository),
-      getBookInfoByIdQueryHandler: get(GetBookInfoByIdQueryHandler),
+      getBookInfoByIdQuery: get(GetBookInfoByIdQuery),
     }),
   );
 
@@ -23,29 +20,27 @@ describe("[Unit] List BookInfos", () => {
     //Given a valid query
     const bookInfo = new BookInfoBuilder().build();
 
-    const query = new GetBookInfoByIdQuery(bookInfo.id);
+    const query = { id: bookInfo.id };
 
     //With bookInfos in database
     await seedBook(ctx.bookInfoRepository, bookInfo);
 
     //When we get bookInfo id
-    const result = await ctx.getBookInfoByIdQueryHandler.execute(query);
+    const result = await ctx.getBookInfoByIdQuery.execute(query);
     //Then it should show his data
     expect(result.id).toBe(bookInfo.id);
   });
 
   it("Shouldnt get bookInfo if id is invalid", async () => {
     //Given a valid query
-    const query = new GetBookInfoByIdQuery(
-      "00000000-0000-0000-0001-000000000000",
-    );
+    const query = { id: "00000000-0000-0000-0001-000000000000" };
 
     //With bookInfos in database
     const bookInfo = new BookInfoBuilder(1).build();
     await seedBook(ctx.bookInfoRepository, bookInfo);
 
     //When get bookInfo
-    const resultPromise = ctx.getBookInfoByIdQueryHandler.execute(query);
+    const resultPromise = ctx.getBookInfoByIdQuery.execute(query);
     //Then it should show a list of bookInfos
 
     await expect(resultPromise).rejects.toBeInstanceOf(
@@ -57,10 +52,10 @@ describe("[Unit] List BookInfos", () => {
     //Given a valid query and no bookInfos in database
 
     const bookInfo = new BookInfoBuilder(1).build();
-    const query = new GetBookInfoByIdQuery(bookInfo.id);
+    const query = { id: bookInfo.id };
 
     //When we list bookInfos
-    const resultPromise = ctx.getBookInfoByIdQueryHandler.execute(query);
+    const resultPromise = ctx.getBookInfoByIdQuery.execute(query);
     //Then it should throw an BookInfoNotFoundException
     await expect(resultPromise).rejects.toBeInstanceOf(
       BookInfoNotFoundException,

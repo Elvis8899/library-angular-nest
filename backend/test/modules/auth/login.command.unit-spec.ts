@@ -1,7 +1,5 @@
-import {
-  LoginCommand,
-  LoginCommandHandler,
-} from "@modules/auth/commands/login/login.command";
+import { executeTask, executeTasks, O } from "@elvis8899/kit-server";
+import { LoginCommand } from "@modules/auth/commands/login.command";
 import { FakeRefreshSessionRepository } from "@modules/auth/database/fakeRefreshSession.repository";
 import {
   AccountDeactivatedException,
@@ -9,12 +7,6 @@ import {
 } from "@modules/auth/domain/auth.errors";
 import { UserRepository } from "@modules/user/database/user.repository.port";
 import { BcryptPasswordHasher } from "@modules/user/utils/bcryptPasswordHasher";
-import { JwtService } from "@nestjs/jwt";
-import {
-  executeTask,
-  executeTasks,
-} from "@shared/utils/application/executeTask";
-import { O } from "@shared/utils/application/monads";
 import { UserBuilder } from "@test/dataBuilders/userBuilder";
 import { createTestId, TableNameEnum } from "@test/util/defaultIds";
 import { useHandlerModule } from "@test/util/handlerModule";
@@ -25,14 +17,11 @@ const passwordHasher = new BcryptPasswordHasher();
 //Adapters
 
 describe("[Unit] Create User", () => {
-  const ctx = useHandlerModule(
-    { providers: [JwtService, LoginCommandHandler] },
-    (get) => ({
-      userRepository: get(UserRepository),
-      refreshSessionRepository: get(FakeRefreshSessionRepository),
-      loginCommandHandler: get(LoginCommandHandler),
-    }),
-  );
+  const ctx = useHandlerModule({ providers: [LoginCommand] }, (get) => ({
+    userRepository: get(UserRepository),
+    refreshSessionRepository: get(FakeRefreshSessionRepository),
+    loginCommand: get(LoginCommand),
+  }));
 
   it("Should login user if user is valid", async () => {
     //Given a potentially valid user
@@ -42,9 +31,9 @@ describe("[Unit] Create User", () => {
     await executeTask(ctx.userRepository.save(user.build()));
 
     //When we create a user
-    const result = await ctx.loginCommandHandler.execute(
-      new LoginCommand(user.withPassword(password).buildCreateDTO()),
-    );
+    const result = await ctx.loginCommand.execute({
+      login: user.withPassword(password).buildCreateDTO(),
+    });
 
     //Then it should have logged the user, recording the access
     expect(result.accessToken).toBeTruthy();
@@ -74,9 +63,9 @@ describe("[Unit] Create User", () => {
     );
 
     //When the user logs in
-    const result = await ctx.loginCommandHandler.execute(
-      new LoginCommand(user.withPassword(password).buildCreateDTO()),
-    );
+    const result = await ctx.loginCommand.execute({
+      login: user.withPassword(password).buildCreateDTO(),
+    });
 
     //Then only its new session and the other user's session remain
     const sessions = await executeTask(ctx.refreshSessionRepository.findAll());
@@ -94,9 +83,7 @@ describe("[Unit] Create User", () => {
     //Given a potentially invalid name
     const user = new UserBuilder().withPassword(hash).buildCreateDTO();
     //When we create a user
-    const resultPromise = ctx.loginCommandHandler.execute(
-      new LoginCommand(user),
-    );
+    const resultPromise = ctx.loginCommand.execute({ login: user });
 
     //Then it should have thrown an error and not have created a user
     await expect(resultPromise).rejects.toBeInstanceOf(WrongAuthException);
@@ -109,9 +96,9 @@ describe("[Unit] Create User", () => {
     const user = new UserBuilder().withPassword(hash);
     await executeTask(ctx.userRepository.save(user.build()));
 
-    const resultPromise = ctx.loginCommandHandler.execute(
-      new LoginCommand(user.buildCreateDTO()),
-    );
+    const resultPromise = ctx.loginCommand.execute({
+      login: user.buildCreateDTO(),
+    });
 
     await expect(resultPromise).rejects.toBeInstanceOf(WrongAuthException);
   });
@@ -124,9 +111,9 @@ describe("[Unit] Create User", () => {
     await executeTask(ctx.userRepository.save(user.build()));
 
     //When it logs in
-    const result = await ctx.loginCommandHandler.execute(
-      new LoginCommand(user.withPassword("senha123").buildCreateDTO()),
-    );
+    const result = await ctx.loginCommand.execute({
+      login: user.withPassword("senha123").buildCreateDTO(),
+    });
 
     //Then its password is hashed as new ones are
     const stored = O.toUndefined(
@@ -149,9 +136,9 @@ describe("[Unit] Create User", () => {
     );
 
     //When it logs in with the right password
-    const resultPromise = ctx.loginCommandHandler.execute(
-      new LoginCommand(user.withPassword(password).buildCreateDTO()),
-    );
+    const resultPromise = ctx.loginCommand.execute({
+      login: user.withPassword(password).buildCreateDTO(),
+    });
 
     //Then it is told the account is deactivated
     await expect(resultPromise).rejects.toBeInstanceOf(

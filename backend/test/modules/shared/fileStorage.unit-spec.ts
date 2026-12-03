@@ -1,11 +1,9 @@
 import { S3Client } from "@aws-sdk/client-s3";
+import { E, executeTask, FPF, Logger, O, TE } from "@elvis8899/kit-server";
 import { FakeFileStorage } from "@shared/storage/fakeFileStorage";
 import { cleanFileName, FileType, fileTypeOf } from "@shared/storage/fileType";
 import { S3Bucket, S3FileStorage } from "@shared/storage/s3FileStorage";
 import { removeUnsavedRTE, removeUnusedRTE } from "@shared/storage/storedFiles";
-import { executeTask } from "@shared/utils/application/executeTask";
-import { E, FPF, O, TE } from "@shared/utils/application/monads";
-import { PinoLogger } from "nestjs-pino";
 
 describe("[Unit] File types", () => {
   it.each([
@@ -89,7 +87,7 @@ describe("[Unit] Stored files", () => {
     warn: vi.fn(),
     error: vi.fn(),
   };
-  const env = { logger: FPF.unsafeCoerce<typeof logger, PinoLogger>(logger) };
+  const env = { logger: FPF.unsafeCoerce<typeof logger, Logger>(logger) };
   const failing = new FakeFileStorage();
   failing.remove = () => TE.left(new Error("storage down"));
 

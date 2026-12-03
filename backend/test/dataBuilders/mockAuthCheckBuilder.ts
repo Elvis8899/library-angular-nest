@@ -1,13 +1,12 @@
-import { RequestJWTPayload } from "@modules/auth/guards/authenticatedRequest";
+import { RouteCheck } from "@elvis8899/kit-server";
 import { UserRoleEnum } from "@modules/user/domain/user.entity";
-import { ExecutionContext } from "@nestjs/common";
+import { RequestJWTPayload } from "@shared/utils/http/authenticatedRequest";
 import { createTestId, TableNameEnum } from "@test/util/defaultIds";
+import { FastifyRequest } from "fastify";
 
-interface AuthGuardMock {
-  canActivate: (context: ExecutionContext) => boolean;
-}
-
-export class MockAuthGuardBuilder {
+/** AuthCheck's stand-in, itself or `build()`: every request is its
+ * account's, an admin unless `withRole` says otherwise. */
+export class MockAuthCheckBuilder implements RouteCheck {
   private sub = createTestId(TableNameEnum.User, 1);
   private email = "admin@admin.com";
   private role = UserRoleEnum.Admin;
@@ -52,16 +51,11 @@ export class MockAuthGuardBuilder {
     return this;
   }
 
-  build(): AuthGuardMock {
-    return {
-      canActivate: this.canActivate.bind(this),
-    };
+  build(): RouteCheck {
+    return { check: this.check.bind(this) };
   }
-  private canActivate(context: ExecutionContext): boolean {
-    const request = context
-      .switchToHttp()
-      .getRequest<{ user?: RequestJWTPayload }>();
+
+  check(request: FastifyRequest): void {
     request.user = { ...this.overrides };
-    return true;
   }
 }

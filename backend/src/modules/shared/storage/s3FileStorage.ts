@@ -8,11 +8,17 @@ import {
   PutObjectCommand,
   S3Client,
 } from "@aws-sdk/client-s3";
-import { Injectable, OnModuleDestroy, OnModuleInit } from "@nestjs/common";
+import {
+  E,
+  injectable,
+  noop,
+  O,
+  OnClose,
+  OnInit,
+  TE,
+} from "@elvis8899/kit-server";
 import { FileStorage, StoredFile } from "@shared/storage/fileStorage";
 import { StorageConfig } from "@shared/storage/storage.config";
-import { E, O, TE } from "@shared/utils/application/monads";
-import { noop } from "@shared/utils/application/noop";
 
 /** The client and the bucket S3FileStorage works with. */
 export class S3Bucket {
@@ -38,15 +44,12 @@ export const s3BucketOf = (config: StorageConfig): S3Bucket =>
 
 const octetStream = "application/octet-stream";
 
-@Injectable()
-export class S3FileStorage
-  implements FileStorage, OnModuleInit, OnModuleDestroy
-{
+export class S3FileStorage implements FileStorage, OnInit, OnClose {
   constructor(private readonly bucket: S3Bucket) {}
 
   /** Creates the bucket when it's missing, as in a new environment; fails
    * the start when the storage can't be reached. */
-  async onModuleInit(): Promise<void> {
+  async onInit(): Promise<void> {
     const { client, name } = this.bucket;
     await client
       .send(new HeadBucketCommand({ Bucket: name }))
@@ -56,7 +59,7 @@ export class S3FileStorage
       });
   }
 
-  onModuleDestroy(): void {
+  onClose(): void {
     this.bucket.client.destroy();
   }
 
@@ -106,3 +109,4 @@ export class S3FileStorage
       E.toError,
     );
 }
+injectable(S3FileStorage, [S3Bucket]);

@@ -1,12 +1,12 @@
-import { jwtModuleOptions } from "@modules/auth/auth.config";
+import { HttpError } from "@elvis8899/kit-server";
+import { jwtOptions } from "@modules/auth/auth.config";
 import { FakeTokenRevocationRepository } from "@modules/auth/database/fakeTokenRevocation.repository";
 import { revokeAccessTokens } from "@modules/auth/domain/tokenRevocation.entity";
-import { UnauthorizedException } from "@nestjs/common";
-import { JwtService } from "@nestjs/jwt";
-import { SocketAuthService } from "@shared/socket/socketAuth.service";
+import { JwtService } from "@modules/auth/utils/jwtService";
+import { SocketAuthService } from "@modules/liveUpdates/socketAuth.service";
 
 describe("[Unit] SocketAuthService", () => {
-  const jwtService = new JwtService(jwtModuleOptions());
+  const jwtService = new JwtService(jwtOptions());
   const revocations = new FakeTokenRevocationRepository();
   const socketAuth = new SocketAuthService(jwtService, revocations);
   const claims = {
@@ -29,14 +29,14 @@ describe("[Unit] SocketAuthService", () => {
     revocations.revoke(revokeAccessTokens(claims.sub, 1, at), at);
 
     await expect(socketAuth.authenticate({ token })).rejects.toBeInstanceOf(
-      UnauthorizedException,
+      HttpError,
     );
     revocations.removeUser(claims.sub);
   });
 
   it("Should reject a token signed with another secret", async () => {
     const token = await new JwtService({
-      ...jwtModuleOptions(),
+      ...jwtOptions(),
       secret: "another-secret-at-least-32-characters",
     }).signAsync(claims);
 
@@ -50,7 +50,7 @@ describe("[Unit] SocketAuthService", () => {
     ["a token that isn't a string", { token: 1 }],
   ])("Should reject a handshake with %s", async (_, auth) => {
     await expect(socketAuth.authenticate(auth)).rejects.toBeInstanceOf(
-      UnauthorizedException,
+      HttpError,
     );
   });
 });

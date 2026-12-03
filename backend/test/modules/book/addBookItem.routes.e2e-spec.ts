@@ -1,12 +1,12 @@
-import { HttpStatus } from "@nestjs/common";
-import { FPF } from "@shared/utils/application/monads";
+import { FPF } from "@elvis8899/kit-server";
 import { createBook } from "@test/modules/book/createBook";
 import { useE2eApp } from "@test/util/e2eApp";
+import { HttpStatus } from "@test/util/httpStatus";
 
-import { MockAuthGuardBuilder } from "@test/dataBuilders/mockAuthGuardBuilder";
+import { MockAuthCheckBuilder } from "@test/dataBuilders/mockAuthCheckBuilder";
 import { BookInfoBuilder } from "@test/modules/book/bookInfoBuilder";
 
-const e2e = useE2eApp({ authGuard: new MockAuthGuardBuilder() });
+const e2e = useE2eApp({ authCheck: new MockAuthCheckBuilder() });
 
 beforeAll(async () => {
   await createBook(e2e.prisma, new BookInfoBuilder().withBookItems([]));

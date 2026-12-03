@@ -1,7 +1,6 @@
+import { Container, executeTask } from "@elvis8899/kit-server";
 import { RealBookInfoRepository } from "@modules/book/database/realBookInfo.repository";
-import { Test } from "@nestjs/testing";
 import { PrismaService } from "@shared/prisma/prisma.service";
-import { executeTask } from "@shared/utils/application/executeTask";
 import { BookInfoBuilder } from "@test/modules/book/bookInfoBuilder";
 import { bookInfoRepositoryContract } from "@test/modules/book/bookInfoRepository.contract";
 import { resetDatabase } from "@test/util/resetDatabase";
@@ -9,10 +8,8 @@ import { resetDatabase } from "@test/util/resetDatabase";
 let prismaService: PrismaService;
 let bookInfoRepository: RealBookInfoRepository;
 
-beforeAll(async () => {
-  const module = await Test.createTestingModule({
-    providers: [RealBookInfoRepository, PrismaService],
-  }).compile();
+beforeAll(() => {
+  const module = new Container([RealBookInfoRepository, PrismaService]);
 
   bookInfoRepository = module.get(RealBookInfoRepository);
   prismaService = module.get(PrismaService);

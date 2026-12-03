@@ -1,13 +1,12 @@
-import { AddBookItemHandler } from "@modules/book/commands/addBookItem/addBookItem.command";
-import { CreateBookInfoHandler } from "@modules/book/commands/createBookInfo/createBookInfo.command";
+import { executeTask } from "@elvis8899/kit-server";
+import { AddBookItem } from "@modules/book/commands/addBookItem.command";
+import { CreateBookInfo } from "@modules/book/commands/createBookInfo.command";
 import { BookInfoRepository } from "@modules/book/database/bookInfo.repository.port";
 import {
   BOOK_INFO_CREATED,
   BookInfoCreatedEvent,
 } from "@modules/book/domain/events/bookInfoCreated.event";
 import { AddFirstBookItemSubscriber } from "@modules/book/subscribers/addFirstBookItem.subscriber";
-import { CqrsModule } from "@shared/utils/application/cqrs";
-import { executeTask } from "@shared/utils/application/executeTask";
 import { BookInfoBuilder } from "@test/modules/book/bookInfoBuilder";
 import { seedBook } from "@test/modules/book/createBook";
 import { useHandlerModule } from "@test/util/handlerModule";
@@ -15,12 +14,7 @@ import { useHandlerModule } from "@test/util/handlerModule";
 describe("[Unit] Add first book item", () => {
   const ctx = useHandlerModule(
     {
-      providers: [
-        CreateBookInfoHandler,
-        AddBookItemHandler,
-        AddFirstBookItemSubscriber,
-      ],
-      imports: [CqrsModule],
+      providers: [CreateBookInfo, AddBookItem, AddFirstBookItemSubscriber],
       init: true,
     },
     (get) => ({

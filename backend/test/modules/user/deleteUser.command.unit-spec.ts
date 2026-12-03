@@ -1,24 +1,20 @@
-import {
-  DeleteUser,
-  DeleteUserHandler,
-} from "@modules/user/commands/deleteUser/deleteUser.command";
+import { DomainEventPublisher, executeTask } from "@elvis8899/kit-server";
+import { DeleteUser } from "@modules/user/commands/deleteUser.command";
 import { UserRepository } from "@modules/user/database/user.repository.port";
 import { UserNotFoundException } from "@modules/user/domain/user.errors";
-import { DomainEventPublisher } from "@shared/domainEventPublisher/domainEventPublisher";
 import {
   Resource,
   RESOURCE_CHANGED,
 } from "@shared/domainEventPublisher/resourceChanged.event";
-import { executeTask } from "@shared/utils/application/executeTask";
 import { UserBuilder } from "@test/dataBuilders/userBuilder";
 import { useHandlerModule } from "@test/util/handlerModule";
 
 //Adapters
 
 describe("[Unit] Delete User", () => {
-  const ctx = useHandlerModule({ providers: [DeleteUserHandler] }, (get) => ({
+  const ctx = useHandlerModule({ providers: [DeleteUser] }, (get) => ({
     userRepository: get(UserRepository),
-    deleteUserHandler: get(DeleteUserHandler),
+    deleteUserHandler: get(DeleteUser),
     eventModule: get(DomainEventPublisher),
   }));
 
@@ -30,7 +26,7 @@ describe("[Unit] Delete User", () => {
     const id = user.id;
 
     //When we delete a user
-    const resultPromise = ctx.deleteUserHandler.execute(new DeleteUser(id));
+    const resultPromise = ctx.deleteUserHandler.execute({ id: id });
     //Then it should have deleted a user
     await expect(resultPromise).resolves.toBe(undefined);
     const users = await executeTask(ctx.userRepository.findAll());
@@ -45,7 +41,7 @@ describe("[Unit] Delete User", () => {
     const newId = "00000000-0000-0000-0000-000000000000";
 
     //When we delete a user
-    const resultPromise = ctx.deleteUserHandler.execute(new DeleteUser(newId));
+    const resultPromise = ctx.deleteUserHandler.execute({ id: newId });
     //Then it should not have deleted a user
     await expect(resultPromise).rejects.toBeInstanceOf(UserNotFoundException);
     const users = await executeTask(ctx.userRepository.findAll());
@@ -62,7 +58,7 @@ describe("[Unit] Delete User", () => {
     const id = user.id;
 
     //When we delete a user
-    await ctx.deleteUserHandler.execute(new DeleteUser(id));
+    await ctx.deleteUserHandler.execute({ id: id });
 
     //Then it should have deleted a user and emitted an event
     // Its event, then the screens' reload

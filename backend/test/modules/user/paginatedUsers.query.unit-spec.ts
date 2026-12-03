@@ -1,10 +1,8 @@
+import { executeTask } from "@elvis8899/kit-server";
 import { UserRepository } from "@modules/user/database/user.repository.port";
 import { UserRoleEnum } from "@modules/user/domain/user.entity";
-import {
-  PaginatedUsersQuery,
-  PaginatedUsersQueryHandler,
-} from "@modules/user/queries/paginatedUsers/paginatedUsers.query";
-import { executeTask } from "@shared/utils/application/executeTask";
+import { toUserResponse } from "@modules/user/domain/userViews";
+import { PaginatedUsersQuery } from "@modules/user/queries/paginatedUsers.query";
 import { UserBuilder } from "@test/dataBuilders/userBuilder";
 import { createTestId, TableNameEnum } from "@test/util/defaultIds";
 import { useHandlerModule } from "@test/util/handlerModule";
@@ -12,32 +10,29 @@ import { useHandlerModule } from "@test/util/handlerModule";
 //Adapters
 
 describe("[Unit] List Users", () => {
-  const ctx = useHandlerModule(
-    { providers: [PaginatedUsersQueryHandler] },
-    (get) => ({
-      userRepository: get(UserRepository),
-      paginatedUsersQueryHandler: get(PaginatedUsersQueryHandler),
-    }),
-  );
+  const ctx = useHandlerModule({ providers: [PaginatedUsersQuery] }, (get) => ({
+    userRepository: get(UserRepository),
+    paginatedUsersQuery: get(PaginatedUsersQuery),
+  }));
 
   it("Should list users if query is valid", async () => {
     //Given a valid query
     const limit = 10;
     const page = 0;
-    const query = new PaginatedUsersQuery({
+    const query = {
       limit,
       page,
-    });
+    };
 
     //With users in database
     const user = new UserBuilder().build();
     await executeTask(ctx.userRepository.save(user));
 
     //When we list users
-    const result = await ctx.paginatedUsersQueryHandler.execute(query);
+    const result = await ctx.paginatedUsersQuery.execute(query);
     //Then it should show a list of users
     expect(result.data.length).toBe(1);
-    expect(result.data[0]).toStrictEqual(user);
+    expect(result.data[0]).toStrictEqual(toUserResponse(user));
     expect(result.count).toBe(1);
     expect(result.page).toBe(page);
     expect(result.limit).toBe(limit);
@@ -47,17 +42,17 @@ describe("[Unit] List Users", () => {
     //Given a valid query
     const limit = 10;
     const page = 1;
-    const query = new PaginatedUsersQuery({
+    const query = {
       limit,
       page,
-    });
+    };
 
     //With users in database
     const user = new UserBuilder().build();
     await executeTask(ctx.userRepository.save(user));
 
     //When we list users
-    const result = await ctx.paginatedUsersQueryHandler.execute(query);
+    const result = await ctx.paginatedUsersQuery.execute(query);
     //Then it should show a list of users
     expect(result.data.length).toBe(0);
     expect(result.count).toBe(1);
@@ -69,10 +64,10 @@ describe("[Unit] List Users", () => {
     //Given a query for the second page
     const limit = 2;
     const page = 1;
-    const query = new PaginatedUsersQuery({
+    const query = {
       limit,
       page,
-    });
+    };
 
     //With three users in database, created a day apart
     const users = [1, 2, 3].map((n) => ({
@@ -89,9 +84,9 @@ describe("[Unit] List Users", () => {
     }
 
     //When we list users
-    const result = await ctx.paginatedUsersQueryHandler.execute(query);
+    const result = await ctx.paginatedUsersQuery.execute(query);
     //Then it should show only the oldest, as the newest come first
-    expect(result.data).toStrictEqual([users[0]]);
+    expect(result.data).toStrictEqual(users.slice(0, 1).map(toUserResponse));
     expect(result.count).toBe(3);
     expect(result.page).toBe(page);
     expect(result.limit).toBe(limit);
@@ -101,13 +96,13 @@ describe("[Unit] List Users", () => {
     //Given a valid query and no users in database
     const limit = 10;
     const page = 0;
-    const query = new PaginatedUsersQuery({
+    const query = {
       limit,
       page,
-    });
+    };
 
     //When we list users
-    const result = await ctx.paginatedUsersQueryHandler.execute(query);
+    const result = await ctx.paginatedUsersQuery.execute(query);
     //Then it should show an empty list
     expect(result.data.length).toBe(0);
     expect(result.count).toBe(0);

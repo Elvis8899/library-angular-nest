@@ -1,8 +1,8 @@
+import { executeTask } from "@elvis8899/kit-server";
 import { BookInfoRepository } from "@modules/book/database/bookInfo.repository.port";
 import { priceToCents } from "@modules/book/database/priceColumn";
 import { BookInfo } from "@modules/book/domain/bookInfo.entity";
 import { PrismaService } from "@shared/prisma/prisma.service";
-import { executeTask } from "@shared/utils/application/executeTask";
 import { BookInfoBuilder } from "@test/modules/book/bookInfoBuilder";
 
 /** Stores a built book with its copies, by default the builder's one

@@ -1,5 +1,5 @@
 import { PrismaClient } from "@db/generated/client";
-import { Injectable, OnModuleInit } from "@nestjs/common";
+import { OnClose, OnInit } from "@elvis8899/kit-server";
 import { PrismaPg } from "@prisma/adapter-pg";
 import "@shared/utils/config/dotenv";
 
@@ -11,14 +11,16 @@ export const createPrismaAdapter = (): PrismaPg =>
     connectionTimeoutMillis: 5000,
   });
 
-@Injectable()
-export class PrismaService extends PrismaClient implements OnModuleInit {
+export class PrismaService extends PrismaClient implements OnInit, OnClose {
   constructor() {
     super({ adapter: createPrismaAdapter() });
   }
 
-  async onModuleInit(): Promise<void> {
+  async onInit(): Promise<void> {
     await this.$connect();
-    return;
+  }
+
+  async onClose(): Promise<void> {
+    await this.$disconnect();
   }
 }

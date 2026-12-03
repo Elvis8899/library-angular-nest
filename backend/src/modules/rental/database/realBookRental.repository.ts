@@ -1,4 +1,10 @@
 import { Prisma } from "@db/generated/client";
+import {
+  FPF,
+  injectable,
+  TE,
+  validateFromUnknown,
+} from "@elvis8899/kit-server";
 import { bookItemPriceFromCents } from "@modules/book/database/priceColumn";
 import { BookItemStatus } from "@modules/book/domain/bookItem.entity";
 import {
@@ -13,10 +19,7 @@ import {
   bookRentalFinishedException,
   bookRentalNotAvailableException,
 } from "@modules/rental/domain/bookRental.errors";
-import { Injectable } from "@nestjs/common";
 import { PrismaService } from "@shared/prisma/prisma.service";
-import { FPF, TE } from "@shared/utils/application/monads";
-import { validateFromUnknown } from "@shared/utils/application/validateWith";
 import { prismaTasks } from "@shared/utils/database/prismaTasks";
 import { Paginated } from "@shared/utils/database/repository.port";
 import { rowReads } from "@shared/utils/database/rowReads";
@@ -27,7 +30,6 @@ import {
 import { PaginatedQueryParams } from "@shared/utils/domain/query.base";
 import { z } from "zod";
 
-@Injectable()
 export class RealBookRentalRepository implements BookRentalRepository {
   constructor(private prisma: PrismaService) {}
 
@@ -121,3 +123,4 @@ export class RealBookRentalRepository implements BookRentalRepository {
       });
     });
 }
+injectable(RealBookRentalRepository, [PrismaService]);

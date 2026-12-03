@@ -1,16 +1,15 @@
 import {
-  UpdateBookInfo,
-  UpdateBookInfoHandler,
-} from "@modules/book/commands/updateBookInfo/updateBookInfo.command";
+  DomainEventPublisher,
+  executeTask,
+  HttpError,
+} from "@elvis8899/kit-server";
+import { UpdateBookInfo } from "@modules/book/commands/updateBookInfo.command";
 import { BookInfoRepository } from "@modules/book/database/bookInfo.repository.port";
 import { BookInfoNotFoundException } from "@modules/book/domain/bookInfo.errors";
-import { UnprocessableEntityException } from "@nestjs/common";
-import { DomainEventPublisher } from "@shared/domainEventPublisher/domainEventPublisher";
 import {
   Resource,
   RESOURCE_CHANGED,
 } from "@shared/domainEventPublisher/resourceChanged.event";
-import { executeTask } from "@shared/utils/application/executeTask";
 import { BookInfoBuilder } from "@test/modules/book/bookInfoBuilder";
 import { seedBook } from "@test/modules/book/createBook";
 import { useHandlerModule } from "@test/util/handlerModule";
@@ -21,14 +20,11 @@ describe("[Unit] Update BookInfo", () => {
   const bookInfoBuilder = new BookInfoBuilder(1);
   let originalBookInfoId: string;
 
-  const ctx = useHandlerModule(
-    { providers: [UpdateBookInfoHandler] },
-    (get) => ({
-      bookInfoRepository: get(BookInfoRepository),
-      updateBookInfoHandler: get(UpdateBookInfoHandler),
-      eventBookInfo: get(DomainEventPublisher),
-    }),
-  );
+  const ctx = useHandlerModule({ providers: [UpdateBookInfo] }, (get) => ({
+    bookInfoRepository: get(BookInfoRepository),
+    updateBookInfoHandler: get(UpdateBookInfo),
+    eventBookInfo: get(DomainEventPublisher),
+  }));
 
   beforeEach(async () => {
     bookInfoBuilder.reset();
@@ -42,9 +38,10 @@ describe("[Unit] Update BookInfo", () => {
     const bookInfoDTO = bookInfoBuilder.buildCreateDTO();
 
     //When we update it
-    const resultPromise = ctx.updateBookInfoHandler.execute(
-      new UpdateBookInfo(bookInfoDTO, originalBookInfoId),
-    );
+    const resultPromise = ctx.updateBookInfoHandler.execute({
+      id: originalBookInfoId,
+      changes: bookInfoDTO,
+    });
 
     //Then it should have suscessfully updated
     await expect(resultPromise).resolves.toEqual(undefined);
@@ -58,9 +55,10 @@ describe("[Unit] Update BookInfo", () => {
     const bookInfoDTO = bookInfoBuilder.buildCreateDTO();
 
     //When we update it without optional keys
-    const resultPromise = ctx.updateBookInfoHandler.execute(
-      new UpdateBookInfo(bookInfoDTO, originalBookInfoId),
-    );
+    const resultPromise = ctx.updateBookInfoHandler.execute({
+      id: originalBookInfoId,
+      changes: bookInfoDTO,
+    });
 
     //Then it should have updated the bookInfo
     await expect(resultPromise).resolves.toEqual(undefined);
@@ -76,9 +74,10 @@ describe("[Unit] Update BookInfo", () => {
     const spy = vi.spyOn(ctx.eventBookInfo, "publishEvent");
 
     //When we update the bookInfo
-    await ctx.updateBookInfoHandler.execute(
-      new UpdateBookInfo(bookInfoDTO, originalBookInfoId),
-    );
+    await ctx.updateBookInfoHandler.execute({
+      id: originalBookInfoId,
+      changes: bookInfoDTO,
+    });
 
     //Then it should have updated the bookInfo and emitted an event
     // Its event, then the screens' reload
@@ -98,9 +97,10 @@ describe("[Unit] Update BookInfo", () => {
     const invalidBookInfoId = "c017f4a9-c458-4ea7-829c-021c6a608503";
 
     //When we update the bookInfo with an id that doesn't exist
-    const resultPromise = ctx.updateBookInfoHandler.execute(
-      new UpdateBookInfo(bookInfoDTO, invalidBookInfoId),
-    );
+    const resultPromise = ctx.updateBookInfoHandler.execute({
+      id: invalidBookInfoId,
+      changes: bookInfoDTO,
+    });
 
     //Then it should have thrown an error and not have updated the bookInfo
     await expect(resultPromise).rejects.toBeInstanceOf(
@@ -113,14 +113,13 @@ describe("[Unit] Update BookInfo", () => {
     const bookInfoDTO = bookInfoBuilder.withName("").buildCreateDTO();
 
     //When we update the bookInfo
-    const resultPromise = ctx.updateBookInfoHandler.execute(
-      new UpdateBookInfo(bookInfoDTO, originalBookInfoId),
-    );
+    const resultPromise = ctx.updateBookInfoHandler.execute({
+      id: originalBookInfoId,
+      changes: bookInfoDTO,
+    });
 
     //Then it should have thrown an error and not have updated the bookInfo
-    await expect(resultPromise).rejects.toBeInstanceOf(
-      UnprocessableEntityException,
-    );
+    await expect(resultPromise).rejects.toBeInstanceOf(HttpError);
 
     const bookInfos = await executeTask(ctx.bookInfoRepository.findAll());
     expect(bookInfos.length).toEqual(1);

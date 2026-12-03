@@ -1,4 +1,15 @@
-import { BookInfoRequest, Resource } from "@library/contracts";
+import {
+  Clock,
+  Command,
+  FPF,
+  injectable,
+  orFail,
+  perform,
+  publishRTE,
+  RTE,
+  UUID,
+} from "@elvis8899/kit-server";
+import { Resource } from "@library/contracts";
 import { BookInfoRepository } from "@modules/book/database/bookInfo.repository.port";
 import {
   BookDetails,
@@ -6,29 +17,13 @@ import {
 } from "@modules/book/domain/bookInfo.entity";
 import { bookInfoNotFoundException } from "@modules/book/domain/bookInfo.errors";
 import { bookInfoUpdated } from "@modules/book/domain/events/bookInfoUpdated.event";
-import { Clock } from "@shared/clock/clock";
-import { Command, CommandHandler } from "@shared/utils/application/cqrs";
-import { inputsRTE } from "@shared/utils/application/fromInput";
-import { FPF, RTE } from "@shared/utils/application/monads";
-import { orFail, perform } from "@shared/utils/application/perform";
-import {
-  changedRTE,
-  publishRTE,
-  UseCaseHandler,
-} from "@shared/utils/application/useCase";
-import { UUID } from "@shared/uuid/uuid";
+import { changedRTE } from "@shared/domainEventPublisher/resourceChanged.event";
+import { z } from "zod";
 
-export class UpdateBookInfo extends Command {
-  constructor(
-    public readonly props: BookInfoRequest,
-    public readonly id: string,
-  ) {
-    super();
-  }
-}
+const Input = z.object({ id: UUID, changes: BookDetails });
+type Input = z.output<typeof Input>;
 
-@CommandHandler(UpdateBookInfo)
-export class UpdateBookInfoHandler extends UseCaseHandler<UpdateBookInfo> {
+export class UpdateBookInfo extends Command(Input) {
   constructor(
     private readonly clock: Clock,
     private readonly bookInfoRepository: BookInfoRepository,
@@ -36,16 +31,13 @@ export class UpdateBookInfoHandler extends UseCaseHandler<UpdateBookInfo> {
     super();
   }
 
-  protected logged(command: UpdateBookInfo): unknown {
-    return { id: command.id, ...command.props };
+  protected logged({ id, changes }: z.input<typeof Input>): unknown {
+    return { id, ...changes };
   }
 
-  protected pipeline(command: UpdateBookInfo) {
+  protected pipeline(command: Input) {
     return FPF.pipe(
-      inputsRTE({
-        id: [UUID, "uuid", command.id],
-        changes: [BookDetails, "BookInfo", command.props],
-      }),
+      RTE.right(command),
 
       //Validate BookInfo exists, then apply the changes
       RTE.bind("before", ({ id }) =>
@@ -69,3 +61,4 @@ export class UpdateBookInfoHandler extends UseCaseHandler<UpdateBookInfo> {
     );
   }
 }
+injectable(UpdateBookInfo, [Clock, BookInfoRepository]);

@@ -1,7 +1,9 @@
 import {
-  CreateUser,
-  CreateUserHandler,
-} from "@modules/user/commands/createUser/createUser.command";
+  DomainEventPublisher,
+  executeTask,
+  HttpError,
+} from "@elvis8899/kit-server";
+import { CreateUser } from "@modules/user/commands/createUser.command";
 import { UserRepository } from "@modules/user/database/user.repository.port";
 import { UserRoleEnum } from "@modules/user/domain/user.entity";
 import {
@@ -9,13 +11,10 @@ import {
   UserEmailAlreadyExistsException,
 } from "@modules/user/domain/user.errors";
 import { BcryptPasswordHasher } from "@modules/user/utils/bcryptPasswordHasher";
-import { UnprocessableEntityException } from "@nestjs/common";
-import { DomainEventPublisher } from "@shared/domainEventPublisher/domainEventPublisher";
 import {
   Resource,
   RESOURCE_CHANGED,
 } from "@shared/domainEventPublisher/resourceChanged.event";
-import { executeTask } from "@shared/utils/application/executeTask";
 import { UserBuilder } from "@test/dataBuilders/userBuilder";
 import { useHandlerModule } from "@test/util/handlerModule";
 
@@ -24,9 +23,9 @@ const passwordHasher = new BcryptPasswordHasher();
 //Adapters
 
 describe("[Unit] Create User", () => {
-  const ctx = useHandlerModule({ providers: [CreateUserHandler] }, (get) => ({
+  const ctx = useHandlerModule({ providers: [CreateUser] }, (get) => ({
     userRepository: get(UserRepository),
-    createUserHandler: get(CreateUserHandler),
+    createUserHandler: get(CreateUser),
     eventUser: get(DomainEventPublisher),
   }));
 
@@ -35,7 +34,7 @@ describe("[Unit] Create User", () => {
     const user = new UserBuilder().buildCreateDTO();
 
     //When we create a user
-    const resultPromise = ctx.createUserHandler.execute(new CreateUser(user));
+    const resultPromise = ctx.createUserHandler.execute({ user: user });
 
     //Then it should have created a user
     await expect(resultPromise).resolves.toEqual(undefined);
@@ -52,7 +51,7 @@ describe("[Unit] Create User", () => {
       .withCPF("")
       .buildCreateDTO();
     //When we create a user
-    const resultPromise = ctx.createUserHandler.execute(new CreateUser(user));
+    const resultPromise = ctx.createUserHandler.execute({ user: user });
 
     //Then it should have created a user
     await expect(resultPromise).resolves.toEqual(undefined);
@@ -68,7 +67,7 @@ describe("[Unit] Create User", () => {
 
     const user = new UserBuilder().buildCreateDTO();
     //When we create a user
-    await ctx.createUserHandler.execute(new CreateUser(user));
+    await ctx.createUserHandler.execute({ user: user });
 
     //Then it should have created a user and emitted an event
     // Its event, then the screens' reload
@@ -84,12 +83,10 @@ describe("[Unit] Create User", () => {
     //Given a potentially invalid name
     const user = new UserBuilder().withCPF("").buildCreateDTO();
     //When we create a user
-    const resultPromise = ctx.createUserHandler.execute(new CreateUser(user));
+    const resultPromise = ctx.createUserHandler.execute({ user: user });
 
     //Then it should have thrown an error and not have created a user
-    await expect(resultPromise).rejects.toBeInstanceOf(
-      UnprocessableEntityException,
-    );
+    await expect(resultPromise).rejects.toBeInstanceOf(HttpError);
 
     const users = await executeTask(ctx.userRepository.findAll());
     expect(users.length).toEqual(0);
@@ -98,13 +95,13 @@ describe("[Unit] Create User", () => {
   it("Should not create a user if the email already exists, whatever its case", async () => {
     //Given an existing user
     const user = new UserBuilder().buildCreateDTO();
-    await ctx.createUserHandler.execute(new CreateUser(user));
+    await ctx.createUserHandler.execute({ user: user });
     //When another user signs up with the same email in capitals
     const other = new UserBuilder(1)
       .withCPF("11144477735")
       .withEmail(user.email.toUpperCase())
       .buildCreateDTO();
-    const resultPromise = ctx.createUserHandler.execute(new CreateUser(other));
+    const resultPromise = ctx.createUserHandler.execute({ user: other });
     //Then the email is taken, not the CPF
     await expect(resultPromise).rejects.toBeInstanceOf(
       UserEmailAlreadyExistsException,
@@ -116,7 +113,7 @@ describe("[Unit] Create User", () => {
       .withEmail("Ana@Example.com")
       .buildCreateDTO();
 
-    await ctx.createUserHandler.execute(new CreateUser(user));
+    await ctx.createUserHandler.execute({ user: user });
 
     const [stored] = await executeTask(ctx.userRepository.findAll());
     expect(stored?.email).toBe("ana@example.com");
@@ -127,11 +124,9 @@ describe("[Unit] Create User", () => {
     const user = new UserBuilder().buildCreateDTO();
     const cpf = user.cpf ?? "";
     //When we create two users with the same name
-    await ctx.createUserHandler.execute(new CreateUser(user));
+    await ctx.createUserHandler.execute({ user: user });
     const userCopy = new UserBuilder().withCPF(cpf).buildCreateDTO();
-    const resultPromise = ctx.createUserHandler.execute(
-      new CreateUser(userCopy),
-    );
+    const resultPromise = ctx.createUserHandler.execute({ user: userCopy });
     await expect(resultPromise).rejects.toBeInstanceOf(
       UserCPFAlreadyExistsException,
     );
@@ -142,12 +137,10 @@ describe("[Unit] Create User", () => {
     const user = new UserBuilder().withPassword("123").buildCreateDTO();
 
     // When we create it
-    const resultPromise = ctx.createUserHandler.execute(new CreateUser(user));
+    const resultPromise = ctx.createUserHandler.execute({ user: user });
 
     // Then it is refused and nothing is stored
-    await expect(resultPromise).rejects.toBeInstanceOf(
-      UnprocessableEntityException,
-    );
+    await expect(resultPromise).rejects.toBeInstanceOf(HttpError);
     const users = await executeTask(ctx.userRepository.findAll());
     expect(users.length).toEqual(0);
   });
@@ -157,7 +150,7 @@ describe("[Unit] Create User", () => {
     const user = new UserBuilder().buildCreateDTO();
 
     // When we create it
-    await ctx.createUserHandler.execute(new CreateUser(user));
+    await ctx.createUserHandler.execute({ user: user });
 
     // Then the stored password is a hash of the one given
     const [stored] = await executeTask(ctx.userRepository.findAll());

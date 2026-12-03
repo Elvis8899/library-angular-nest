@@ -1,4 +1,4 @@
-import { A, E, FPF, O, TE } from "@shared/utils/application/monads";
+import { A, E, FPF, O, TE } from "@elvis8899/kit-server";
 import { Paginated } from "@shared/utils/database/repository.port";
 import { PaginatedQueryParams } from "@shared/utils/domain/query.base";
 

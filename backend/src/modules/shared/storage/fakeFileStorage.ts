@@ -1,9 +1,7 @@
-import { Injectable } from "@nestjs/common";
+import { O, TE } from "@elvis8899/kit-server";
 import { FileStorage, StoredFile } from "@shared/storage/fileStorage";
-import { O, TE } from "@shared/utils/application/monads";
 
 /** Files kept in memory, by key, for the unit tests. */
-@Injectable()
 export class FakeFileStorage implements FileStorage {
   /** What's stored, for specs to inspect. */
   readonly files = new Map<string, StoredFile>();

@@ -1,16 +1,20 @@
+import { joinModules, servedPath } from "@elvis8899/kit-server";
 import { UserRoleEnum } from "@modules/user/domain/user.entity";
 import { BcryptPasswordHasher } from "@modules/user/utils/bcryptPasswordHasher";
-import { HttpStatus } from "@nestjs/common";
+import { healthCheckPath } from "@src/app.healthCheck";
+import { appModules } from "@src/app.modules";
+import { apiPrefix } from "@src/app.setup";
 import { UserBuilder } from "@test/dataBuilders/userBuilder";
 import { createTestId, TableNameEnum } from "@test/util/defaultIds";
 import { useE2eApp } from "@test/util/e2eApp";
+import { HttpStatus } from "@test/util/httpStatus";
 import { TokensBody } from "@test/util/responseBodies";
 import { z } from "zod";
 
 const passwordHasher = new BcryptPasswordHasher();
 
-// Unlike the other e2e specs, AuthGuard is not replaced here: requests go
-// through the real guard with real tokens from POST /v1/login
+// Unlike the other e2e specs, AuthCheck is not replaced here: requests go
+// through the real check with real tokens from POST /v1/login
 
 // Every route not listed here must require a token. Adding a public route
 // means adding it to this list on purpose.
@@ -22,8 +26,13 @@ const publicRoutes = [
   "GET /check/status",
 ];
 
-const checkedMethods = ["GET", "POST", "PUT", "PATCH", "DELETE"];
-const routes: string[] = [];
+// Every route the app serves: the modules' and the health check
+const routes = [
+  ...joinModules(appModules).routes.map(
+    ({ route: { method, path } }) => `${method} ${servedPath(apiPrefix, path)}`,
+  ),
+  `GET ${healthCheckPath}`,
+];
 
 const admin = new UserBuilder(1)
   .withEmail("route-admin@example.com")
@@ -52,19 +61,7 @@ const login = async (builder: UserBuilder) => {
   return TokensBody.parse(response.body).accessToken;
 };
 
-const e2e = useE2eApp({
-  // Nest registers its routes during init, so this sees every one of them
-  beforeInit: (app) => {
-    app
-      .getHttpAdapter()
-      .getInstance()
-      .addHook("onRoute", ({ method, url }) => {
-        for (const m of [method].flat()) {
-          if (checkedMethods.includes(m)) routes.push(`${m} ${url}`);
-        }
-      });
-  },
-});
+const e2e = useE2eApp();
 
 beforeAll(async () => {
   await saveWithHashedPassword(admin);
@@ -78,7 +75,8 @@ describe("[e2e] Route protection", () => {
 
   it("Should reject every other route without a token", async () => {
     const protectedRoutes = routes.filter((r) => !publicRoutes.includes(r));
-    // Guards run before validation, so placeholder ids and no body are enough
+    // Checks run before the input is parsed, so placeholder ids and no body
+    // are enough
     const id = createTestId(TableNameEnum.None, 1);
 
     // One at a time: supertest starts the server per request, and firing

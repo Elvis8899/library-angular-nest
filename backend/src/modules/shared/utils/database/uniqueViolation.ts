@@ -1,4 +1,4 @@
-import { FPF, O } from "@shared/utils/application/monads";
+import { FPF, O } from "@elvis8899/kit-server";
 import { z } from "zod";
 
 // A Prisma error for a write that broke a unique constraint, as the pg

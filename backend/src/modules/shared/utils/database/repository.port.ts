@@ -1,4 +1,4 @@
-import { O, TE } from "@shared/utils/application/monads";
+import { O, TE } from "@elvis8899/kit-server";
 import { PaginatedQueryParams } from "@shared/utils/domain/query.base";
 
 /*  Most of repositories will probably need generic

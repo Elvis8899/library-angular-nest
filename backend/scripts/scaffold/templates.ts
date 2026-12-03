@@ -4,7 +4,7 @@
 export type UseCaseKind = "command" | "query";
 export type FieldType =
   "string" | "number" | "int" | "boolean" | "date" | "uuid";
-export type Guard = "roles" | "auth";
+export type Check = "roles" | "auth";
 export type SpecKind = "unit" | "e2e" | "none";
 export type Method = "get" | "post" | "put" | "delete";
 
@@ -21,9 +21,9 @@ export interface ScaffoldOptions {
   route: string;
   method: Method;
   fields: Field[];
-  guard: Guard;
+  check: Check;
   spec: SpecKind;
-  // The Swagger tag, from the module's other controllers when there are some
+  // The Swagger tag: the module's table's, when it has one
   tag: string;
 }
 
@@ -165,9 +165,8 @@ export const namesOf = ({
   const name = pascal(useCase);
   return {
     name,
-    message: kind === "command" ? name : `${name}Query`,
-    handler: kind === "command" ? `${name}Handler` : `${name}QueryHandler`,
-    controller: `${name}Controller`,
+    // The use case's class
+    className: kind === "command" ? name : `${name}Query`,
     input: `${name}Input`,
     // The contract: what the route takes (a command) or answers (a query)
     contract: kind === "command" ? `${name}Request` : `${name}Response`,
@@ -176,93 +175,69 @@ export const namesOf = ({
   };
 };
 
-const validationBlock = (options: ScaffoldOptions, source: string): string => {
+// The input's schema: its route parameters, its body's input (a command's)
+// and who asks (a command's)
+const inputSchema = (options: ScaffoldOptions): string => {
   const names = namesOf(options);
-  const entries = [
+  const isCommand = options.kind === "command";
+  const fields = [
     ...routeParams(options.route).map(
-      (param) =>
-        `          ${param}: [${paramSchema[paramType(param)]}, "${param}", ${source}.${param}],`,
+      (param) => `  ${param}: ${paramSchema[paramType(param)]},`,
     ),
-    ...(options.fields.length
-      ? [`          input: [${names.input}, "${names.name}", ${source}.props],`]
+    ...(isCommand && options.fields.length
+      ? [`  ${options.useCase}: ${names.input},`]
+      : []),
+    ...(isCommand
+      ? ["  // The user who asks", "  requesterId: given<string>(),"]
       : []),
   ];
-  return entries.length
-    ? `        inputsRTE({
-${entries.join("\n")}
-        }),`
-    : "        RTE.right({}),";
+  return `const Input = z.object({
+${fields.join("\n")}
+});
+type Input = z.output<typeof Input>;
+`;
 };
 
-// The pipeline's parameter, named _… when nothing reads it
-const messageParam = (options: ScaffoldOptions, source: string): string =>
-  routeParams(options.route).length > 0 || options.fields.length > 0
-    ? source
-    : `_${source}`;
-
-const handlerImports = (options: ScaffoldOptions): string[] => {
+const useCaseImports = (options: ScaffoldOptions): string[] => {
   const names = namesOf(options);
   const params = routeParams(options.route).map(paramType);
-  const validates = params.length > 0 || options.fields.length > 0;
+  const hasInput = params.length > 0 || options.kind === "command";
   return [
     ...(params.includes("uuid")
-      ? ['import { UUID } from "@shared/uuid/uuid";']
+      ? ['import { UUID } from "@elvis8899/kit-server";']
       : []),
     ...(params.includes("date")
-      ? ['import { BusinessDate } from "@library/contracts";']
+      ? ['import { BusinessDate } from "@shared/utils/domain/businessDate";']
       : []),
-    ...(params.includes("string") ? ['import { z } from "zod";'] : []),
-    ...(options.fields.length
+    ...(hasInput ? ['import { z } from "zod";'] : []),
+    ...(options.kind === "command" && options.fields.length
       ? [
           `import { ${names.input} } from "@modules/${options.module}/domain/${options.module}.entity";`,
         ]
       : []),
-    ...(validates
-      ? ['import { inputsRTE } from "@shared/utils/application/fromInput";']
-      : []),
-    'import { FPF, RTE } from "@shared/utils/application/monads";',
-    'import { UseCaseHandler } from "@shared/utils/application/useCase";',
+    'import { FPF, RTE } from "@elvis8899/kit-server";',
   ];
 };
 
 const commandFile = (options: ScaffoldOptions): string => {
   const names = namesOf(options);
-  const params = routeParams(options.route);
-  const fields = [
-    ...params.map((param) => `    public readonly ${param}: string,`),
-    ...(options.fields.length
-      ? [`    public readonly props: ${names.contract},`]
-      : []),
-    "    // The user who asks",
-    "    public readonly requesterId: string,",
-  ];
   return `${imports([
-    ...handlerImports(options),
-    ...(options.fields.length
-      ? [`import { ${names.contract} } from "@library/contracts";`]
-      : []),
-    'import { Command, CommandHandler } from "@shared/utils/application/cqrs";',
+    ...useCaseImports(options),
+    'import { Command, given } from "@elvis8899/kit-server";',
   ])}
 
-export class ${names.message} extends Command {
-  constructor(
-${fields.join("\n")}
-  ) {
-    super();
-  }
-}
-
-@CommandHandler(${names.message})
-export class ${names.handler} extends UseCaseHandler<${names.message}> {
-  protected pipeline(${messageParam(options, "command")}: ${names.message}) {
+${inputSchema(options)}
+export class ${names.className} extends Command(Input) {
+  protected pipeline(command: Input) {
     return FPF.pipe(
-${validationBlock(options, "command")}
+        RTE.right(command),
 
         //Look the records up, apply the rules (RTE.chainEitherK), store
         //them (perform(this.xRepository).save(…)), then tell the screens
         //that show what changed:
-        //RTE.tap(() => changedRTE({ resource: Resource.… })), the resource
-        //added to Resource and the frontend's RESOURCE
+        //RTE.tap(() => changedRTE({ resource: Resource.…, key })), the
+        //resource added to Resource and the frontend's RESOURCE (changedRTE
+        //is in @shared/domainEventPublisher/resourceChanged.event)
         RTE.asUnit,
     );
   }
@@ -272,30 +247,17 @@ ${validationBlock(options, "command")}
 
 const queryFile = (options: ScaffoldOptions): string => {
   const names = namesOf(options);
-  const params = routeParams(options.route);
+  const hasInput = routeParams(options.route).length > 0;
   return `${imports([
-    ...handlerImports(options),
+    ...useCaseImports(options),
     `import { ${names.view} } from "@modules/${options.module}/domain/${options.module}Views";`,
-    'import { Query, QueryHandler } from "@shared/utils/application/cqrs";',
+    'import { Query } from "@elvis8899/kit-server";',
   ])}
-
-export class ${names.message} extends Query<${names.view}> {${
-    params.length
-      ? `
-  constructor(
-${params.map((param) => `    public readonly ${param}: string,`).join("\n")}
-  ) {
-    super();
-  }
-`
-      : ""
-  }}
-
-@QueryHandler(${names.message})
-export class ${names.handler} extends UseCaseHandler<${names.message}> {
-  protected pipeline(${messageParam(options, "query")}: ${names.message}) {
+${hasInput ? `\n${inputSchema(options)}` : ""}
+export class ${names.className} extends Query(${hasInput ? "Input" : ""})<${names.view}> {
+  protected pipeline(${hasInput ? "query: Input" : ""}) {
     return FPF.pipe(
-${validationBlock(options, "query")}
+        RTE.right(${hasInput ? "query" : "{}"}),
 
         //Read the records (perform(this.xRepository)…), then build the view
         RTE.map((): ${names.view} => ({})),
@@ -305,124 +267,98 @@ ${validationBlock(options, "query")}
 `;
 };
 
-const decoratorOf: Record<Method, string> = {
-  get: "Get",
-  post: "Post",
-  put: "Put",
-  delete: "Delete",
-};
-
-const controllerFile = (options: ScaffoldOptions): string => {
+/** The use case's entry in its module's bindRoutes table
+ * (`<module>.bindings.ts`): Swagger's text, its roles and the use case
+ * its call runs. */
+export const bindingEntry = (options: ScaffoldOptions): string => {
   const names = namesOf(options);
   const params = routeParams(options.route);
   const isCommand = options.kind === "command";
   const hasBody = isCommand && options.fields.length > 0;
-  const method = decoratorOf[options.method];
-  const guards: Record<Guard, { decorators: string[]; imports: string[] }> = {
-    roles: {
-      decorators: ["  @UseGuards(RolesGuard)", "  @Roles(UserRoleEnum.Admin)"],
-      imports: [
-        'import { Roles } from "@modules/auth/decorators/roles.decorator";',
-        'import { RolesGuard } from "@modules/auth/guards/roles.guard";',
-        'import { UserRoleEnum } from "@modules/user/domain/user.entity";',
-      ],
-    },
-    auth: { decorators: [], imports: [] },
-  };
-  const guard = guards[options.guard];
-  const args = [
-    ...params.map((param) => `    @Param("${param}") ${param}: string,`),
-    ...(hasBody ? [`    @Body() body: ${names.contract},`] : []),
-    ...(isCommand ? ["    @Request() req: AuthenticatedRequest,"] : []),
+  const call = [
+    ...(params.length ? [`params: { ${params.join(", ")} }`] : []),
+    ...(hasBody ? [`body: ${options.useCase}`] : []),
   ];
-  const messageArgs = [
+  const args = isCommand
+    ? `(${call.length ? `{ ${call.join(", ")} }` : "_"}, { user })`
+    : call.length
+      ? `({ ${call.join(", ")} })`
+      : "()";
+  const input = [
     ...params,
-    ...(hasBody ? ["body"] : []),
-    ...(isCommand ? ["req.user.sub"] : []),
+    ...(hasBody ? [options.useCase] : []),
+    ...(isCommand ? ["requesterId: user.sub"] : []),
   ].join(", ");
-  const nestImports = [
-    method,
-    ...(params.length ? ["Param"] : []),
-    ...(hasBody ? ["Body"] : []),
-    ...(isCommand ? ["HttpCode", "HttpStatus", "Request"] : []),
-  ];
-  const swagger = [
-    "ApiOperation",
-    ...(hasBody ? ["ApiBody"] : []),
-    ...(isCommand ? ["ApiDefaultResponse"] : []),
-  ];
-  const contracts = [
-    ...(hasBody ? ["contractRef"] : []),
-    ...(hasBody || !isCommand ? [names.contract] : []),
-  ];
-  const body = isCommand
-    ? `    return this.commandBus.execute(new ${names.message}(${messageArgs}));`
-    : `    return this.queryBus.execute(new ${names.message}(${messageArgs}));`;
-  return `${imports([
-    'import { ApiController } from "@modules/auth/decorators/apiController.decorator";',
-    ...(isCommand
+  return [
+    `  ${options.useCase}: {`,
+    `    summary: "${names.name}",`,
+    ...(options.check === "roles" ? ["    roles: [UserRole.Admin],"] : []),
+    ...(isCommand ? ['    responses: { default: "Feito." },'] : []),
+    `    run: bind(${names.className}${input ? `, ${args} => ({ ${input} })` : ""}),`,
+    "  },",
+  ].join("\n");
+};
+
+// What a binding entry names
+const bindingImports = (options: ScaffoldOptions): string[] => {
+  const names = namesOf(options);
+  return [
+    `import { ${names.className} } from "@modules/${options.module}/${names.folder}/${options.useCase}.${options.kind}";`,
+    'import { bind } from "@elvis8899/kit-server";',
+    ...(options.check === "roles"
       ? [
-          'import { AuthenticatedRequest } from "@modules/auth/guards/authenticatedRequest";',
+          'import { UserRole } from "@library/contracts";',
+          'import "@modules/auth/checks/bindingOptions";',
         ]
       : []),
-    ...guard.imports,
-    `import { ${names.message} } from "@modules/${options.module}/${names.folder}/${options.useCase}/${options.useCase}.${options.kind}";`,
-    ...(contracts.length
-      ? [`import { ${contracts.join(", ")} } from "@library/contracts";`]
-      : []),
-    `import { ${nestImports.join(", ")} } from "@nestjs/common";`,
-    `import { ${isCommand ? "CommandBus" : "QueryBus"} } from "@shared/utils/application/cqrs";`,
-    `import { ${swagger.join(", ")} } from "@nestjs/swagger";`,
-    ...(isCommand
-      ? []
-      : ['import { Answers } from "@shared/utils/http/answers";']),
-  ])}
+  ];
+};
 
-@ApiController("${options.tag}")
-export class ${names.controller} {
-  constructor(private readonly ${isCommand ? "commandBus: CommandBus" : "queryBus: QueryBus"}) {}
+/** The module's bindRoutes table with the use case's entry, started when
+ * the module has none (then the module lists it: `registerInModule`). */
+export const registerBinding = (
+  bindingsFile: string | null,
+  options: ScaffoldOptions,
+): string => {
+  if (bindingsFile === null)
+    return `${imports([
+      `import { ${options.module}Routes } from "@library/contracts";`,
+      ...bindingImports(options),
+      'import { bindRoutes } from "@elvis8899/kit-server";',
+    ])}
 
-  @${method}("${options.route}")
-${[
-  ...guard.decorators,
-  ...(isCommand ? ["  @HttpCode(HttpStatus.OK)"] : []),
-  ...(hasBody
-    ? [`  @ApiBody({ schema: contractRef(${names.contract}) })`]
-    : []),
-].join("\n")}
-  @ApiOperation({ summary: "${names.name}" })
-  ${
-    isCommand
-      ? '@ApiDefaultResponse({ description: "Feito." })'
-      : `@Answers(${names.contract})`
-  }
-  async ${options.useCase}(
-${args.join("\n")}
-  )${isCommand ? ": Promise<void>" : ""} {
-${body}
-  }
-}
+/** The ${options.module} module's routes. */
+export const ${options.module}Bindings = bindRoutes("${options.tag}", ${options.module}Routes, {
+${bindingEntry(options)}
+});
 `;
+  const closing = bindingsFile.lastIndexOf("});");
+  const missing = missingImports(bindingsFile, bindingImports(options));
+  return `${missing.join("\n")}${missing.length ? "\n" : ""}${bindingsFile
+    .slice(0, closing)
+    .trimEnd()}\n${bindingEntry(options)}\n${bindingsFile.slice(closing)}`;
 };
 
 const sampleCall = (options: ScaffoldOptions, invalid: boolean): string => {
-  const names = namesOf(options);
   const params = routeParams(options.route);
   const invalidParam = invalid && params.length > 0;
   const firstInvalidField = options.fields.find(
     (field) => invalidField[field.type] !== undefined,
   );
   const args = [
-    ...params.map((param, index) =>
-      invalidParam && index === 0
-        ? paramType(param) === "string"
-          ? '""'
-          : '"inválido"'
-        : sampleParam[paramType(param)],
+    ...params.map(
+      (param, index) =>
+        `${param}: ${
+          invalidParam && index === 0
+            ? paramType(param) === "string"
+              ? '""'
+              : '"inválido"'
+            : sampleParam[paramType(param)]
+        }`,
     ),
     ...(options.fields.length
       ? [
-          `{ ${options.fields
+          `${options.useCase}: { ${options.fields
             .map((field) =>
               invalid && !invalidParam && field === firstInvalidField
                 ? `${field.name}: ${invalidField[field.type] ?? ""}`
@@ -433,7 +369,7 @@ const sampleCall = (options: ScaffoldOptions, invalid: boolean): string => {
       : []),
     ...(options.kind === "command" ? ["requesterId"] : []),
   ];
-  return `new ${names.message}(${args.join(", ")})`;
+  return args.length ? `{ ${args.join(", ")} }` : "";
 };
 
 const canBeInvalid = (options: ScaffoldOptions): boolean =>
@@ -449,10 +385,8 @@ const unitSpecFile = (options: ScaffoldOptions): string => {
     options.fields.some((field) => field.type === "uuid");
   const invalid = canBeInvalid(options);
   return `${imports([
-    `import { ${names.message}, ${names.handler} } from "@modules/${options.module}/${names.folder}/${options.useCase}/${options.useCase}.${options.kind}";`,
-    ...(invalid
-      ? ['import { UnprocessableEntityException } from "@nestjs/common";']
-      : []),
+    `import { ${names.className} } from "@modules/${options.module}/${names.folder}/${options.useCase}.${options.kind}";`,
+    ...(invalid ? ['import { HttpError } from "@elvis8899/kit-server";'] : []),
     ...(usesIds
       ? ['import { createTestId, TableNameEnum } from "@test/util/defaultIds";']
       : []),
@@ -461,13 +395,13 @@ const unitSpecFile = (options: ScaffoldOptions): string => {
 ${isCommand ? "\nconst requesterId = createTestId(TableNameEnum.User, 1);\n" : ""}
 describe("[Unit] ${names.name}", () => {
   const ctx = useHandlerModule(
-    { providers: [${names.handler}] },
-    (get) => ({ handler: get(${names.handler}) }),
+    { providers: [${names.className}] },
+    (get) => ({ useCase: get(${names.className}) }),
   );
 
   it("Should ${isCommand ? "do it" : "answer the view"}", async () => {
     await expect(
-      ctx.handler.execute(${sampleCall(options, false)}),
+      ctx.useCase.execute(${sampleCall(options, false)}),
     ).resolves.${isCommand ? "toBeUndefined()" : "toEqual({})"};
   });
 ${
@@ -475,8 +409,8 @@ ${
     ? `
   it("Should refuse invalid input", async () => {
     await expect(
-      ctx.handler.execute(${sampleCall(options, true)}),
-    ).rejects.toThrow(UnprocessableEntityException);
+      ctx.useCase.execute(${sampleCall(options, true)}),
+    ).rejects.toThrow(HttpError);
   });
 `
     : ""
@@ -486,29 +420,27 @@ ${
 
 const e2eSpecFile = (options: ScaffoldOptions): string => {
   const names = namesOf(options);
-  const url = options.route.replace(
+  const path = options.route.replace(
     /:(\w+)/g,
     (_, param: string) => urlParam[paramType(param)],
   );
-  const body = options.fields.length
-    ? `.send({ ${options.fields
-        .map((field) =>
-          field.type === "uuid"
-            ? `${field.name}: "${urlParam.uuid}"`
-            : `${field.name}: ${sampleField[field.type]}`,
-        )
-        .join(", ")} })`
-    : "";
-  return `import { HttpStatus } from "@nestjs/common";
-import { MockAuthGuardBuilder } from "@test/dataBuilders/mockAuthGuardBuilder";
+  const body = options.fields.map((field) =>
+    field.type === "uuid"
+      ? `${field.name}: "${urlParam.uuid}"`
+      : `${field.name}: ${sampleField[field.type]}`,
+  );
+  const send = body.length ? `.send({ ${body.join(", ")} })` : "";
+  return `import { MockAuthCheckBuilder } from "@test/dataBuilders/mockAuthCheckBuilder";
 import { useE2eApp } from "@test/util/e2eApp";
 
-const authGuard = new MockAuthGuardBuilder();
-const e2e = useE2eApp({ authGuard, resetEachTest: true });
+const authCheck = new MockAuthCheckBuilder();
+const e2e = useE2eApp({ authCheck, resetEachTest: true });
 
 describe("[e2e] ${options.method.toUpperCase()} /v1/${options.route}", () => {
   it("Should answer ${names.name}", async () => {
-    await e2e.http().${options.method}("/v1/${url}")${body}.expect(HttpStatus.OK);
+    const response = await e2e.http().${options.method}("/v1/${path}")${send};
+
+    expect(response.status).toBeLessThan(300);
   });
 });
 `;
@@ -542,7 +474,7 @@ export type ${names.contract} = z.input<typeof ${names.contract}>;
           ...(common.length
             ? [`import { ${common.join(", ")} } from "../common.js";`]
             : []),
-          'import { contract } from "../registry.js";',
+          'import { contract } from "@elvis8899/kit-routes";',
         ],
       },
     },
@@ -602,7 +534,7 @@ export type ${names.view} = Record<string, never>;
 /** Every file the use case gets, new ones and additions. */
 export const scaffoldFiles = (options: ScaffoldOptions): ScaffoldFile[] => {
   const names = namesOf(options);
-  const folder = `src/modules/${options.module}/${names.folder}/${options.useCase}`;
+  const folder = `src/modules/${options.module}/${names.folder}`;
   const spec: Record<SpecKind, ScaffoldFile[]> = {
     unit: [
       {
@@ -612,7 +544,7 @@ export const scaffoldFiles = (options: ScaffoldOptions): ScaffoldFile[] => {
     ],
     e2e: [
       {
-        path: `test/modules/${options.module}/${options.useCase}.controller.e2e-spec.ts`,
+        path: `test/modules/${options.module}/${options.useCase}.routes.e2e-spec.ts`,
         content: e2eSpecFile(options),
       },
     ],
@@ -624,39 +556,139 @@ export const scaffoldFiles = (options: ScaffoldOptions): ScaffoldFile[] => {
       content:
         options.kind === "command" ? commandFile(options) : queryFile(options),
     },
-    {
-      path: `${folder}/${options.useCase}.controller.ts`,
-      content: controllerFile(options),
-    },
     ...additions(options),
     ...spec[options.spec],
   ];
 };
 
-/** The module file with the new controller and handler in its arrays and
- * their imports on top, or null when its arrays aren't there. */
+/** The use case's route in its module's table: its body (a command's
+ * fields) or its answer (a query's contract). */
+export const routeEntry = (options: ScaffoldOptions): string => {
+  const names = namesOf(options);
+  const spec =
+    options.kind === "query"
+      ? `answers: ${names.contract}`
+      : options.fields.length
+        ? `body: ${names.contract}`
+        : "";
+  return `  ${options.useCase}: route.${options.method}("${options.route}", { ${spec} }),`;
+};
+
+/** The module's route table with the new route, started when the module
+ * has none, and whether it's new (then the package must export it and
+ * apiRoutes.ts join it). */
+export const registerRoute = (
+  routesFile: string | null,
+  options: ScaffoldOptions,
+): { content: string; created: boolean } => {
+  const names = namesOf(options);
+  const usesContract = options.kind === "query" || options.fields.length > 0;
+  const contractImport = usesContract
+    ? [`import { ${names.contract} } from "./schemas.js";`]
+    : [];
+  if (routesFile === null)
+    return {
+      created: true,
+      content: `${['import { route } from "@elvis8899/kit-routes";', ...contractImport].join("\n")}
+
+/** The ${options.module} module's routes. */
+export const ${options.module}Routes = {
+${routeEntry(options)}
+};
+`,
+    };
+  const closing = routesFile.lastIndexOf("};");
+  const missing = missingImports(routesFile, contractImport);
+  return {
+    created: false,
+    content: `${missing.join("\n")}${missing.length ? "\n" : ""}${routesFile
+      .slice(0, closing)
+      .trimEnd()}\n${routeEntry(options)}\n${routesFile.slice(closing)}`,
+  };
+};
+
+/** apiRoutes.ts with a new module's table joined, or null when its
+ * apiRouteTables isn't there. */
+export const registerTable = (
+  apiRoutesFile: string,
+  options: ScaffoldOptions,
+): string | null => {
+  const table = `${options.module}Routes`;
+  const opening = apiRoutesFile.indexOf("export const apiRouteTables = {");
+  const closing = opening < 0 ? -1 : apiRoutesFile.indexOf("};", opening);
+  if (closing < 0) return null;
+  return `import { ${table} } from "./${options.module}/routes.js";
+${apiRoutesFile.slice(0, closing).trimEnd()}
+  ${options.module}: ${table},
+${apiRoutesFile.slice(closing)}`;
+};
+
+/** A module's file, `<module>.module.ts`, started with the use case and
+ * the routes' table (`defineModule`). */
+export const startModule = (options: ScaffoldOptions): string => {
+  const names = namesOf(options);
+  const useCases = options.kind === "command" ? "commands" : "queries";
+  return `${imports([
+    `import { ${names.className} } from "@modules/${options.module}/${names.folder}/${options.useCase}.${options.kind}";`,
+    `import { ${options.module}Bindings } from "@modules/${options.module}/${options.module}.bindings";`,
+    'import { defineModule } from "@elvis8899/kit-server";',
+  ])}
+
+const ${useCases} = [${names.className}];
+
+export const ${options.module}Module = defineModule({
+  name: "${options.module}",
+  providers: [...${useCases}],
+  routes: ${options.module}Bindings,
+});
+`;
+};
+
+/** The module's file with the new use case in its array and its import on
+ * top, and the routes' table it just started among its routes; null when
+ * its array or its defineModule isn't there. */
 export const registerInModule = (
   moduleFile: string,
   options: ScaffoldOptions,
+  tableStarted: boolean,
 ): string | null => {
   const names = namesOf(options);
-  const handlers =
-    options.kind === "command" ? "commandHandlers" : "queryHandlers";
+  const useCases = options.kind === "command" ? "commands" : "queries";
   // Before the array's closing bracket; prettier lays it out afterwards
-  const addTo = (text: string, array: string, entry: string): string | null => {
-    const opening = text.indexOf(`const ${array} = [`);
-    const closing = opening < 0 ? -1 : text.indexOf("];", opening);
-    if (closing < 0) return null;
-    const before = text.slice(0, closing).trimEnd();
-    const separator = before.endsWith("[") || before.endsWith(",") ? "" : ",";
-    return `${before}${separator} ${entry}${text.slice(closing)}`;
-  };
-  const withController = addTo(moduleFile, "controllers", names.controller);
-  const withHandler =
-    withController && addTo(withController, handlers, names.handler);
-  if (!withHandler) return null;
-  const folder = `@modules/${options.module}/${names.folder}/${options.useCase}/${options.useCase}`;
-  return `import { ${names.handler} } from "${folder}.${options.kind}";
-import { ${names.controller} } from "${folder}.controller";
-${withHandler}`;
+  const opening = moduleFile.search(
+    new RegExp(`const ${useCases}(: [^=]+)? = \\[`),
+  );
+  const closing = opening < 0 ? -1 : moduleFile.indexOf("];", opening);
+  if (closing < 0) return null;
+  const before = moduleFile.slice(0, closing).trimEnd();
+  const separator = before.endsWith("[") || before.endsWith(",") ? "" : ",";
+  const folder = `@modules/${options.module}/${names.folder}/${options.useCase}`;
+  const registered = `import { ${names.className} } from "${folder}.${options.kind}";
+${before}${separator} ${names.className}${moduleFile.slice(closing)}`;
+  if (!tableStarted) return registered;
+  // Its routes, before defineModule's closing brace
+  const defining = registered.indexOf("defineModule({");
+  const ending = defining < 0 ? -1 : registered.indexOf("});", defining);
+  if (ending < 0) return null;
+  const table = `${options.module}Bindings`;
+  return `import { ${table} } from "@modules/${options.module}/${options.module}.bindings";
+${registered.slice(0, ending).trimEnd()}
+  routes: ${table},
+${registered.slice(ending)}`;
+};
+
+/** app.modules.ts with a module just started among the app's modules, or
+ * null when its appModules isn't there. */
+export const registerInAppModules = (
+  appModulesFile: string,
+  options: ScaffoldOptions,
+): string | null => {
+  const module = `${options.module}Module`;
+  const opening = appModulesFile.indexOf("export const appModules");
+  const closing = opening < 0 ? -1 : appModulesFile.indexOf("];", opening);
+  if (closing < 0) return null;
+  return `import { ${module} } from "@modules/${options.module}/${options.module}.module";
+${appModulesFile.slice(0, closing).trimEnd()}
+  ${module},
+${appModulesFile.slice(closing)}`;
 };

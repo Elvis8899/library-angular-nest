@@ -1,7 +1,9 @@
 import {
-  RemoveBookItem,
-  RemoveBookItemHandler,
-} from "@modules/book/commands/removeBookItem/removeBookItem.command";
+  DomainEventPublisher,
+  executeTask,
+  HttpError,
+} from "@elvis8899/kit-server";
+import { RemoveBookItem } from "@modules/book/commands/removeBookItem.command";
 import { FakeBookInfoRepository } from "@modules/book/database/fakeBookInfo.repository";
 import {
   AvailableBookItemNotFoundException,
@@ -9,27 +11,21 @@ import {
 } from "@modules/book/domain/bookInfo.errors";
 import { BookItemStatus } from "@modules/book/domain/bookItem.entity";
 import { BOOK_ITEM_REMOVED } from "@modules/book/domain/events/bookItemRemoved.event";
-import { UnprocessableEntityException } from "@nestjs/common";
-import { DomainEventPublisher } from "@shared/domainEventPublisher/domainEventPublisher";
 import {
   Resource,
   RESOURCE_CHANGED,
 } from "@shared/domainEventPublisher/resourceChanged.event";
-import { executeTask } from "@shared/utils/application/executeTask";
 import { BookInfoBuilder } from "@test/modules/book/bookInfoBuilder";
 import { seedBook } from "@test/modules/book/createBook";
 import { createTestId, TableNameEnum } from "@test/util/defaultIds";
 import { useHandlerModule } from "@test/util/handlerModule";
 
 describe("[Unit] Remove BookItem", () => {
-  const ctx = useHandlerModule(
-    { providers: [RemoveBookItemHandler] },
-    (get) => ({
-      books: get(FakeBookInfoRepository),
-      handler: get(RemoveBookItemHandler),
-      events: get(DomainEventPublisher),
-    }),
-  );
+  const ctx = useHandlerModule({ providers: [RemoveBookItem] }, (get) => ({
+    books: get(FakeBookInfoRepository),
+    handler: get(RemoveBookItem),
+    events: get(DomainEventPublisher),
+  }));
   const copyId = createTestId(TableNameEnum.BookItem, 0);
   const copies = async () =>
     (await executeTask(ctx.books.findAll())).flatMap(({ bookItems }) =>
@@ -40,7 +36,7 @@ describe("[Unit] Remove BookItem", () => {
     await seedBook(ctx.books, new BookInfoBuilder().build());
     const spy = vi.spyOn(ctx.events, "publishEvent");
 
-    await ctx.handler.execute(new RemoveBookItem(copyId));
+    await ctx.handler.execute({ id: copyId });
 
     expect(await copies()).toEqual([]);
     expect(
@@ -66,9 +62,9 @@ describe("[Unit] Remove BookItem", () => {
         .build(),
     );
 
-    await expect(
-      ctx.handler.execute(new RemoveBookItem(copyId)),
-    ).rejects.toBeInstanceOf(AvailableBookItemNotFoundException);
+    await expect(ctx.handler.execute({ id: copyId })).rejects.toBeInstanceOf(
+      AvailableBookItemNotFoundException,
+    );
     expect(await copies()).toEqual([copyId]);
   });
 
@@ -77,13 +73,11 @@ describe("[Unit] Remove BookItem", () => {
     const spy = vi.spyOn(ctx.events, "publishEvent");
 
     await expect(
-      ctx.handler.execute(
-        new RemoveBookItem(createTestId(TableNameEnum.BookItem, 9)),
-      ),
+      ctx.handler.execute({ id: createTestId(TableNameEnum.BookItem, 9) }),
     ).rejects.toBeInstanceOf(BookItemNotFoundException);
-    await expect(
-      ctx.handler.execute(new RemoveBookItem("x")),
-    ).rejects.toBeInstanceOf(UnprocessableEntityException);
+    await expect(ctx.handler.execute({ id: "x" })).rejects.toBeInstanceOf(
+      HttpError,
+    );
 
     expect(await copies()).toEqual([copyId]);
     expect(spy).not.toHaveBeenCalled();

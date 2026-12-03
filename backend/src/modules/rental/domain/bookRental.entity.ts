@@ -1,3 +1,4 @@
+import { E, FPF, UUID } from "@elvis8899/kit-server";
 import { RentalStatus, RentBookRequest } from "@library/contracts";
 import {
   BookItem,
@@ -9,10 +10,8 @@ import {
   bookRentalNotAvailableException,
   bookRentalNotFoundException,
 } from "@modules/rental/domain/bookRental.errors";
-import { E, FPF } from "@shared/utils/application/monads";
 import { BaseDateEntity } from "@shared/utils/domain/dateEntity.base";
 import { DateType } from "@shared/utils/domain/dateType";
-import { UUID } from "@shared/uuid/uuid";
 import { z } from "zod";
 
 // The contracts' RentalStatus, under the backend's name

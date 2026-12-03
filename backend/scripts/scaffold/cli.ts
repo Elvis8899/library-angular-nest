@@ -1,23 +1,22 @@
 import {
-  Guard,
+  Check,
   Method,
   missingImports,
   parseFields,
+  registerBinding,
+  registerInAppModules,
   registerInModule,
+  registerRoute,
+  registerTable,
   ScaffoldFile,
   scaffoldFiles,
   ScaffoldOptions,
   SpecKind,
+  startModule,
   UseCaseKind,
 } from "@scripts/scaffold/templates";
 import { execFileSync } from "node:child_process";
-import {
-  existsSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 
 const usage = `Uso: yarn scaffold <module> <useCase> command|query [opções]
@@ -26,11 +25,12 @@ const usage = `Uso: yarn scaffold <module> <useCase> command|query [opções]
   --method <m>        get, post, put ou delete (padrão: post num command, get numa query)
   --fields <campos>   o corpo de um command: nome:tipo, com ? se opcional
                       (string, number, int, boolean, date, uuid), ex. "name:string,qty?:int"
-  --guard <g>         roles (só administradores) ou auth (qualquer usuário logado; padrão)
+  --check <c>         roles (só administradores) ou auth (qualquer usuário
+                      logado; padrão)
   --spec <s>          unit, e2e ou none (padrão: unit)
-  --tag <tag>         a tag do Swagger (padrão: a dos outros controllers do módulo)
+  --tag <tag>         a tag do Swagger (padrão: a da tabela de rotas do módulo)
 
-Ex.: yarn scaffold user renameUser command --route "users/:id/name" --method put --fields "name:string" --guard roles`;
+Ex.: yarn scaffold user renameUser command --route "users/:id/name" --method put --fields "name:string" --check roles`;
 
 const camelCase = /^[a-z][a-zA-Z0-9]*$/;
 const root = join(__dirname, "..", "..");
@@ -71,10 +71,10 @@ const parseArgs = (argv: string[]): ScaffoldOptions => {
       "--method",
     ),
     fields: kind === "command" ? parseFields(flags.get("fields") ?? "") : [],
-    guard: pick<Guard>(
-      flags.get("guard") ?? "auth",
+    check: pick<Check>(
+      flags.get("check") ?? "auth",
       ["roles", "auth"],
-      "--guard",
+      "--check",
     ),
     spec: pick<SpecKind>(
       flags.get("spec") ?? "unit",
@@ -85,24 +85,15 @@ const parseArgs = (argv: string[]): ScaffoldOptions => {
   };
 };
 
-// The Swagger tag the module's controllers already use
+// The module's bindRoutes table, and the Swagger tag it already uses
+const bindingsFileOf = (module: string): string =>
+  join(root, "src/modules", module, `${module}.bindings.ts`);
+
 const existingTag = (module: string): string | undefined => {
-  const base = join(root, "src/modules", module);
-  const controllers = ["commands", "queries"]
-    .map((folder) => join(base, folder))
-    .filter(existsSync)
-    .flatMap((folder) =>
-      readdirSync(folder, { recursive: true, encoding: "utf8" })
-        .filter((file) => file.endsWith(".controller.ts"))
-        .map((file) => join(folder, file)),
-    );
-  for (const file of controllers) {
-    const tag = /@ApiController\("([^"]+)"/.exec(
-      readFileSync(file, "utf8"),
-    )?.[1];
-    if (tag) return tag;
-  }
-  return undefined;
+  const file = bindingsFileOf(module);
+  return existsSync(file)
+    ? /bindRoutes\(\s*"([^"]+)"/.exec(readFileSync(file, "utf8"))?.[1]
+    : undefined;
 };
 
 const write = ({ path, content, append }: ScaffoldFile): string => {
@@ -132,6 +123,20 @@ const main = () => {
     fail(`Já existe: ${taken.map(({ path }) => path).join(", ")}`);
   const written = files.map(write);
 
+  // The route's binding, in the module's table (started when it has none)
+  const bindingsFile = bindingsFileOf(options.module);
+  const tableStarted = !existsSync(bindingsFile);
+  writeFileSync(
+    bindingsFile,
+    registerBinding(
+      tableStarted ? null : readFileSync(bindingsFile, "utf8"),
+      options,
+    ),
+  );
+  written.push(bindingsFile);
+
+  // The use case among its module's providers, and a table just started
+  // among its routes; a module just started among the app's modules
   const moduleFile = join(
     root,
     "src/modules",
@@ -143,18 +148,62 @@ const main = () => {
     const registered = registerInModule(
       readFileSync(moduleFile, "utf8"),
       options,
+      tableStarted,
     );
     if (registered) {
       writeFileSync(moduleFile, registered);
       written.push(moduleFile);
     } else
       notes.push(
-        `Registre o controller e o handler em ${options.module}.module.ts.`,
+        `Registre o caso de uso em ${options.module}.module.ts${tableStarted ? ` e junte ${options.module}Bindings às suas rotas` : ""}.`,
       );
-  } else
-    notes.push(
-      `Crie src/modules/${options.module}/${options.module}.module.ts e registre-o em src/app.module.ts.`,
+  } else {
+    writeFileSync(moduleFile, startModule(options));
+    written.push(moduleFile);
+    const appModulesFile = join(root, "src/app.modules.ts");
+    const joined = registerInAppModules(
+      readFileSync(appModulesFile, "utf8"),
+      options,
     );
+    if (joined) {
+      writeFileSync(appModulesFile, joined);
+      written.push(appModulesFile);
+    } else
+      notes.push(
+        `Junte ${options.module}Module aos módulos em src/app.modules.ts.`,
+      );
+  }
+
+  // The route, in the module's table of the contracts (started when the
+  // module has none, then exported and joined in apiRoutes.ts)
+  const contracts = join(root, "../packages/contracts/src");
+  const routesFile = join(contracts, options.module, "routes.ts");
+  const route = registerRoute(
+    existsSync(routesFile) ? readFileSync(routesFile, "utf8") : null,
+    options,
+  );
+  writeFileSync(routesFile, route.content);
+  written.push(routesFile);
+  if (route.created) {
+    const apiRoutesFile = join(contracts, "apiRoutes.ts");
+    const joined = registerTable(readFileSync(apiRoutesFile, "utf8"), options);
+    if (joined) {
+      writeFileSync(apiRoutesFile, joined);
+      written.push(apiRoutesFile);
+    } else
+      notes.push(
+        `Junte ${options.module}Routes em apiRouteTables (apiRoutes.ts).`,
+      );
+    written.push(
+      write({
+        path: "../packages/contracts/src/index.ts",
+        content: "",
+        append: {
+          imports: [`export * from "./${options.module}/routes.js";`],
+        },
+      }),
+    );
+  }
 
   // Sorts and merges the imports, and lays the code out
   execFileSync("npx", ["prettier", "--write", ...written], {

@@ -1,13 +1,11 @@
-import { Injectable } from "@nestjs/common";
-import { Clock } from "@shared/clock/clock";
+import { Clock } from "@elvis8899/kit-server";
 import {
   BusinessDate,
   businessDateOf,
 } from "@shared/utils/domain/businessDate";
 
 /** A clock stopped at a fixed instant, which specs can move with `set`. */
-@Injectable()
-export class FakeClock implements Clock {
+export class FakeClock extends Clock {
   private instant = new Date("2026-10-21T12:00:00Z");
 
   set(instant: Date | string): this {

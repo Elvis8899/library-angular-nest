@@ -1,3 +1,4 @@
+import { FPF } from "@elvis8899/kit-server";
 import { RentBookRequest } from "@library/contracts";
 import {
   BookRental,
@@ -6,7 +7,6 @@ import {
   rentalDetailsOf,
   RentalStatusEnum,
 } from "@modules/rental/domain/bookRental.entity";
-import { FPF } from "@shared/utils/application/monads";
 import { createTestId, TableNameEnum } from "@test/util/defaultIds";
 import { FakeClock } from "@test/util/fakeClock";
 import { z } from "zod";

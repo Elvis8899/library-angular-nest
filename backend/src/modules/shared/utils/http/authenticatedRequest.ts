@@ -1,10 +1,10 @@
-import { UserRoleEnum } from "@modules/user/domain/user.entity";
+import { UserRole } from "@library/contracts";
 
 /** The claims of a verified access token. */
 export interface RequestJWTPayload {
   sub: string;
   email: string;
-  role: UserRoleEnum;
+  role: UserRole;
   // The user's token version when it was issued; absent from tokens issued
   // before access tokens carried it
   ver?: number;
@@ -14,8 +14,11 @@ export interface RequestJWTPayload {
   iss: string;
 }
 
-/** A request that passed AuthGuard, which sets its user from the token. */
-export interface AuthenticatedRequest {
-  headers: { authorization?: string };
-  user: RequestJWTPayload;
+declare module "fastify" {
+  interface FastifyRequest {
+    /** Who the access token says sent it: AuthCheck, every route's first
+     * check, sets it before any other check or binding reads it. A public
+     * route's request has none, and its binding reads none. */
+    user: RequestJWTPayload;
+  }
 }

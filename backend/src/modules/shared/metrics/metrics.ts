@@ -1,5 +1,6 @@
-import { Injectable } from "@nestjs/common";
+import { E, RunHook } from "@elvis8899/kit-server";
 import { DomainError } from "@shared/utils/domain/shared.errors";
+import { FastifyInstance } from "fastify";
 import { Histogram, Registry } from "prom-client";
 
 /** How a use case ended: "ok", its domain error's kind, or "error". */
@@ -22,7 +23,6 @@ const useCaseBuckets = [
  * registry, so test modules don't share counts; main.ts adds the process'
  * own (memory, event loop, GC).
  */
-@Injectable()
 export class Metrics {
   readonly registry = new Registry();
 
@@ -66,3 +66,30 @@ export class Metrics {
     };
   }
 }
+
+/** Times each run with its outcome, the audit and the announcement
+ * included, when it comes after them among the hooks. */
+export const timedRuns =
+  (metrics: Metrics): RunHook =>
+  ({ name }) => {
+    const end = metrics.startUseCase(name);
+    return ({ result }) => {
+      end(E.isRight(result) ? "ok" : outcomeOf(result.left));
+    };
+  };
+
+/** Every answered request, by its route's pattern, for the metrics. */
+export const observeRequests = (
+  fastify: FastifyInstance,
+  metrics: Metrics,
+): void => {
+  fastify.addHook("onResponse", (request, reply, done) => {
+    metrics.observeRequest(
+      request.method,
+      request.routeOptions.url,
+      reply.statusCode,
+      reply.elapsedTime / 1000,
+    );
+    done();
+  });
+};

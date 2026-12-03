@@ -1,3 +1,15 @@
+import {
+  Command,
+  FPF,
+  given,
+  injectable,
+  orFail,
+  perform,
+  RealUUIDGeneratorService,
+  RTE,
+  Upload,
+  UUID,
+} from "@elvis8899/kit-server";
 import { Resource } from "@library/contracts";
 import { BookInfoRepository } from "@modules/book/database/bookInfo.repository.port";
 import {
@@ -6,28 +18,15 @@ import {
   storedCoverKey,
 } from "@modules/book/domain/bookCover";
 import { bookInfoNotFoundException } from "@modules/book/domain/bookInfo.errors";
+import { changedRTE } from "@shared/domainEventPublisher/resourceChanged.event";
 import { FileStorage } from "@shared/storage/fileStorage";
 import { removeUnsavedRTE, removeUnusedRTE } from "@shared/storage/storedFiles";
-import { Command, CommandHandler } from "@shared/utils/application/cqrs";
-import { inputsRTE } from "@shared/utils/application/fromInput";
-import { FPF, RTE } from "@shared/utils/application/monads";
-import { orFail, perform } from "@shared/utils/application/perform";
-import { changedRTE, UseCaseHandler } from "@shared/utils/application/useCase";
-import { Upload } from "@shared/utils/http/upload";
-import { RealUUIDGeneratorService } from "@shared/uuid/realUUIDGenerator.service";
-import { UUID } from "@shared/uuid/uuid";
+import { z } from "zod";
 
-export class ChangeBookCover extends Command {
-  constructor(
-    public readonly id: string,
-    public readonly upload: Upload,
-  ) {
-    super();
-  }
-}
+const Input = z.object({ id: UUID, upload: given<Upload>() });
+type Input = z.output<typeof Input>;
 
-@CommandHandler(ChangeBookCover)
-export class ChangeBookCoverHandler extends UseCaseHandler<ChangeBookCover> {
+export class ChangeBookCover extends Command(Input) {
   constructor(
     private readonly uuidGeneratorService: RealUUIDGeneratorService,
     private readonly bookInfoRepository: BookInfoRepository,
@@ -37,17 +36,14 @@ export class ChangeBookCoverHandler extends UseCaseHandler<ChangeBookCover> {
   }
 
   // Not the bytes
-  protected logged({ id, upload }: ChangeBookCover) {
+  protected logged({ id, upload }: z.input<typeof Input>) {
     return { id, name: upload.name, size: upload.body.length };
   }
 
-  protected pipeline({ id, upload }: ChangeBookCover) {
+  protected pipeline({ id, upload }: Input) {
     return FPF.pipe(
-      inputsRTE({
-        id: [UUID, "id", id],
-        cover: [UUID, "uuid", this.uuidGeneratorService.generateUUID()],
-      }),
-      RTE.bind("book", ({ id }) =>
+      RTE.right({ cover: this.uuidGeneratorService.generateUUID() }),
+      RTE.bind("book", () =>
         orFail(
           perform(this.bookInfoRepository).findById(id),
           bookInfoNotFoundException,
@@ -82,3 +78,8 @@ export class ChangeBookCoverHandler extends UseCaseHandler<ChangeBookCover> {
     );
   }
 }
+injectable(ChangeBookCover, [
+  RealUUIDGeneratorService,
+  BookInfoRepository,
+  FileStorage,
+]);

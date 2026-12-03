@@ -1,10 +1,23 @@
-import { AuthResponse, LoginRequest } from "@library/contracts";
+import {
+  B,
+  Clock,
+  Command,
+  FPF,
+  injectable,
+  orFail,
+  perform,
+  RealUUIDGeneratorService,
+  RTE,
+  TE,
+} from "@elvis8899/kit-server";
+import { AuthResponse } from "@library/contracts";
 import { RefreshSessionRepository } from "@modules/auth/database/refreshSession.repository.port";
 import {
   accountDeactivatedException,
   wrongAuthException,
 } from "@modules/auth/domain/auth.errors";
 import { LoginInput } from "@modules/auth/domain/credentials";
+import { JwtService } from "@modules/auth/utils/jwtService";
 import {
   generateTokens,
   refreshSessionExpiry,
@@ -12,23 +25,12 @@ import {
 } from "@modules/auth/utils/tokens";
 import { UserRepository } from "@modules/user/database/user.repository.port";
 import { PasswordHasher } from "@modules/user/domain/passwordHasher.port";
-import { JwtService } from "@nestjs/jwt";
-import { Clock } from "@shared/clock/clock";
-import { Command, CommandHandler } from "@shared/utils/application/cqrs";
-import { inputRTE } from "@shared/utils/application/fromInput";
-import { B, FPF, RTE, TE } from "@shared/utils/application/monads";
-import { orFail, perform } from "@shared/utils/application/perform";
-import { UseCaseHandler } from "@shared/utils/application/useCase";
-import { RealUUIDGeneratorService } from "@shared/uuid/realUUIDGenerator.service";
+import { z } from "zod";
 
-export class LoginCommand extends Command<AuthResponse> {
-  constructor(public readonly props: LoginRequest) {
-    super();
-  }
-}
+const Input = z.object({ login: LoginInput });
+type Input = z.output<typeof Input>;
 
-@CommandHandler(LoginCommand)
-export class LoginCommandHandler extends UseCaseHandler<LoginCommand> {
+export class LoginCommand extends Command(Input)<AuthResponse> {
   constructor(
     private readonly userRepository: UserRepository,
     private readonly passwordHasher: PasswordHasher,
@@ -40,27 +42,22 @@ export class LoginCommandHandler extends UseCaseHandler<LoginCommand> {
     super();
   }
 
-  protected logged(command: LoginCommand): unknown {
-    return { email: command.props.email };
+  protected logged({ login }: z.input<typeof Input>): unknown {
+    return { email: login.email };
   }
 
-  protected pipeline(command: LoginCommand) {
+  protected pipeline({ login }: Input) {
     return FPF.pipe(
-      inputRTE(LoginInput, "LoginInput", command.props),
-
       //Validate User exists
-      RTE.chain((data) =>
-        orFail(
-          perform(this.userRepository).findByEmail(data.email),
-          wrongAuthException,
-        ),
+      orFail(
+        perform(this.userRepository).findByEmail(login.email),
+        wrongAuthException,
       ),
 
       // Validate password
       RTE.chainTaskEitherKW((user) =>
         FPF.pipe(
-          () =>
-            this.passwordHasher.matches(command.props.password, user.password),
+          () => this.passwordHasher.matches(login.password, user.password),
           TE.fromTask,
           TE.chainW(
             B.fold(
@@ -76,9 +73,7 @@ export class LoginCommandHandler extends UseCaseHandler<LoginCommand> {
       RTE.tap((user) =>
         this.passwordHasher.needsRehash(user.password)
           ? FPF.pipe(
-              RTE.fromTask(() =>
-                this.passwordHasher.hash(command.props.password),
-              ),
+              RTE.fromTask(() => this.passwordHasher.hash(login.password)),
               RTE.chain((password) =>
                 perform(this.userRepository).save({ ...user, password }),
               ),
@@ -123,3 +118,11 @@ export class LoginCommandHandler extends UseCaseHandler<LoginCommand> {
     );
   };
 }
+injectable(LoginCommand, [
+  UserRepository,
+  PasswordHasher,
+  RefreshSessionRepository,
+  RealUUIDGeneratorService,
+  JwtService,
+  Clock,
+]);

@@ -1,74 +1,52 @@
-import { AddBookItemHandler } from "@modules/book/commands/addBookItem/addBookItem.command";
-import { AddBookItemController } from "@modules/book/commands/addBookItem/addBookItem.controller";
-import { ChangeBookCoverHandler } from "@modules/book/commands/changeBookCover/changeBookCover.command";
-import { ChangeBookCoverController } from "@modules/book/commands/changeBookCover/changeBookCover.controller";
-import { CreateBookInfoHandler } from "@modules/book/commands/createBookInfo/createBookInfo.command";
-import { CreateBookInfoController } from "@modules/book/commands/createBookInfo/createBookInfo.controller";
-import { DeleteBookInfoHandler } from "@modules/book/commands/deleteBookInfo/deleteBookInfo.command";
-import { DeleteBookInfoController } from "@modules/book/commands/deleteBookInfo/deleteBookInfo.controller";
-import { RemoveBookCoverHandler } from "@modules/book/commands/removeBookCover/removeBookCover.command";
-import { RemoveBookCoverController } from "@modules/book/commands/removeBookCover/removeBookCover.controller";
-import { RemoveBookItemHandler } from "@modules/book/commands/removeBookItem/removeBookItem.command";
-import { RemoveBookItemController } from "@modules/book/commands/removeBookItem/removeBookItem.controller";
-import { UpdateBookInfoHandler } from "@modules/book/commands/updateBookInfo/updateBookInfo.command";
-import { UpdateBookInfoController } from "@modules/book/commands/updateBookInfo/updateBookInfo.controller";
+import { defineModule, onDomainEvent, Provider } from "@elvis8899/kit-server";
+import { bookBindings } from "@modules/book/book.bindings";
+import { AddBookItem } from "@modules/book/commands/addBookItem.command";
+import { ChangeBookCover } from "@modules/book/commands/changeBookCover.command";
+import { CreateBookInfo } from "@modules/book/commands/createBookInfo.command";
+import { DeleteBookInfo } from "@modules/book/commands/deleteBookInfo.command";
+import { RemoveBookCover } from "@modules/book/commands/removeBookCover.command";
+import { RemoveBookItem } from "@modules/book/commands/removeBookItem.command";
+import { UpdateBookInfo } from "@modules/book/commands/updateBookInfo.command";
 import { BookInfoRepository } from "@modules/book/database/bookInfo.repository.port";
 import { RealBookInfoRepository } from "@modules/book/database/realBookInfo.repository";
-import { BookCoverController } from "@modules/book/queries/bookCover/bookCover.controller";
-import { BookCoverQueryHandler } from "@modules/book/queries/bookCover/bookCover.query";
-import { GetBookInfoByIdController } from "@modules/book/queries/getBookInfoById/getBookInfoById.controller";
-import { GetBookInfoByIdQueryHandler } from "@modules/book/queries/getBookInfoById/getBookInfoById.query";
-import { PaginatedBookInfoController } from "@modules/book/queries/paginatedBookInfos/paginatedBookInfos.controller";
-import { PaginatedBookInfosQueryHandler } from "@modules/book/queries/paginatedBookInfos/paginatedBookInfos.query";
+import { BOOK_INFO_CREATED } from "@modules/book/domain/events/bookInfoCreated.event";
+import { BookCoverQuery } from "@modules/book/queries/bookCover.query";
+import { GetBookInfoByIdQuery } from "@modules/book/queries/getBookInfoById.query";
+import { PaginatedBookInfosQuery } from "@modules/book/queries/paginatedBookInfos.query";
 import { AddFirstBookItemSubscriber } from "@modules/book/subscribers/addFirstBookItem.subscriber";
-import { Module } from "@nestjs/common";
-import { CqrsModule } from "@shared/utils/application/cqrs";
-import { RealUUIDGeneratorService } from "@shared/uuid/realUUIDGenerator.service";
 
-const controllers = [
-  CreateBookInfoController,
-  UpdateBookInfoController,
-  DeleteBookInfoController,
-  PaginatedBookInfoController,
-  GetBookInfoByIdController,
-  AddBookItemController,
-  RemoveBookItemController,
-  ChangeBookCoverController,
-  RemoveBookCoverController,
-  BookCoverController,
+const commands = [
+  CreateBookInfo,
+  UpdateBookInfo,
+  DeleteBookInfo,
+  AddBookItem,
+  RemoveBookItem,
+  ChangeBookCover,
+  RemoveBookCover,
 ];
-const commandHandlers = [
-  CreateBookInfoHandler,
-  UpdateBookInfoHandler,
-  DeleteBookInfoHandler,
-  AddBookItemHandler,
-  RemoveBookItemHandler,
-  ChangeBookCoverHandler,
-  RemoveBookCoverHandler,
-];
-const queryHandlers = [
-  PaginatedBookInfosQueryHandler,
-  GetBookInfoByIdQueryHandler,
-  BookCoverQueryHandler,
-];
+const queries = [PaginatedBookInfosQuery, GetBookInfoByIdQuery, BookCoverQuery];
 const subscribers = [AddFirstBookItemSubscriber];
-const services = [RealUUIDGeneratorService];
 const repositories = [
-  {
-    provide: BookInfoRepository,
-    useClass: RealBookInfoRepository,
-  },
+  { provide: BookInfoRepository, useClass: RealBookInfoRepository },
 ];
 
-@Module({
-  imports: [CqrsModule],
-  controllers: [...controllers],
-  providers: [
-    ...commandHandlers,
-    ...queryHandlers,
-    ...services,
-    ...repositories,
-    ...subscribers,
+const providers: readonly Provider[] = [
+  ...commands,
+  ...queries,
+  ...subscribers,
+  ...repositories,
+];
+
+/** The books and their copies (Lending example). */
+export const bookModule = defineModule({
+  name: "book",
+  providers,
+  routes: bookBindings,
+  subscriptions: [
+    onDomainEvent(
+      BOOK_INFO_CREATED,
+      AddFirstBookItemSubscriber,
+      (subscriber, payload) => subscriber.addFirstBookItem(payload),
+    ),
   ],
-})
-export class BookModule {}
+});

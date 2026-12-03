@@ -1,7 +1,5 @@
+import { FPF, Logger, perform, RTE } from "@elvis8899/kit-server";
 import { UserRepository } from "@modules/user/database/user.repository.port";
-import { FPF, RTE } from "@shared/utils/application/monads";
-import { perform } from "@shared/utils/application/perform";
-import { PinoLogger } from "nestjs-pino";
 
 /**
  * The names of the users some rows name (who changed what, in the audit):
@@ -9,7 +7,7 @@ import { PinoLogger } from "nestjs-pino";
  */
 export const userNamesRTE =
   (users: UserRepository) =>
-  <U extends { logger: PinoLogger }>(
+  <U extends { logger: Logger }>(
     ids: Iterable<string | null>,
   ): RTE.ReaderTaskEither<U, Error, ReadonlyMap<string, string>> =>
     FPF.pipe(

@@ -1,14 +1,14 @@
+import { executeTask } from "@elvis8899/kit-server";
 import { AuditEntryPage } from "@library/contracts";
 import { UserRepository } from "@modules/user/database/user.repository.port";
 import { UserRoleEnum } from "@modules/user/domain/user.entity";
-import { HttpStatus } from "@nestjs/common";
-import { executeTask } from "@shared/utils/application/executeTask";
-import { MockAuthGuardBuilder } from "@test/dataBuilders/mockAuthGuardBuilder";
+import { MockAuthCheckBuilder } from "@test/dataBuilders/mockAuthCheckBuilder";
 import { UserBuilder } from "@test/dataBuilders/userBuilder";
 import { useE2eApp } from "@test/util/e2eApp";
+import { HttpStatus } from "@test/util/httpStatus";
 
-const authGuard = new MockAuthGuardBuilder();
-const e2e = useE2eApp({ authGuard, resetEachTest: true });
+const authCheck = new MockAuthCheckBuilder();
+const e2e = useE2eApp({ authCheck, resetEachTest: true });
 
 // The mock guard's user
 const admin = new UserBuilder(1)
@@ -70,7 +70,7 @@ describe("[e2e] GET /v1/audit", () => {
   });
 
   it("Should respond 403 to a client", async () => {
-    authGuard.withRole(UserRoleEnum.Client);
+    authCheck.withRole(UserRoleEnum.Client);
 
     const response = await e2e.http().get("/v1/audit");
 

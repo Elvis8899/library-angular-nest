@@ -38,7 +38,7 @@ export const bookRoutes = {
     status: 201,
     errors: [notFound],
   }),
-  // The id is the book's: one of its available copies goes
+  // The id is the copy's, which must be on the shelf
   removeBookItem: route.delete("bookInfos/item/:id", {
     errors: ["book.copyNotFound", "book.noAvailableCopy"],
   }),

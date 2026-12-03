@@ -1,9 +1,6 @@
+import { HttpError } from "@elvis8899/kit-server";
 import { BookInfoRepository } from "@modules/book/database/bookInfo.repository.port";
-import {
-  PaginatedBookInfosQuery,
-  PaginatedBookInfosQueryHandler,
-} from "@modules/book/queries/paginatedBookInfos/paginatedBookInfos.query";
-import { UnprocessableEntityException } from "@nestjs/common";
+import { PaginatedBookInfosQuery } from "@modules/book/queries/paginatedBookInfos.query";
 import { BookInfoBuilder } from "@test/modules/book/bookInfoBuilder";
 import { seedBook } from "@test/modules/book/createBook";
 import { useHandlerModule } from "@test/util/handlerModule";
@@ -12,10 +9,10 @@ import { useHandlerModule } from "@test/util/handlerModule";
 
 describe("[Unit] List BookInfos", () => {
   const ctx = useHandlerModule(
-    { providers: [PaginatedBookInfosQueryHandler] },
+    { providers: [PaginatedBookInfosQuery] },
     (get) => ({
       bookInfoRepository: get(BookInfoRepository),
-      paginatedBookInfosQueryHandler: get(PaginatedBookInfosQueryHandler),
+      paginatedBookInfosQuery: get(PaginatedBookInfosQuery),
     }),
   );
 
@@ -23,17 +20,20 @@ describe("[Unit] List BookInfos", () => {
     //Given a valid query
     const limit = 10;
     const page = 0;
-    const query = new PaginatedBookInfosQuery({
-      limit,
-      page,
-    });
+    const query = {
+      page: {
+        limit,
+        page,
+      },
+      filters: {},
+    };
 
     //With bookInfos in database
     const bookInfo = new BookInfoBuilder().build();
     await seedBook(ctx.bookInfoRepository, bookInfo);
 
     //When we list bookInfos
-    const result = await ctx.paginatedBookInfosQueryHandler.execute(query);
+    const result = await ctx.paginatedBookInfosQuery.execute(query);
     //Then it should show a list of bookInfos
     expect(result.data.length).toBe(1);
     expect(result.data[0]).toStrictEqual(bookInfo);
@@ -46,17 +46,20 @@ describe("[Unit] List BookInfos", () => {
     //Given a valid query
     const limit = 10;
     const page = 1;
-    const query = new PaginatedBookInfosQuery({
-      limit,
-      page,
-    });
+    const query = {
+      page: {
+        limit,
+        page,
+      },
+      filters: {},
+    };
 
     //With bookInfos in database
     const bookInfo = new BookInfoBuilder().build();
     await seedBook(ctx.bookInfoRepository, bookInfo);
 
     //When we list bookInfos
-    const result = await ctx.paginatedBookInfosQueryHandler.execute(query);
+    const result = await ctx.paginatedBookInfosQuery.execute(query);
     //Then it should show a list of bookInfos
     expect(result.data.length).toBe(0);
     expect(result.count).toBe(1);
@@ -84,12 +87,10 @@ describe("[Unit] List BookInfos", () => {
       const { domCasmurro } = await saveBooks();
 
       //When we search for part of one name, in another case
-      const result = await ctx.paginatedBookInfosQueryHandler.execute(
-        new PaginatedBookInfosQuery(
-          { limit: 10, page: 0 },
-          { name: "  CASMURRO " },
-        ),
-      );
+      const result = await ctx.paginatedBookInfosQuery.execute({
+        page: { limit: 10, page: 0 },
+        filters: { name: "  CASMURRO " },
+      });
 
       //Then only that book is listed and counted
       expect(result.data).toStrictEqual([domCasmurro]);
@@ -101,9 +102,10 @@ describe("[Unit] List BookInfos", () => {
       await saveBooks();
 
       //When we search for spaces only
-      const result = await ctx.paginatedBookInfosQueryHandler.execute(
-        new PaginatedBookInfosQuery({ limit: 10, page: 0 }, { name: "   " }),
-      );
+      const result = await ctx.paginatedBookInfosQuery.execute({
+        page: { limit: 10, page: 0 },
+        filters: { name: "   " },
+      });
 
       //Then no filter is applied
       expect(result.count).toBe(2);
@@ -111,17 +113,13 @@ describe("[Unit] List BookInfos", () => {
 
     it("Should reject a search longer than 200 characters", async () => {
       //When we search with a very long text
-      const resultPromise = ctx.paginatedBookInfosQueryHandler.execute(
-        new PaginatedBookInfosQuery(
-          { limit: 10, page: 0 },
-          { name: "a".repeat(201) },
-        ),
-      );
+      const resultPromise = ctx.paginatedBookInfosQuery.execute({
+        page: { limit: 10, page: 0 },
+        filters: { name: "a".repeat(201) },
+      });
 
       //Then the query is rejected as invalid
-      await expect(resultPromise).rejects.toBeInstanceOf(
-        UnprocessableEntityException,
-      );
+      await expect(resultPromise).rejects.toBeInstanceOf(HttpError);
     });
   });
 
@@ -149,16 +147,14 @@ describe("[Unit] List BookInfos", () => {
       const books = await saveBooksCreatedOn();
 
       //When we list that day
-      const result = await ctx.paginatedBookInfosQueryHandler.execute(
-        new PaginatedBookInfosQuery(
-          { limit: 10, page: 0 },
-          {
-            createdFrom: "2026-10-13T00:00:00.000Z",
-            createdBefore: "2026-10-14T00:00:00.000Z",
-            order: "asc",
-          },
-        ),
-      );
+      const result = await ctx.paginatedBookInfosQuery.execute({
+        page: { limit: 10, page: 0 },
+        filters: {
+          createdFrom: "2026-10-13T00:00:00.000Z",
+          createdBefore: "2026-10-14T00:00:00.000Z",
+          order: "asc",
+        },
+      });
 
       //Then only the books of that day are listed
       expect(result.data.map((b) => b.id)).toEqual([
@@ -181,13 +177,12 @@ describe("[Unit] List BookInfos", () => {
         filters: { createdFrom: "yesterday" },
       },
     ])("Should reject $invalid", async ({ filters }) => {
-      const resultPromise = ctx.paginatedBookInfosQueryHandler.execute(
-        new PaginatedBookInfosQuery({ limit: 10, page: 0 }, filters),
-      );
+      const resultPromise = ctx.paginatedBookInfosQuery.execute({
+        page: { limit: 10, page: 0 },
+        filters: filters,
+      });
 
-      await expect(resultPromise).rejects.toBeInstanceOf(
-        UnprocessableEntityException,
-      );
+      await expect(resultPromise).rejects.toBeInstanceOf(HttpError);
     });
   });
 
@@ -212,8 +207,8 @@ describe("[Unit] List BookInfos", () => {
       return books.map((b) => b.id);
     };
     const list = (filters: { sortBy?: string; order?: string }) =>
-      ctx.paginatedBookInfosQueryHandler
-        .execute(new PaginatedBookInfosQuery({ limit: 10, page: 0 }, filters))
+      ctx.paginatedBookInfosQuery
+        .execute({ page: { limit: 10, page: 0 }, filters: filters })
         .then((result) => result.data.map((b) => b.id));
 
     it("Should list the newest books first by default", async () => {
@@ -254,10 +249,11 @@ describe("[Unit] List BookInfos", () => {
       "Should reject an unknown sort %o",
       async (filters) => {
         await expect(
-          ctx.paginatedBookInfosQueryHandler.execute(
-            new PaginatedBookInfosQuery({ limit: 10, page: 0 }, filters),
-          ),
-        ).rejects.toBeInstanceOf(UnprocessableEntityException);
+          ctx.paginatedBookInfosQuery.execute({
+            page: { limit: 10, page: 0 },
+            filters: filters,
+          }),
+        ).rejects.toBeInstanceOf(HttpError);
       },
     );
   });
@@ -266,13 +262,16 @@ describe("[Unit] List BookInfos", () => {
     //Given a valid query and no bookInfos in database
     const limit = 10;
     const page = 0;
-    const query = new PaginatedBookInfosQuery({
-      limit,
-      page,
-    });
+    const query = {
+      page: {
+        limit,
+        page,
+      },
+      filters: {},
+    };
 
     //When we list bookInfos
-    const result = await ctx.paginatedBookInfosQueryHandler.execute(query);
+    const result = await ctx.paginatedBookInfosQuery.execute(query);
     //Then it should show an empty list
     expect(result.data.length).toBe(0);
     expect(result.count).toBe(0);

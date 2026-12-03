@@ -1,107 +1,40 @@
-import { RequestJWTPayload } from "@modules/auth/guards/authenticatedRequest";
-import { RolesGuard } from "@modules/auth/guards/roles.guard";
-import { UserRoleEnum } from "@modules/user/domain/user.entity";
-import { ExecutionContext } from "@nestjs/common";
-import { Reflector } from "@nestjs/core";
-import { FPF } from "@shared/utils/application/monads";
+import { BoundRoute, FPF } from "@elvis8899/kit-server";
+import { UserRole } from "@library/contracts";
+import { rolesCheck } from "@modules/auth/checks/roles.check";
+import { RequestJWTPayload } from "@shared/utils/http/authenticatedRequest";
+import { FastifyRequest } from "fastify";
 
-describe("RolesGuard", () => {
-  let guard: RolesGuard;
-  let reflector: Reflector;
+// A request from a user of the role, to a route taking the roles
+const checked = (role: string, roles?: UserRole[]) => () => {
+  void rolesCheck.check(
+    FPF.unsafeCoerce<{ user: Partial<RequestJWTPayload> }, FastifyRequest>({
+      user: { role: FPF.unsafeCoerce(role) },
+    }),
+    FPF.unsafeCoerce<object, BoundRoute>({ binding: { roles } }),
+  );
+};
 
-  beforeEach(() => {
-    reflector = new Reflector();
-    guard = new RolesGuard(reflector);
+describe("[Unit] rolesCheck", () => {
+  it("Should let anyone call a route naming no roles", () => {
+    expect(checked(UserRole.Client)).not.toThrow();
   });
 
-  it("should be defined", () => {
-    expect(guard).toBeDefined();
+  it("Should let a user holding one of the route's roles call it", () => {
+    expect(
+      checked(UserRole.Client, [UserRole.Admin, UserRole.Client]),
+    ).not.toThrow();
   });
 
-  it("should allow access when no roles are required", () => {
-    const mockContext = createMockExecutionContext({});
-    vi.spyOn(reflector, "getAllAndOverride").mockReturnValue(null);
-
-    const result = guard.canActivate(mockContext);
-
-    expect(result).toBe(true);
-  });
-
-  it("should allow access when user has required role", () => {
-    const mockContext = createMockExecutionContext({
-      user: { role: UserRoleEnum.Admin },
-    });
-    vi.spyOn(reflector, "getAllAndOverride").mockReturnValue([
-      UserRoleEnum.Admin,
-    ]);
-
-    const result = guard.canActivate(mockContext);
-
-    expect(result).toBe(true);
-  });
-
-  it("should deny access when user does not have required role", () => {
-    const mockContext = createMockExecutionContext({
-      user: { role: UserRoleEnum.Client },
-    });
-    vi.spyOn(reflector, "getAllAndOverride").mockReturnValue([
-      UserRoleEnum.Admin,
-    ]);
-
-    const result = guard.canActivate(mockContext);
-
-    expect(result).toBe(false);
-  });
-
-  it("should deny access when user roles is undefined", () => {
-    const mockContext = createMockExecutionContext({
-      user: {},
-    });
-    vi.spyOn(reflector, "getAllAndOverride").mockReturnValue([
-      UserRoleEnum.Admin,
-    ]);
-
-    const result = guard.canActivate(mockContext);
-
-    expect(result).toBe(false);
-  });
-
-  it("should deny access when user is undefined", () => {
-    const mockContext = createMockExecutionContext({
-      user: undefined,
-    });
-    vi.spyOn(reflector, "getAllAndOverride").mockReturnValue([
-      UserRoleEnum.Admin,
-    ]);
-
-    const result = guard.canActivate(mockContext);
-
-    expect(result).toBe(false);
-  });
-
-  function createMockExecutionContext(request: {
-    user?: Partial<RequestJWTPayload>;
-  }): ExecutionContext {
-    return {
-      switchToHttp: () => ({
-        getRequest: FPF.unsafeCoerce(() => request),
-        getResponse: FPF.unsafeCoerce(() => ({})),
-        getNext: FPF.unsafeCoerce(() => vi.fn()),
+  it("Should refuse anyone else with a 403 without a code", () => {
+    expect(checked(UserRole.Client, [UserRole.Admin])).toThrow(
+      expect.objectContaining({
+        status: 403,
+        body: {
+          message: "Forbidden resource",
+          error: "Forbidden",
+          statusCode: 403,
+        },
       }),
-      getHandler: FPF.unsafeCoerce(() => vi.fn()),
-      getClass: FPF.unsafeCoerce(() => vi.fn()),
-      getArgs: FPF.unsafeCoerce(() => []),
-      getArgByIndex: FPF.unsafeCoerce(() => ({})),
-      switchToRpc: () => ({
-        getContext: FPF.unsafeCoerce(() => ({})),
-        getData: FPF.unsafeCoerce(() => ({})),
-      }),
-      switchToWs: () => ({
-        getClient: FPF.unsafeCoerce(() => ({})),
-        getData: FPF.unsafeCoerce(() => ({})),
-        getPattern: () => "test-pattern",
-      }),
-      getType: FPF.unsafeCoerce(() => "http"),
-    };
-  }
+    );
+  });
 });

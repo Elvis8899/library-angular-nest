@@ -1,18 +1,13 @@
+import { injectable } from "@elvis8899/kit-server";
 import { LIVE_UPDATES_PATH, LiveUpdateEvents } from "@library/contracts";
-import { RequestJWTPayload } from "@modules/auth/guards/authenticatedRequest";
-import {
-  OnGatewayConnection,
-  OnGatewayInit,
-  WebSocketGateway,
-  WebSocketServer,
-} from "@nestjs/websockets";
-import { OnDomainEvent } from "@shared/domainEventPublisher/onDomainEvent";
+import { SocketAuthService } from "@modules/liveUpdates/socketAuth.service";
+import { roomsFor, roomsOf } from "@modules/liveUpdates/socketRooms";
 import {
   RESOURCE_CHANGED,
   ResourceChange,
 } from "@shared/domainEventPublisher/resourceChanged.event";
-import { SocketAuthService } from "@shared/socket/socketAuth.service";
-import { roomsFor, roomsOf } from "@shared/socket/socketRooms";
+import { RequestJWTPayload } from "@shared/utils/http/authenticatedRequest";
+import { Server as HttpServer } from "node:http";
 import { Server, Socket } from "socket.io";
 
 type ServerEvents = LiveUpdateEvents;
@@ -32,14 +27,34 @@ export type AuthenticatedSocket = Socket<
   SocketData
 >;
 
-// Same origin as the API (nginx in production, the dev server's proxy), so
-// no CORS
-@WebSocketGateway({ path: LIVE_UPDATES_PATH })
-export class SocketGateway implements OnGatewayInit, OnGatewayConnection {
-  @WebSocketServer()
+/**
+ * The live updates: socket.io on the API's own HTTP server, at
+ * LIVE_UPDATES_PATH, telling each client's rooms what changed (its
+ * module's subscriptions). Same origin as the API (nginx in production,
+ * the dev server's proxy), so no CORS.
+ */
+export class SocketGateway {
   private server!: SocketServer;
 
   constructor(private readonly socketAuthService: SocketAuthService) {}
+
+  /** Serves the sockets on the API's server, before it listens. */
+  attach(httpServer: HttpServer): void {
+    const server: SocketServer = new Server(httpServer, {
+      path: LIVE_UPDATES_PATH,
+    });
+    this.afterInit(server);
+    server.on("connection", (client) => {
+      void this.handleConnection(client);
+    });
+    this.server = server;
+  }
+
+  /** Disconnects the clients, and closes the HTTP server too: first, so
+   * closing the server doesn't wait for them. */
+  async close(): Promise<void> {
+    await this.server.close();
+  }
 
   // A connection without a valid access token is refused in the handshake:
   // the client gets a connect_error and no events
@@ -61,7 +76,6 @@ export class SocketGateway implements OnGatewayInit, OnGatewayConnection {
     await client.join(roomsOf(client.data.user));
   }
 
-  @OnDomainEvent(RESOURCE_CHANGED)
   handleResourceChanged(change: ResourceChange): void {
     const rooms = roomsFor(change);
     (rooms === null ? this.server : this.server.to(rooms)).emit(
@@ -70,3 +84,4 @@ export class SocketGateway implements OnGatewayInit, OnGatewayConnection {
     );
   }
 }
+injectable(SocketGateway, [SocketAuthService]);

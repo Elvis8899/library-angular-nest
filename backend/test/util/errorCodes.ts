@@ -1,5 +1,5 @@
+import { errorAnswer } from "@elvis8899/kit-server";
 import { DomainError } from "@shared/utils/domain/shared.errors";
-import { toHttpException } from "@shared/utils/http/domainError.filter";
 
 // The frontend translates errors by code (errors.<code> in its pt-BR.ts), and
 // its translationKeys.spec.ts checks every code has a translation
@@ -16,17 +16,18 @@ export const itAnswersWithErrorCodes = (cases: ErrorCodeCase[]): void => {
   it.each(cases)(
     "%s answers %i %s with the code %s",
     (_name, createError, statusCode, error, code) => {
-      const exception = toHttpException(createError());
+      const domainError = createError();
+      const answer = errorAnswer(domainError);
 
-      expect(exception.getStatus()).toBe(statusCode);
+      expect(answer.status).toBe(statusCode);
       // The message stays readable for other clients
-      expect(exception.getResponse()).toMatchObject({
+      expect(answer.body).toMatchObject({
         statusCode,
         error,
         code,
-        message: exception.message,
+        message: domainError.message,
       });
-      expect(exception.message).not.toBe(code);
+      expect(domainError.message).not.toBe(code);
     },
   );
 };

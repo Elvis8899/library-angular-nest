@@ -1,65 +1,54 @@
-import { PageQuery, QueryString } from "@library/contracts";
+import {
+  Clock,
+  FPF,
+  injectable,
+  perform,
+  Query,
+  RTE,
+  UUID,
+} from "@elvis8899/kit-server";
+import { BookRental as BookRentalContract, Sent } from "@library/contracts";
 import { BookRentalRepository } from "@modules/rental/database/bookRental.repository.port";
 import {
-  BookRentalDetails,
   rentalDetailsOf,
   RentalStatusEnum,
 } from "@modules/rental/domain/bookRental.entity";
-import { Clock } from "@shared/clock/clock";
-import { Query, QueryHandler } from "@shared/utils/application/cqrs";
-import { inputsRTE } from "@shared/utils/application/fromInput";
-import { FPF, RTE } from "@shared/utils/application/monads";
-import { perform } from "@shared/utils/application/perform";
-import { UseCaseHandler } from "@shared/utils/application/useCase";
+import { toBookRentalResponse } from "@modules/rental/domain/bookRentalViews";
 import { Paginated } from "@shared/utils/database/repository.port";
-import {
-  PageRequest,
-  PageRequestSchema,
-} from "@shared/utils/domain/query.base";
-import { UUID } from "@shared/uuid/uuid";
+import { PageRequestSchema } from "@shared/utils/domain/query.base";
 import { z } from "zod";
 
-export class PaginatedBookRentalsQuery extends Query<
-  Paginated<BookRentalDetails>
+const Input = z.object({
+  page: PageRequestSchema,
+  status: z.enum(RentalStatusEnum).optional(),
+  // A client's own rentals; every one's for none
+  userId: UUID.optional(),
+});
+type Input = z.output<typeof Input>;
+
+export class PaginatedBookRentalsQuery extends Query(Input)<
+  Paginated<Sent<typeof BookRentalContract>>
 > {
   constructor(
-    // The query string's, or numbers from a caller in the code
-    public readonly params: PageRequest | QueryString<typeof PageQuery>,
-    public readonly status: RentalStatusEnum | undefined,
-    public readonly userId: string | undefined,
-  ) {
-    super();
-  }
-}
-
-@QueryHandler(PaginatedBookRentalsQuery)
-export class PaginatedBookRentalsQueryHandler extends UseCaseHandler<PaginatedBookRentalsQuery> {
-  constructor(
     private readonly clock: Clock,
-    private readonly userRepository: BookRentalRepository,
+    private readonly bookRentalRepository: BookRentalRepository,
   ) {
     super();
   }
 
-  /**
-   * In read model we don't need to execute
-   * any business logic, so we can bypass
-   * domain and repository layers completely
-   * and execute query directly
-   */
-  protected pipeline(query: PaginatedBookRentalsQuery) {
+  protected pipeline({ page, ...filters }: Input) {
     return FPF.pipe(
-      inputsRTE({
-        window: [PageRequestSchema, "PaginatedBookRentalsQuery", query.params],
-        status: [z.enum(RentalStatusEnum).optional(), "status", query.status],
-        userId: [UUID.optional(), "uuid", query.userId],
-      }),
-      RTE.map(({ window, ...filters }) => ({ ...window, query: filters })),
-      RTE.chain(perform(this.userRepository).findAllPaginated),
-      RTE.map((page) => ({
+      perform(this.bookRentalRepository).findAllPaginated({
         ...page,
-        data: page.data.map(rentalDetailsOf(this.clock.now())),
+        query: filters,
+      }),
+      RTE.map(({ data, ...paging }) => ({
+        ...paging,
+        data: data.map(
+          FPF.flow(rentalDetailsOf(this.clock.now()), toBookRentalResponse),
+        ),
       })),
     );
   }
 }
+injectable(PaginatedBookRentalsQuery, [Clock, BookRentalRepository]);

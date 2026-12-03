@@ -1,6 +1,6 @@
+import { FPF } from "@elvis8899/kit-server";
 import { Metrics } from "@shared/metrics/metrics";
 import { startMetricsServer } from "@shared/metrics/metricsServer";
-import { FPF } from "@shared/utils/application/monads";
 import { requestsTo } from "@test/util/metrics";
 import { AddressInfo } from "node:net";
 import { Registry } from "prom-client";

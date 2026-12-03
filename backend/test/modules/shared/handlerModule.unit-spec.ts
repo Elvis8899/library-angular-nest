@@ -1,13 +1,12 @@
-import { Injectable, OnModuleInit } from "@nestjs/common";
+import { OnInit } from "@elvis8899/kit-server";
 import { useHandlerModule } from "@test/util/handlerModule";
 
-// init: true runs module.init(), which CQRS needs to register event handlers
+// init: true runs module.init(), the providers' onInit
 
-@Injectable()
-class InitProbe implements OnModuleInit {
+class InitProbe implements OnInit {
   initialized = false;
 
-  onModuleInit() {
+  onInit() {
     this.initialized = true;
   }
 }

@@ -1,14 +1,12 @@
+import { FPF, injectable, TE } from "@elvis8899/kit-server";
 import { RefreshSessionRepository } from "@modules/auth/database/refreshSession.repository.port";
 import {
   RefreshSession,
   RotateRefreshSession,
 } from "@modules/auth/domain/refreshSession.entity";
-import { Injectable } from "@nestjs/common";
 import { PrismaService } from "@shared/prisma/prisma.service";
-import { FPF, TE } from "@shared/utils/application/monads";
 import { prismaTasks } from "@shared/utils/database/prismaTasks";
 
-@Injectable()
 export class RealRefreshSessionRepository implements RefreshSessionRepository {
   constructor(private prisma: PrismaService) {}
 
@@ -43,3 +41,4 @@ export class RealRefreshSessionRepository implements RefreshSessionRepository {
       TE.asUnit,
     );
 }
+injectable(RealRefreshSessionRepository, [PrismaService]);

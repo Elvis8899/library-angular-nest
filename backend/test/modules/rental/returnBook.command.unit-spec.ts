@@ -1,9 +1,7 @@
+import { DomainEventPublisher, executeTask } from "@elvis8899/kit-server";
 import { BookInfoRepository } from "@modules/book/database/bookInfo.repository.port";
 import { BookItemStatus } from "@modules/book/domain/bookItem.entity";
-import {
-  ReturnBookCommand,
-  ReturnBookCommandHandler,
-} from "@modules/rental/commands/returnBook/returnBook.command";
+import { ReturnBookCommand } from "@modules/rental/commands/returnBook.command";
 import { BookRentalRepository } from "@modules/rental/database/bookRental.repository.port";
 import { RentalStatusEnum } from "@modules/rental/domain/bookRental.entity";
 import {
@@ -11,12 +9,10 @@ import {
   BookRentalNotFoundException,
 } from "@modules/rental/domain/bookRental.errors";
 import { UserRepository } from "@modules/user/database/user.repository.port";
-import { DomainEventPublisher } from "@shared/domainEventPublisher/domainEventPublisher";
 import {
   Resource,
   RESOURCE_CHANGED,
 } from "@shared/domainEventPublisher/resourceChanged.event";
-import { executeTask } from "@shared/utils/application/executeTask";
 import { UserBuilder } from "@test/dataBuilders/userBuilder";
 import { BookInfoBuilder } from "@test/modules/book/bookInfoBuilder";
 import { seedBook } from "@test/modules/book/createBook";
@@ -39,16 +35,13 @@ describe("[Unit] Update BookInfo", () => {
     .build();
   const bookRentalBuilder = new BookRentalBuilder(0);
 
-  const ctx = useHandlerModule(
-    { providers: [ReturnBookCommandHandler] },
-    (get) => ({
-      bookInfoRepository: get(BookInfoRepository),
-      userRepository: get(UserRepository),
-      bookRentalRepository: get(BookRentalRepository),
-      returnBookCommandHandler: get(ReturnBookCommandHandler),
-      eventBookInfo: get(DomainEventPublisher),
-    }),
-  );
+  const ctx = useHandlerModule({ providers: [ReturnBookCommand] }, (get) => ({
+    bookInfoRepository: get(BookInfoRepository),
+    userRepository: get(UserRepository),
+    bookRentalRepository: get(BookRentalRepository),
+    returnBookCommand: get(ReturnBookCommand),
+    eventBookInfo: get(DomainEventPublisher),
+  }));
 
   beforeEach(async () => {
     await seedBook(ctx.bookInfoRepository, bookInfo);
@@ -61,9 +54,9 @@ describe("[Unit] Update BookInfo", () => {
     const bookRental = bookRentalBuilder.build();
     await executeTask(ctx.bookRentalRepository.save(bookRental));
     //When we update it
-    const resultPromise = ctx.returnBookCommandHandler.execute(
-      new ReturnBookCommand(bookRentalBuilder.build().id),
-    );
+    const resultPromise = ctx.returnBookCommand.execute({
+      id: bookRentalBuilder.build().id,
+    });
 
     //Then it should have suscessfully updated
     await expect(resultPromise).resolves.toEqual(undefined);
@@ -79,9 +72,9 @@ describe("[Unit] Update BookInfo", () => {
       .build();
     await executeTask(ctx.bookRentalRepository.save(bookRental));
     //When we update it
-    const resultPromise = ctx.returnBookCommandHandler.execute(
-      new ReturnBookCommand(bookRentalBuilder.build().id),
-    );
+    const resultPromise = ctx.returnBookCommand.execute({
+      id: bookRentalBuilder.build().id,
+    });
 
     //Then it should have suscessfully updated
     await expect(resultPromise).rejects.toBeInstanceOf(
@@ -99,9 +92,9 @@ describe("[Unit] Update BookInfo", () => {
       .build();
     await executeTask(ctx.bookRentalRepository.save(bookRental));
     //When we update it
-    const resultPromise = ctx.returnBookCommandHandler.execute(
-      new ReturnBookCommand(createTestId(TableNameEnum.None, 0)),
-    );
+    const resultPromise = ctx.returnBookCommand.execute({
+      id: createTestId(TableNameEnum.None, 0),
+    });
 
     //Then it should have suscessfully updated
     await expect(resultPromise).rejects.toBeInstanceOf(
@@ -120,9 +113,9 @@ describe("[Unit] Update BookInfo", () => {
 
     const spy = vi.spyOn(ctx.eventBookInfo, "publishEvent");
 
-    const resultPromise = ctx.returnBookCommandHandler.execute(
-      new ReturnBookCommand(bookRentalBuilder.build().id),
-    );
+    const resultPromise = ctx.returnBookCommand.execute({
+      id: bookRentalBuilder.build().id,
+    });
 
     //Then it should have suscessfully updated
     await expect(resultPromise).resolves.toEqual(undefined);
@@ -141,9 +134,10 @@ describe("[Unit] Update BookInfo", () => {
     const bookRental = bookRentalBuilder.build();
     await executeTask(ctx.bookRentalRepository.save(bookRental));
 
-    const resultPromise = ctx.returnBookCommandHandler.execute(
-      new ReturnBookCommand(bookRental.id, bookRental.userId),
-    );
+    const resultPromise = ctx.returnBookCommand.execute({
+      id: bookRental.id,
+      ownerId: bookRental.userId,
+    });
 
     await expect(resultPromise).resolves.toEqual(undefined);
   });
@@ -152,9 +146,10 @@ describe("[Unit] Update BookInfo", () => {
     const bookRental = bookRentalBuilder.build();
     await executeTask(ctx.bookRentalRepository.save(bookRental));
 
-    const resultPromise = ctx.returnBookCommandHandler.execute(
-      new ReturnBookCommand(bookRental.id, createTestId(TableNameEnum.User, 5)),
-    );
+    const resultPromise = ctx.returnBookCommand.execute({
+      id: bookRental.id,
+      ownerId: createTestId(TableNameEnum.User, 5),
+    });
 
     await expect(resultPromise).rejects.toBeInstanceOf(
       BookRentalNotFoundException,

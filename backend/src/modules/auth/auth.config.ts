@@ -1,4 +1,4 @@
-import { JwtModuleOptions } from "@nestjs/jwt";
+import { JwtOptions } from "@modules/auth/utils/jwtService";
 import "@shared/utils/config/dotenv";
 import { get } from "env-var";
 
@@ -28,9 +28,10 @@ export const authConfig = {
     .asIntPositive(),
 };
 
-// Options for JwtModule: access tokens are signed and verified with the
-// configured audience and issuer (refresh tokens use their own options)
-export const jwtModuleOptions = (): JwtModuleOptions => ({
+// JwtService's defaults: access tokens are signed and verified with the
+// configured secret, audience and issuer (refresh tokens with their own
+// options)
+export const jwtOptions = (): JwtOptions => ({
   secret: authConfig.secret,
   signOptions: {
     audience: authConfig.audience,

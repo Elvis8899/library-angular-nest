@@ -1,3 +1,4 @@
+import { Class, Container, FPF, Provider } from "@elvis8899/kit-server";
 import { RealRefreshSessionRepository } from "@modules/auth/database/realRefreshSession.repository";
 import { RealTokenRevocationRepository } from "@modules/auth/database/realTokenRevocation.repository";
 import { RefreshSessionRepository } from "@modules/auth/database/refreshSession.repository.port";
@@ -8,10 +9,7 @@ import { BookRentalRepository } from "@modules/rental/database/bookRental.reposi
 import { RealBookRentalRepository } from "@modules/rental/database/realBookRental.repository";
 import { RealUserRepository } from "@modules/user/database/realUser.repository";
 import { UserRepository } from "@modules/user/database/user.repository.port";
-import { Abstract, Provider, Type } from "@nestjs/common";
-import { Test, TestingModule } from "@nestjs/testing";
 import { PrismaService } from "@shared/prisma/prisma.service";
-import { FPF } from "@shared/utils/application/monads";
 import { createHandlerModule } from "@test/util/handlerModule";
 import { resetDatabase } from "@test/util/resetDatabase";
 import { typedGet, TypedGet } from "@test/util/typedGet";
@@ -20,8 +18,8 @@ import { typedGet, TypedGet } from "@test/util/typedGet";
 export type RepositoryKind = "fake" | "real";
 
 const realRepository = <Port>(
-  port: Abstract<Port>,
-  real: Type<Port>,
+  port: abstract new (...args: never) => Port,
+  real: Class<Port>,
 ): Provider[] => [real, { provide: port, useExisting: real }];
 
 // Each port bound to its Prisma repository, as the modules bind them
@@ -53,25 +51,24 @@ export const useRepositories = <Context extends object>(
   // Filled in by beforeEach, before any test or later hook reads it
   const context: Context = FPF.unsafeCoerce({});
   if (kind === "fake") {
-    beforeEach(async () => {
-      const { get } = await createHandlerModule([]);
+    beforeEach(() => {
+      const { get } = createHandlerModule([]);
       Object.assign(context, select(get));
     });
     return context;
   }
   // One module for the file: the Prisma repositories hold no state
-  let module: TestingModule;
+  let module: Container;
   beforeAll(async () => {
-    module = await Test.createTestingModule({
-      providers: [PrismaService, ...realRepositories],
-    }).compile();
+    module = new Container([PrismaService, ...realRepositories]);
+    await module.init();
   });
   beforeEach(async () => {
     await resetDatabase(module.get(PrismaService));
     Object.assign(context, select(typedGet(module)));
   });
   afterAll(async () => {
-    await module.get(PrismaService).$disconnect();
+    await module.close();
   });
   return context;
 };

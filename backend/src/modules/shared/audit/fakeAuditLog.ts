@@ -1,7 +1,6 @@
-import { Injectable } from "@nestjs/common";
+import { TE } from "@elvis8899/kit-server";
 import { AuditEntry, NewAuditEntry } from "@shared/audit/auditEntry";
 import { AuditFilter, AuditLog } from "@shared/audit/auditLog";
-import { TE } from "@shared/utils/application/monads";
 import { Paginated } from "@shared/utils/database/repository.port";
 import { PageWindow } from "@shared/utils/domain/query.base";
 import { randomUUID } from "node:crypto";
@@ -16,7 +15,6 @@ const matches =
     (!before || entry.recordedAt < before);
 
 /** The audit kept in memory, for the unit specs. */
-@Injectable()
 export class FakeAuditLog implements AuditLog {
   /** What was recorded, oldest first; specs inspect or add to it. */
   readonly entries: AuditEntry[] = [];

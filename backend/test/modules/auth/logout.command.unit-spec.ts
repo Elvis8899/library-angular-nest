@@ -1,11 +1,6 @@
-import {
-  LogoutCommand,
-  LogoutCommandHandler,
-} from "@modules/auth/commands/logout/logout.command";
+import { executeTask, HttpError, O } from "@elvis8899/kit-server";
+import { LogoutCommand } from "@modules/auth/commands/logout.command";
 import { UserRepository } from "@modules/user/database/user.repository.port";
-import { UnprocessableEntityException } from "@nestjs/common";
-import { executeTask } from "@shared/utils/application/executeTask";
-import { O } from "@shared/utils/application/monads";
 import { UserBuilder } from "@test/dataBuilders/userBuilder";
 import { createTestId, TableNameEnum } from "@test/util/defaultIds";
 import { useHandlerModule } from "@test/util/handlerModule";
@@ -13,18 +8,15 @@ import { useHandlerModule } from "@test/util/handlerModule";
 describe("[Unit] Logout", () => {
   const user = new UserBuilder().build();
 
-  const ctx = useHandlerModule(
-    { providers: [LogoutCommandHandler] },
-    (get) => ({
-      userRepository: get(UserRepository),
-      logoutCommandHandler: get(LogoutCommandHandler),
-    }),
-  );
+  const ctx = useHandlerModule({ providers: [LogoutCommand] }, (get) => ({
+    userRepository: get(UserRepository),
+    logoutCommand: get(LogoutCommand),
+  }));
 
   it("Should revoke the user's refresh tokens", async () => {
     await executeTask(ctx.userRepository.save(user));
 
-    await ctx.logoutCommandHandler.execute(new LogoutCommand(user.id));
+    await ctx.logoutCommand.execute({ userId: user.id });
 
     const stored = await executeTask(ctx.userRepository.findById(user.id));
     expect(stored).toEqual(
@@ -33,20 +25,16 @@ describe("[Unit] Logout", () => {
   });
 
   it("Should succeed for a user that no longer exists", async () => {
-    const resultPromise = ctx.logoutCommandHandler.execute(
-      new LogoutCommand(createTestId(TableNameEnum.User, 9)),
-    );
+    const resultPromise = ctx.logoutCommand.execute({
+      userId: createTestId(TableNameEnum.User, 9),
+    });
 
     await expect(resultPromise).resolves.toBeUndefined();
   });
 
   it("Should reject an invalid user id", async () => {
-    const resultPromise = ctx.logoutCommandHandler.execute(
-      new LogoutCommand("not-a-uuid"),
-    );
+    const resultPromise = ctx.logoutCommand.execute({ userId: "not-a-uuid" });
 
-    await expect(resultPromise).rejects.toBeInstanceOf(
-      UnprocessableEntityException,
-    );
+    await expect(resultPromise).rejects.toBeInstanceOf(HttpError);
   });
 });

@@ -1,5 +1,5 @@
 import { Prisma } from "@db/generated/client";
-import { O } from "@shared/utils/application/monads";
+import { O } from "@elvis8899/kit-server";
 import {
   mapUniqueViolations,
   violatedUniqueIndex,

@@ -1,15 +1,18 @@
 import { Prisma } from "@db/generated/client";
-import { Injectable } from "@nestjs/common";
+import {
+  FPF,
+  injectable,
+  RealUUIDGeneratorService,
+  TE,
+  validateFromUnknown,
+} from "@elvis8899/kit-server";
 import { AuditEntry, NewAuditEntry } from "@shared/audit/auditEntry";
 import { AuditFilter, AuditLog } from "@shared/audit/auditLog";
 import { PrismaService } from "@shared/prisma/prisma.service";
-import { FPF, TE } from "@shared/utils/application/monads";
-import { validateFromUnknown } from "@shared/utils/application/validateWith";
 import { prismaTasks } from "@shared/utils/database/prismaTasks";
 import { Paginated } from "@shared/utils/database/repository.port";
 import { loadPage } from "@shared/utils/database/rowValidation";
 import { PageWindow } from "@shared/utils/domain/query.base";
-import { RealUUIDGeneratorService } from "@shared/uuid/realUUIDGenerator.service";
 
 export const auditWhere = ({
   userId,
@@ -26,7 +29,6 @@ export const auditWhere = ({
   }),
 });
 
-@Injectable()
 export class RealAuditLog implements AuditLog {
   constructor(
     private prisma: PrismaService,
@@ -69,3 +71,4 @@ export class RealAuditLog implements AuditLog {
     )(window);
   };
 }
+injectable(RealAuditLog, [PrismaService, RealUUIDGeneratorService]);

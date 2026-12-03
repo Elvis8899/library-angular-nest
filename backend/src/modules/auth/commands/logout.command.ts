@@ -1,21 +1,18 @@
+import {
+  Clock,
+  Command,
+  injectable,
+  perform,
+  UUID,
+} from "@elvis8899/kit-server";
 import { UserRepository } from "@modules/user/database/user.repository.port";
-import { Clock } from "@shared/clock/clock";
-import { Command, CommandHandler } from "@shared/utils/application/cqrs";
-import { inputRTE } from "@shared/utils/application/fromInput";
-import { FPF, RTE } from "@shared/utils/application/monads";
-import { perform } from "@shared/utils/application/perform";
-import { UseCaseHandler } from "@shared/utils/application/useCase";
-import { UUID } from "@shared/uuid/uuid";
+import { z } from "zod";
 
-export class LogoutCommand extends Command {
-  constructor(public readonly userId: string) {
-    super();
-  }
-}
+const Input = z.object({ userId: UUID });
+type Input = z.output<typeof Input>;
 
 /** Revokes every token issued to the user, on every device. */
-@CommandHandler(LogoutCommand)
-export class LogoutCommandHandler extends UseCaseHandler<LogoutCommand> {
+export class LogoutCommand extends Command(Input) {
   constructor(
     private readonly userRepository: UserRepository,
     private readonly clock: Clock,
@@ -23,19 +20,15 @@ export class LogoutCommandHandler extends UseCaseHandler<LogoutCommand> {
     super();
   }
 
-  protected logged(command: LogoutCommand): unknown {
-    return command.userId;
+  protected logged({ userId }: z.input<typeof Input>): unknown {
+    return userId;
   }
 
-  protected pipeline(command: LogoutCommand) {
-    return FPF.pipe(
-      inputRTE(UUID, "uuid", command.userId),
-      RTE.chain((userId) =>
-        perform(this.userRepository).revokeTokens({
-          userId,
-          at: this.clock.now(),
-        }),
-      ),
-    );
+  protected pipeline({ userId }: Input) {
+    return perform(this.userRepository).revokeTokens({
+      userId,
+      at: this.clock.now(),
+    });
   }
 }
+injectable(LogoutCommand, [UserRepository, Clock]);

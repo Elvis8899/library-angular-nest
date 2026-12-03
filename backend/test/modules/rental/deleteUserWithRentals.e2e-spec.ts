@@ -1,18 +1,18 @@
+import { executeTask } from "@elvis8899/kit-server";
 import { RentalStatusEnum } from "@modules/rental/domain/bookRental.entity";
 import { UserRepository } from "@modules/user/database/user.repository.port";
-import { HttpStatus } from "@nestjs/common";
-import { executeTask } from "@shared/utils/application/executeTask";
-import { MockAuthGuardBuilder } from "@test/dataBuilders/mockAuthGuardBuilder";
+import { MockAuthCheckBuilder } from "@test/dataBuilders/mockAuthCheckBuilder";
 import { UserBuilder } from "@test/dataBuilders/userBuilder";
 import { createRental } from "@test/modules/rental/createRental";
 import { useE2eApp } from "@test/util/e2eApp";
+import { HttpStatus } from "@test/util/httpStatus";
 
 // The user module's rule that rentals add: deleting a user would cascade to
 // an unfinished rental and leave its book item rented
 
 let userRepository: UserRepository;
 const e2e = useE2eApp({
-  authGuard: new MockAuthGuardBuilder(),
+  authCheck: new MockAuthCheckBuilder(),
   resetEachTest: true,
 });
 

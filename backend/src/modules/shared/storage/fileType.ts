@@ -1,5 +1,5 @@
+import { O } from "@elvis8899/kit-server";
 import { FileType } from "@library/contracts";
-import { O } from "@shared/utils/application/monads";
 
 export { FileType } from "@library/contracts";
 

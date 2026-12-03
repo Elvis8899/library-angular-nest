@@ -1,4 +1,19 @@
-import { Resource, UserChangesRequest } from "@library/contracts";
+import {
+  allRTE,
+  Clock,
+  Command,
+  FPF,
+  injectable,
+  O,
+  orConflict,
+  orFail,
+  perform,
+  publishRTE,
+  RTE,
+  T,
+  UUID,
+} from "@elvis8899/kit-server";
+import { Resource } from "@library/contracts";
 import { UserRepository } from "@modules/user/database/user.repository.port";
 import { userUpdated } from "@modules/user/domain/events/userUpdated.event";
 import { PasswordHasher } from "@modules/user/domain/passwordHasher.port";
@@ -12,34 +27,13 @@ import {
   userEmailAlreadyExistsException,
   userNotFoundException,
 } from "@modules/user/domain/user.errors";
-import { Clock } from "@shared/clock/clock";
-import { Command, CommandHandler } from "@shared/utils/application/cqrs";
-import { inputsRTE } from "@shared/utils/application/fromInput";
-import { FPF, O, RTE, T } from "@shared/utils/application/monads";
-import {
-  allRTE,
-  orConflict,
-  orFail,
-  perform,
-} from "@shared/utils/application/perform";
-import {
-  changedRTE,
-  publishRTE,
-  UseCaseHandler,
-} from "@shared/utils/application/useCase";
-import { UUID } from "@shared/uuid/uuid";
+import { changedRTE } from "@shared/domainEventPublisher/resourceChanged.event";
+import { z } from "zod";
 
-export class UpdateUser extends Command {
-  constructor(
-    public readonly props: UserChangesRequest,
-    public readonly id: string,
-  ) {
-    super();
-  }
-}
+const Input = z.object({ id: UUID, changes: UserChangesInput });
+type Input = z.output<typeof Input>;
 
-@CommandHandler(UpdateUser)
-export class UpdateUserHandler extends UseCaseHandler<UpdateUser> {
+export class UpdateUser extends Command(Input) {
   constructor(
     private readonly clock: Clock,
     private readonly userRepository: UserRepository,
@@ -48,17 +42,14 @@ export class UpdateUserHandler extends UseCaseHandler<UpdateUser> {
     super();
   }
 
-  protected logged(command: UpdateUser) {
-    const { password: _, ...logged } = command.props;
-    return { id: command.id, ...logged };
+  protected logged({ id, changes }: z.input<typeof Input>) {
+    const { password: _, ...logged } = changes;
+    return { id, ...logged };
   }
 
-  protected pipeline(command: UpdateUser) {
+  protected pipeline(command: Input) {
     return FPF.pipe(
-      inputsRTE({
-        id: [UUID, "uuid", command.id],
-        changes: [UserChangesInput, "user", command.props],
-      }),
+      RTE.right(command),
 
       //Validate User exists
       RTE.bind("before", ({ id }) =>
@@ -120,3 +111,4 @@ export class UpdateUserHandler extends UseCaseHandler<UpdateUser> {
     );
   }
 }
+injectable(UpdateUser, [Clock, UserRepository, PasswordHasher]);

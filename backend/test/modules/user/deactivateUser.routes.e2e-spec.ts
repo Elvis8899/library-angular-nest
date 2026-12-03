@@ -1,15 +1,15 @@
-import { HttpStatus } from "@nestjs/common";
 import { useE2eApp } from "@test/util/e2eApp";
+import { HttpStatus } from "@test/util/httpStatus";
 
+import { executeTask } from "@elvis8899/kit-server";
 import { UserRepository } from "@modules/user/database/user.repository.port";
 import { UserRoleEnum } from "@modules/user/domain/user.entity";
-import { executeTask } from "@shared/utils/application/executeTask";
-import { MockAuthGuardBuilder } from "@test/dataBuilders/mockAuthGuardBuilder";
+import { MockAuthCheckBuilder } from "@test/dataBuilders/mockAuthCheckBuilder";
 import { UserBuilder } from "@test/dataBuilders/userBuilder";
 
 let userRepository: UserRepository;
-const authGuard = new MockAuthGuardBuilder();
-const e2e = useE2eApp({ authGuard, resetEachTest: true });
+const authCheck = new MockAuthCheckBuilder();
+const e2e = useE2eApp({ authCheck, resetEachTest: true });
 
 beforeAll(() => {
   userRepository = e2e.get(UserRepository);
@@ -18,7 +18,7 @@ beforeAll(() => {
 describe("[e2e] POST /v1/users/:id/deactivate and /reactivate", () => {
   const route = (userId: string, action: "deactivate" | "reactivate") =>
     `/v1/users/${userId}/${action}`;
-  // Another account than the admin's own (MockAuthGuardBuilder's is 1)
+  // Another account than the admin's own (MockAuthCheckBuilder's is 1)
   const user = new UserBuilder(2).build();
   const active = async () =>
     (await e2e.prisma.user.findUniqueOrThrow({ where: { id: user.id } }))
@@ -40,7 +40,7 @@ describe("[e2e] POST /v1/users/:id/deactivate and /reactivate", () => {
 
   it("Should respond 409 user.deactivateSelf for the admin's own account", async () => {
     await executeTask(userRepository.save(user));
-    authGuard.withSub(user.id);
+    authCheck.withSub(user.id);
 
     const response = await e2e.http().post(route(user.id, "deactivate"));
 
@@ -66,7 +66,7 @@ describe("[e2e] POST /v1/users/:id/deactivate and /reactivate", () => {
     "Should respond 403 to a client asking to %s",
     async (action) => {
       await executeTask(userRepository.save(user));
-      authGuard.withRole(UserRoleEnum.Client);
+      authCheck.withRole(UserRoleEnum.Client);
 
       const response = await e2e.http().post(route(user.id, action));
 

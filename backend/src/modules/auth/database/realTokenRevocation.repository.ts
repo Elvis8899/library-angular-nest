@@ -1,13 +1,15 @@
+import {
+  FPF,
+  injectable,
+  TE,
+  validateFromUnknown,
+} from "@elvis8899/kit-server";
 import { TokenRevocationRepository } from "@modules/auth/database/tokenRevocation.repository.port";
 import { TokenRevocation } from "@modules/auth/domain/tokenRevocation.entity";
-import { Injectable } from "@nestjs/common";
 import { PrismaService } from "@shared/prisma/prisma.service";
-import { FPF, TE } from "@shared/utils/application/monads";
-import { validateFromUnknown } from "@shared/utils/application/validateWith";
 import { prismaTasks } from "@shared/utils/database/prismaTasks";
 import { validateMaybeRow } from "@shared/utils/database/rowValidation";
 
-@Injectable()
 export class RealTokenRevocationRepository implements TokenRevocationRepository {
   constructor(private prisma: PrismaService) {}
 
@@ -21,3 +23,4 @@ export class RealTokenRevocationRepository implements TokenRevocationRepository 
       TE.chainEitherK(validateMaybeRow(this.validate)),
     );
 }
+injectable(RealTokenRevocationRepository, [PrismaService]);

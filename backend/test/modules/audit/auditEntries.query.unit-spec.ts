@@ -1,27 +1,20 @@
+import { executeTask, HttpError } from "@elvis8899/kit-server";
 import { auditEntryView } from "@modules/audit/domain/auditQuery";
-import {
-  AuditEntriesQuery,
-  AuditEntriesQueryHandler,
-} from "@modules/audit/queries/auditEntries/auditEntries.query";
+import { AuditEntriesQuery } from "@modules/audit/queries/auditEntries.query";
 import { FakeUserRepository } from "@modules/user/database/fakeUser.repository";
-import { UnprocessableEntityException } from "@nestjs/common";
 import { auditEntryOf } from "@shared/audit/auditEntry";
 import { FakeAuditLog } from "@shared/audit/fakeAuditLog";
-import { executeTask } from "@shared/utils/application/executeTask";
 import { UserBuilder } from "@test/dataBuilders/userBuilder";
 import { useHandlerModule } from "@test/util/handlerModule";
 
 const ana = new UserBuilder(1).withName("Ana").build();
 
 describe("[Unit] Audit entries", () => {
-  const ctx = useHandlerModule(
-    { providers: [AuditEntriesQueryHandler] },
-    (get) => ({
-      handler: get(AuditEntriesQueryHandler),
-      audit: get(FakeAuditLog),
-      users: get(FakeUserRepository),
-    }),
-  );
+  const ctx = useHandlerModule({ providers: [AuditEntriesQuery] }, (get) => ({
+    handler: get(AuditEntriesQuery),
+    audit: get(FakeAuditLog),
+    users: get(FakeUserRepository),
+  }));
 
   // Recorded at the given instant
   const recorded = async (
@@ -32,7 +25,7 @@ describe("[Unit] Audit entries", () => {
     await executeTask(ctx.audit.record(auditEntryOf(...args)));
   };
   const list = (filters: Record<string, unknown> = {}, page = {}) =>
-    ctx.handler.execute(new AuditEntriesQuery(page, filters));
+    ctx.handler.execute({ page: page, filters: filters });
 
   beforeEach(async () => {
     await executeTask(ctx.users.save(ana));
@@ -60,7 +53,7 @@ describe("[Unit] Audit entries", () => {
   });
 
   it("Should list the entries newest first, with the users' names", async () => {
-    const { page, names } = await list();
+    const page = await list();
 
     expect(page.count).toBe(3);
     expect(page.data.map(({ useCase }) => useCase)).toEqual([
@@ -68,12 +61,16 @@ describe("[Unit] Audit entries", () => {
       "UpdateUser",
       "CreateUser",
     ]);
-    expect(names).toEqual(new Map([[ana.id, "Ana"]]));
+    expect(page.data.map(({ userName }) => userName)).toEqual([
+      null,
+      "Ana",
+      "Ana",
+    ]);
   });
 
   it("Should filter by person, part of the name, record and period", async () => {
     const useCases = async (filters: Record<string, unknown>) =>
-      (await list(filters)).page.data.map(({ useCase }) => useCase);
+      (await list(filters)).data.map(({ useCase }) => useCase);
 
     expect(await useCases({ userId: ana.id })).toEqual([
       "UpdateUser",
@@ -100,19 +97,17 @@ describe("[Unit] Audit entries", () => {
   });
 
   it("Should page the entries", async () => {
-    const { page } = await list({}, { page: 1, limit: 2 });
+    const page = await list({}, { page: 1, limit: 2 });
 
     expect(page).toMatchObject({ count: 3, page: 1, limit: 2 });
     expect(page.data.map(({ useCase }) => useCase)).toEqual(["CreateUser"]);
   });
 
   it("Should refuse an invalid filter or a period ending before it starts", async () => {
-    await expect(list({ userId: "x" })).rejects.toBeInstanceOf(
-      UnprocessableEntityException,
-    );
+    await expect(list({ userId: "x" })).rejects.toBeInstanceOf(HttpError);
     await expect(
       list({ from: "2026-10-22T00:00:00Z", before: "2026-10-21T00:00:00Z" }),
-    ).rejects.toBeInstanceOf(UnprocessableEntityException);
+    ).rejects.toBeInstanceOf(HttpError);
   });
 });
 

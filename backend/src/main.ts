@@ -1,29 +1,21 @@
-import { NestFactory } from "@nestjs/core";
-import { NestFastifyApplication } from "@nestjs/platform-fastify";
+import { Logger } from "@elvis8899/kit-server";
 import { Metrics } from "@shared/metrics/metrics";
 import { startMetricsServer } from "@shared/metrics/metricsServer";
-import { AppModule } from "@src/app.module";
-import { configureApp, createAdapter } from "@src/app.setup";
+import { createApp } from "@src/app.setup";
 import { get } from "env-var";
-import { Logger } from "nestjs-pino";
 import { collectDefaultMetrics } from "prom-client";
 
 // Everything except listening lives in app.setup.ts, which the e2e tests use
 async function bootstrap() {
-  const app = await NestFactory.create<NestFastifyApplication>(
-    AppModule,
-    createAdapter(),
-    { bufferLogs: true },
-  );
-  await configureApp(app);
-  app.enableShutdownHooks();
+  const app = await createApp();
+  const logger = app.container.get(Logger);
 
   const host = process.env.HOST || "0.0.0.0";
-  const port = process.env.PORT || 3000;
+  const port = Number(process.env.PORT || 3000);
   await app.listen(port, host);
 
   // Prometheus scrapes it on the Docker network; nginx never proxies it
-  const metrics = app.get(Metrics);
+  const metrics = app.container.get(Metrics);
   collectDefaultMetrics({ register: metrics.registry });
   const metricsPort = get("METRICS_PORT").default(9464).asPortNumber();
   const metricsServer = await startMetricsServer(
@@ -31,10 +23,26 @@ async function bootstrap() {
     metricsPort,
     host,
   );
-  process.once("SIGTERM", () => metricsServer.close());
 
-  app.get(Logger).log(`API-Gateway is listening on port ${port.toString()}`);
-  app.get(Logger).log(`Metrics are on port ${String(metricsPort)}`);
+  // A deploy stops the container: the requests being answered finish, the
+  // sockets and the database's connections close, then the process ends
+  // with the signal, as it would have without the handler
+  const shutDown = (signal: NodeJS.Signals) => {
+    logger.info(`${signal} received, closing`);
+    metricsServer.close();
+    app.close().then(
+      () => process.kill(process.pid, signal),
+      (error: unknown) => {
+        logger.error(error);
+        process.exit(1);
+      },
+    );
+  };
+  process.once("SIGTERM", shutDown);
+  process.once("SIGINT", shutDown);
+
+  logger.info(`API is listening on port ${String(port)}`);
+  logger.info(`Metrics are on port ${String(metricsPort)}`);
 }
 
 bootstrap().catch((error: unknown) => {

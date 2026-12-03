@@ -1,40 +1,30 @@
+import {
+  FPF,
+  injectable,
+  orFail,
+  perform,
+  Query,
+  RTE,
+  UUID,
+} from "@elvis8899/kit-server";
 import { UserRepository } from "@modules/user/database/user.repository.port";
-import { User } from "@modules/user/domain/user.entity";
 import { userNotFoundException } from "@modules/user/domain/user.errors";
-import { Query, QueryHandler } from "@shared/utils/application/cqrs";
-import { inputRTE } from "@shared/utils/application/fromInput";
-import { FPF, RTE } from "@shared/utils/application/monads";
-import { orFail, perform } from "@shared/utils/application/perform";
-import { UseCaseHandler } from "@shared/utils/application/useCase";
-import { UUID } from "@shared/uuid/uuid";
+import { toUserResponse, UserResponse } from "@modules/user/domain/userViews";
+import { z } from "zod";
 
-export class GetUserByIdQuery extends Query<User> {
-  constructor(public readonly id: string) {
-    super();
-  }
-}
+const Input = z.object({ id: UUID });
+type Input = z.output<typeof Input>;
 
-@QueryHandler(GetUserByIdQuery)
-export class GetUserByIdQueryHandler extends UseCaseHandler<GetUserByIdQuery> {
+export class GetUserByIdQuery extends Query(Input)<UserResponse> {
   constructor(private readonly userRepository: UserRepository) {
     super();
   }
 
-  /**
-   * In read model we don't need to execute
-   * any business logic, so we can bypass
-   * domain and repository layers completely
-   * and execute query directly
-   */
-  protected pipeline(query: GetUserByIdQuery) {
+  protected pipeline({ id }: Input) {
     return FPF.pipe(
-      inputRTE(UUID, "UUID", query.id),
-      RTE.chain((key) =>
-        orFail(
-          perform(this.userRepository).findById(key),
-          userNotFoundException,
-        ),
-      ),
+      orFail(perform(this.userRepository).findById(id), userNotFoundException),
+      RTE.map(toUserResponse),
     );
   }
 }
+injectable(GetUserByIdQuery, [UserRepository]);

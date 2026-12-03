@@ -1,15 +1,10 @@
-import { Abstract, Type } from "@nestjs/common";
-import { TestingModule } from "@nestjs/testing";
+import { Container, Token } from "@elvis8899/kit-server";
 
-/** Gets a provider, typed from its class token. */
-export type TypedGet = <T>(token: Type<T> | Abstract<T>) => T;
+/** Gets a provider, typed from its class token: get(UserRepository). */
+export type TypedGet = <T>(token: Token<T>) => T;
 
-/**
- * Nest's get types abstract-class tokens, such as the repository ports, as
- * any, so specs had to repeat the type: get<UserRepository>(UserRepository).
- * This infers it from any class token: get(UserRepository).
- */
+/** The container's get, on its own. */
 export const typedGet =
-  (module: TestingModule): TypedGet =>
-  <T>(token: Type<T> | Abstract<T>): T =>
-    module.get<T>(token);
+  (container: Container): TypedGet =>
+  (token) =>
+    container.get(token);

@@ -1,4 +1,16 @@
-import { RentBookRequest, Resource } from "@library/contracts";
+import {
+  bindAll,
+  Clock,
+  Command,
+  FPF,
+  injectable,
+  orFail,
+  perform,
+  publishRTE,
+  RealUUIDGeneratorService,
+  RTE,
+} from "@elvis8899/kit-server";
+import { Resource } from "@library/contracts";
 import { BookInfoRepository } from "@modules/book/database/bookInfo.repository.port";
 import { BookRentalRepository } from "@modules/rental/database/bookRental.repository.port";
 import {
@@ -10,27 +22,13 @@ import { bookRentalNotAvailableException } from "@modules/rental/domain/bookRent
 import { bookRented } from "@modules/rental/domain/events/bookRented.event";
 import { UserRepository } from "@modules/user/database/user.repository.port";
 import { userNotFoundException } from "@modules/user/domain/user.errors";
-import { Clock } from "@shared/clock/clock";
-import { Command, CommandHandler } from "@shared/utils/application/cqrs";
-import { inputsRTE } from "@shared/utils/application/fromInput";
-import { FPF, RTE } from "@shared/utils/application/monads";
-import { bindAll, orFail, perform } from "@shared/utils/application/perform";
-import {
-  changedRTE,
-  publishRTE,
-  UseCaseHandler,
-} from "@shared/utils/application/useCase";
-import { RealUUIDGeneratorService } from "@shared/uuid/realUUIDGenerator.service";
-import { UUID } from "@shared/uuid/uuid";
+import { changedRTE } from "@shared/domainEventPublisher/resourceChanged.event";
+import { z } from "zod";
 
-export class RentBookCommand extends Command {
-  constructor(public readonly props: RentBookRequest) {
-    super();
-  }
-}
+const Input = z.object({ rental: RentalInput });
+type Input = z.output<typeof Input>;
 
-@CommandHandler(RentBookCommand)
-export class RentBookCommandHandler extends UseCaseHandler<RentBookCommand> {
+export class RentBookCommand extends Command(Input) {
   constructor(
     private readonly clock: Clock,
     private readonly uuidGeneratorService: RealUUIDGeneratorService,
@@ -41,19 +39,19 @@ export class RentBookCommandHandler extends UseCaseHandler<RentBookCommand> {
     super();
   }
 
-  protected logged(command: RentBookCommand): unknown {
-    return command.props;
+  protected logged({ rental }: z.input<typeof Input>): unknown {
+    return rental;
   }
 
-  protected pipeline(command: RentBookCommand) {
+  protected pipeline({ rental: input }: Input) {
     return FPF.pipe(
-      inputsRTE({
-        id: [UUID, "uuid", this.uuidGeneratorService.generateUUID()],
-        input: [RentalInput, "BookRental", command.props],
+      RTE.right({
+        rental: newRental(
+          this.uuidGeneratorService.generateUUID(),
+          input,
+          this.clock.now(),
+        ),
       }),
-      RTE.map(({ id, input }) => newRental(id, input, this.clock.now())),
-
-      RTE.bindTo("rental"),
 
       //The user must exist, and the book item be available
       bindAll(({ rental }) => ({
@@ -85,3 +83,10 @@ export class RentBookCommandHandler extends UseCaseHandler<RentBookCommand> {
     );
   }
 }
+injectable(RentBookCommand, [
+  Clock,
+  RealUUIDGeneratorService,
+  BookRentalRepository,
+  BookInfoRepository,
+  UserRepository,
+]);

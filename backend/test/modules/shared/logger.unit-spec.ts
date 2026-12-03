@@ -1,5 +1,5 @@
+import { FPF } from "@elvis8899/kit-server";
 import { getGenReqId, getLoggerOptions } from "@shared/logger/logger.config";
-import { FPF } from "@shared/utils/application/monads";
 
 describe("[Unit] Logger", () => {
   it("Logger should return uuid if requestId is missing in request", () => {

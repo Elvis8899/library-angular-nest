@@ -1,9 +1,15 @@
 import "@shared/utils/config/dotenv";
 import { appInfo } from "@src/app.info";
 import { get } from "env-var";
+import { randomUUID } from "node:crypto";
 import { LoggerOptions, stdTimeFunctions } from "pino";
 import { GenReqId, Options } from "pino-http";
-import { v4 as uuidv4 } from "uuid";
+
+declare module "http" {
+  interface IncomingMessage {
+    requestId: string;
+  }
+}
 
 interface LoggerEnv {
   prettify: boolean;
@@ -17,7 +23,7 @@ export const loggerEnv: LoggerEnv = {
     .asEnum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]),
 };
 
-export const getGenReqId: GenReqId = (req) => req.requestId || uuidv4();
+export const getGenReqId: GenReqId = (req) => req.requestId || randomUUID();
 
 export const getLoggerOptions = (env: LoggerEnv): LoggerOptions & Options => ({
   name: appInfo.name,

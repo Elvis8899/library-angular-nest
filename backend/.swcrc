@@ -4,19 +4,19 @@
   "module": { "type": "commonjs" },
   "jsc": {
     "target": "es2024",
-    "parser": { "syntax": "typescript", "decorators": true },
+    "parser": { "syntax": "typescript" },
     "transform": {
-      "legacyDecorator": true,
-      "decoratorMetadata": true,
       "useDefineForClassFields": false
     },
     "keepClassNames": true,
     "baseUrl": "./",
     "paths": {
       "@src/*": ["./src/*"],
+      "@test/*": ["./test/*"],
       "@shared/*": ["./src/modules/shared/*"],
       "@modules/*": ["./src/modules/*"],
-      "@db/*": ["./prisma/*"]
+      "@db/*": ["./prisma/*"],
+      "@scripts/*": ["./scripts/*"]
     }
   }
 }

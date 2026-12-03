@@ -1,8 +1,7 @@
+import { Container, executeTask } from "@elvis8899/kit-server";
 import { RealRefreshSessionRepository } from "@modules/auth/database/realRefreshSession.repository";
 import { RefreshSession } from "@modules/auth/domain/refreshSession.entity";
-import { Test } from "@nestjs/testing";
 import { PrismaService } from "@shared/prisma/prisma.service";
-import { executeTask } from "@shared/utils/application/executeTask";
 import { UserBuilder } from "@test/dataBuilders/userBuilder";
 import { refreshSessionRepositoryContract } from "@test/modules/auth/refreshSessionRepository.contract";
 import { createTestId, TableNameEnum } from "@test/util/defaultIds";
@@ -11,10 +10,8 @@ import { resetDatabase } from "@test/util/resetDatabase";
 let prismaService: PrismaService;
 let refreshSessionRepository: RealRefreshSessionRepository;
 
-beforeAll(async () => {
-  const module = await Test.createTestingModule({
-    providers: [RealRefreshSessionRepository, PrismaService],
-  }).compile();
+beforeAll(() => {
+  const module = new Container([RealRefreshSessionRepository, PrismaService]);
 
   refreshSessionRepository = module.get(RealRefreshSessionRepository);
   prismaService = module.get(PrismaService);

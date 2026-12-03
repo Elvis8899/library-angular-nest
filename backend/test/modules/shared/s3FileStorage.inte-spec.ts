@@ -1,9 +1,8 @@
 import { S3ServiceException } from "@aws-sdk/client-s3";
+import { executeTask, O } from "@elvis8899/kit-server";
 import { FileType } from "@shared/storage/fileType";
 import { s3BucketOf, S3FileStorage } from "@shared/storage/s3FileStorage";
 import { storageConfig } from "@shared/storage/storage.config";
-import { executeTask } from "@shared/utils/application/executeTask";
-import { O } from "@shared/utils/application/monads";
 import { deleteBucket } from "@test/util/workerStorage";
 import { randomUUID } from "node:crypto";
 
@@ -16,11 +15,11 @@ describe("[Integration] S3FileStorage", () => {
 
   beforeAll(async () => {
     await deleteBucket(bucket.client, config.bucket);
-    await storage.onModuleInit();
+    await storage.onInit();
   });
 
   afterAll(() => {
-    storage.onModuleDestroy();
+    storage.onClose();
   });
 
   it("Should keep a file and give it back with its type", async () => {
@@ -39,22 +38,20 @@ describe("[Integration] S3FileStorage", () => {
   });
 
   it("Should start on a bucket that already exists", async () => {
-    await expect(storage.onModuleInit()).resolves.toBeUndefined();
+    await expect(storage.onInit()).resolves.toBeUndefined();
   });
 
   it("Should fail when the storage refuses it", async () => {
     const refused = new S3FileStorage(
       s3BucketOf({ ...config, secretAccessKey: "wrong" }),
     );
-    await expect(refused.onModuleInit()).rejects.toBeInstanceOf(
-      S3ServiceException,
-    );
+    await expect(refused.onInit()).rejects.toBeInstanceOf(S3ServiceException);
     await expect(
       executeTask(refused.put("a", Buffer.from("x"), FileType.Pdf)),
     ).rejects.toBeInstanceOf(S3ServiceException);
     await expect(executeTask(refused.get("a"))).rejects.toBeInstanceOf(
       S3ServiceException,
     );
-    refused.onModuleDestroy();
+    refused.onClose();
   });
 });

@@ -1,32 +1,30 @@
+import {
+  Clock,
+  Command,
+  FPF,
+  injectable,
+  orFail,
+  perform,
+  publishRTE,
+  RTE,
+  UUID,
+} from "@elvis8899/kit-server";
 import { Resource } from "@library/contracts";
 import { UserRepository } from "@modules/user/database/user.repository.port";
 import { userDeactivated } from "@modules/user/domain/events/userDeactivated.event";
 import { deactivateUser } from "@modules/user/domain/user.entity";
 import { userNotFoundException } from "@modules/user/domain/user.errors";
-import { Clock } from "@shared/clock/clock";
-import { Command, CommandHandler } from "@shared/utils/application/cqrs";
-import { inputRTE } from "@shared/utils/application/fromInput";
-import { FPF, RTE } from "@shared/utils/application/monads";
-import { orFail, perform } from "@shared/utils/application/perform";
-import {
-  changedRTE,
-  publishRTE,
-  UseCaseHandler,
-} from "@shared/utils/application/useCase";
-import { UUID } from "@shared/uuid/uuid";
+import { changedRTE } from "@shared/domainEventPublisher/resourceChanged.event";
+import { z } from "zod";
 
-export class DeactivateUser extends Command {
-  constructor(
-    public readonly id: string,
-    // Who asks, who can't deactivate themselves
-    public readonly requesterId: string,
-  ) {
-    super();
-  }
-}
+const Input = z.object({
+  id: UUID,
+  // Who asks, who can't deactivate themselves
+  requesterId: z.string(),
+});
+type Input = z.output<typeof Input>;
 
-@CommandHandler(DeactivateUser)
-export class DeactivateUserHandler extends UseCaseHandler<DeactivateUser> {
+export class DeactivateUser extends Command(Input) {
   constructor(
     private readonly userRepository: UserRepository,
     private readonly clock: Clock,
@@ -34,20 +32,16 @@ export class DeactivateUserHandler extends UseCaseHandler<DeactivateUser> {
     super();
   }
 
-  protected logged(command: DeactivateUser): unknown {
+  protected logged(command: z.input<typeof Input>): unknown {
     return command.id;
   }
 
-  protected pipeline(command: DeactivateUser) {
+  protected pipeline(command: Input) {
     return FPF.pipe(
-      inputRTE(UUID, "id", command.id),
-
       //Validate User exists
-      RTE.chain((key) =>
-        orFail(
-          perform(this.userRepository).findById(key),
-          userNotFoundException,
-        ),
+      orFail(
+        perform(this.userRepository).findById(command.id),
+        userNotFoundException,
       ),
       RTE.chainEitherK(deactivateUser(command.requesterId, this.clock.now())),
 
@@ -66,3 +60,4 @@ export class DeactivateUserHandler extends UseCaseHandler<DeactivateUser> {
     );
   }
 }
+injectable(DeactivateUser, [UserRepository, Clock]);

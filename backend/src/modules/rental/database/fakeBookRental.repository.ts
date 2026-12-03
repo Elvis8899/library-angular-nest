@@ -1,3 +1,13 @@
+import {
+  A,
+  D,
+  FPF,
+  injectable,
+  O,
+  Ord,
+  TE,
+  validateFromUnknown,
+} from "@elvis8899/kit-server";
 import { FakeBookInfoRepository } from "@modules/book/database/fakeBookInfo.repository";
 import { BookItemStatus } from "@modules/book/domain/bookItem.entity";
 import {
@@ -13,9 +23,6 @@ import {
   bookRentalNotAvailableException,
 } from "@modules/rental/domain/bookRental.errors";
 import { FakeUserRepository } from "@modules/user/database/fakeUser.repository";
-import { Injectable } from "@nestjs/common";
-import { A, D, FPF, O, Ord, TE } from "@shared/utils/application/monads";
-import { validateFromUnknown } from "@shared/utils/application/validateWith";
 import { FakeRepository } from "@shared/utils/database/fakeRepository.base";
 import { Paginated } from "@shared/utils/database/repository.port";
 import {
@@ -41,7 +48,6 @@ const newestFirst: Ord.Ord<BookRental> = Ord.reverse(
  * the foreign keys cascade), and `rent` and `finish` change the copy's
  * status as their transactions do.
  */
-@Injectable()
 export class FakeBookRentalRepository
   extends FakeRepository<BookRental, BookRentalFindAllQuery>
   implements BookRentalRepository
@@ -233,3 +239,7 @@ export class FakeBookRentalRepository
       }),
     );
 }
+injectable(FakeBookRentalRepository, [
+  FakeBookInfoRepository,
+  FakeUserRepository,
+]);

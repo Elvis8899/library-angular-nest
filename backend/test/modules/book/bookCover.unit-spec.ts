@@ -1,15 +1,7 @@
-import {
-  ChangeBookCover,
-  ChangeBookCoverHandler,
-} from "@modules/book/commands/changeBookCover/changeBookCover.command";
-import {
-  DeleteBookInfo,
-  DeleteBookInfoHandler,
-} from "@modules/book/commands/deleteBookInfo/deleteBookInfo.command";
-import {
-  RemoveBookCover,
-  RemoveBookCoverHandler,
-} from "@modules/book/commands/removeBookCover/removeBookCover.command";
+import { E, executeTask, HttpError, TE } from "@elvis8899/kit-server";
+import { ChangeBookCover } from "@modules/book/commands/changeBookCover.command";
+import { DeleteBookInfo } from "@modules/book/commands/deleteBookInfo.command";
+import { RemoveBookCover } from "@modules/book/commands/removeBookCover.command";
 import { FakeBookInfoRepository } from "@modules/book/database/fakeBookInfo.repository";
 import { coverKey, coverOf, coverTypeOf } from "@modules/book/domain/bookCover";
 import {
@@ -19,16 +11,10 @@ import {
   BookCoverTypeException,
   BookInfoNotFoundException,
 } from "@modules/book/domain/bookInfo.errors";
-import {
-  BookCoverQuery,
-  BookCoverQueryHandler,
-} from "@modules/book/queries/bookCover/bookCover.query";
-import { UnprocessableEntityException } from "@nestjs/common";
+import { BookCoverQuery } from "@modules/book/queries/bookCover.query";
 import { FakeAuditLog } from "@shared/audit/fakeAuditLog";
 import { FakeFileStorage } from "@shared/storage/fakeFileStorage";
 import { FileType } from "@shared/storage/fileType";
-import { executeTask } from "@shared/utils/application/executeTask";
-import { E, TE } from "@shared/utils/application/monads";
 import { BookInfoBuilder } from "@test/modules/book/bookInfoBuilder";
 import { seedBook } from "@test/modules/book/createBook";
 import { createTestId, TableNameEnum } from "@test/util/defaultIds";
@@ -69,17 +55,17 @@ describe("[Unit] Book covers", () => {
   const ctx = useHandlerModule(
     {
       providers: [
-        ChangeBookCoverHandler,
-        RemoveBookCoverHandler,
-        BookCoverQueryHandler,
-        DeleteBookInfoHandler,
+        ChangeBookCover,
+        RemoveBookCover,
+        BookCoverQuery,
+        DeleteBookInfo,
       ],
     },
     (get) => ({
-      change: get(ChangeBookCoverHandler),
-      remove: get(RemoveBookCoverHandler),
-      cover: get(BookCoverQueryHandler),
-      deleteBook: get(DeleteBookInfoHandler),
+      change: get(ChangeBookCover),
+      remove: get(RemoveBookCover),
+      cover: get(BookCoverQuery),
+      deleteBook: get(DeleteBookInfo),
       books: get(FakeBookInfoRepository),
       files: get(FakeFileStorage),
       audit: get(FakeAuditLog),
@@ -96,16 +82,16 @@ describe("[Unit] Book covers", () => {
   });
 
   it("Should store an uploaded cover under a new version and serve it", async () => {
-    await ctx.change.execute(new ChangeBookCover(book.id, upload()));
+    await ctx.change.execute({ id: book.id, upload: upload() });
 
     const cover = await stored();
     expect(cover).toEqual(expect.any(String));
     expect([...ctx.files.files.keys()]).toEqual([
       coverKey(book.id, cover ?? ""),
     ]);
-    expect(await ctx.cover.execute(new BookCoverQuery(book.id))).toEqual({
+    expect(await ctx.cover.execute({ id: book.id })).toEqual({
       body: png,
-      contentType: FileType.Png,
+      mimeType: FileType.Png,
     });
     // Audited without the bytes
     expect(ctx.audit.entries.at(-1)).toMatchObject({
@@ -116,10 +102,10 @@ describe("[Unit] Book covers", () => {
   });
 
   it("Should remove the version a new cover replaces", async () => {
-    await ctx.change.execute(new ChangeBookCover(book.id, upload()));
+    await ctx.change.execute({ id: book.id, upload: upload() });
     const first = await stored();
 
-    await ctx.change.execute(new ChangeBookCover(book.id, upload()));
+    await ctx.change.execute({ id: book.id, upload: upload() });
 
     const second = await stored();
     expect(second).not.toEqual(first);
@@ -130,18 +116,20 @@ describe("[Unit] Book covers", () => {
 
   it("Should refuse a file that isn't an image, or a book that isn't there, storing nothing", async () => {
     await expect(
-      ctx.change.execute(
-        new ChangeBookCover(book.id, upload(Buffer.from("PK\x03\x04"))),
-      ),
+      ctx.change.execute({
+        id: book.id,
+        upload: upload(Buffer.from("PK\x03\x04")),
+      }),
     ).rejects.toBeInstanceOf(BookCoverTypeException);
     await expect(
-      ctx.change.execute(
-        new ChangeBookCover(createTestId(TableNameEnum.BookInfo, 9), upload()),
-      ),
+      ctx.change.execute({
+        id: createTestId(TableNameEnum.BookInfo, 9),
+        upload: upload(),
+      }),
     ).rejects.toBeInstanceOf(BookInfoNotFoundException);
     await expect(
-      ctx.change.execute(new ChangeBookCover("x", upload())),
-    ).rejects.toBeInstanceOf(UnprocessableEntityException);
+      ctx.change.execute({ id: "x", upload: upload() }),
+    ).rejects.toBeInstanceOf(HttpError);
 
     expect(ctx.files.files.size).toBe(0);
   });
@@ -152,7 +140,7 @@ describe("[Unit] Book covers", () => {
     ctx.books.changeCover = () => TE.left(new BookCoverChangedException());
 
     await expect(
-      ctx.change.execute(new ChangeBookCover(book.id, upload())),
+      ctx.change.execute({ id: book.id, upload: upload() }),
     ).rejects.toBeInstanceOf(BookCoverChangedException);
 
     ctx.books.changeCover = changeCover;
@@ -160,42 +148,38 @@ describe("[Unit] Book covers", () => {
   });
 
   it("Should take a cover off, removing its file", async () => {
-    await ctx.change.execute(new ChangeBookCover(book.id, upload()));
+    await ctx.change.execute({ id: book.id, upload: upload() });
 
-    await ctx.remove.execute(new RemoveBookCover(book.id));
+    await ctx.remove.execute({ id: book.id });
 
     expect(await stored()).toBeNull();
     expect(ctx.files.files.size).toBe(0);
-    await expect(
-      ctx.remove.execute(new RemoveBookCover(book.id)),
-    ).rejects.toBeInstanceOf(BookCoverNotFoundException);
-    await expect(
-      ctx.cover.execute(new BookCoverQuery(book.id)),
-    ).rejects.toBeInstanceOf(BookCoverNotFoundException);
+    await expect(ctx.remove.execute({ id: book.id })).rejects.toBeInstanceOf(
+      BookCoverNotFoundException,
+    );
+    await expect(ctx.cover.execute({ id: book.id })).rejects.toBeInstanceOf(
+      BookCoverNotFoundException,
+    );
   });
 
   it("Should answer 404 for a cover whose file is gone, or a book that isn't there", async () => {
     await executeTask(ctx.books.changeCover(book.id, null, oldCover));
 
+    await expect(ctx.cover.execute({ id: book.id })).rejects.toBeInstanceOf(
+      BookCoverNotFoundException,
+    );
     await expect(
-      ctx.cover.execute(new BookCoverQuery(book.id)),
-    ).rejects.toBeInstanceOf(BookCoverNotFoundException);
-    await expect(
-      ctx.cover.execute(
-        new BookCoverQuery(createTestId(TableNameEnum.BookInfo, 9)),
-      ),
+      ctx.cover.execute({ id: createTestId(TableNameEnum.BookInfo, 9) }),
     ).rejects.toBeInstanceOf(BookInfoNotFoundException);
     await expect(
-      ctx.remove.execute(
-        new RemoveBookCover(createTestId(TableNameEnum.BookInfo, 9)),
-      ),
+      ctx.remove.execute({ id: createTestId(TableNameEnum.BookInfo, 9) }),
     ).rejects.toBeInstanceOf(BookInfoNotFoundException);
   });
 
   it("Should remove a deleted book's cover", async () => {
-    await ctx.change.execute(new ChangeBookCover(book.id, upload()));
+    await ctx.change.execute({ id: book.id, upload: upload() });
 
-    await ctx.deleteBook.execute(new DeleteBookInfo(book.id));
+    await ctx.deleteBook.execute({ id: book.id });
 
     expect(ctx.files.files.size).toBe(0);
   });

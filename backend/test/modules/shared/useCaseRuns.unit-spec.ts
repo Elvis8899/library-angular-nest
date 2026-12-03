@@ -1,52 +1,47 @@
-import { userCreated } from "@modules/user/domain/events/userCreated.event";
+import {
+  Command,
+  DomainEventPublisher,
+  FPF,
+  Logger,
+  Query,
+  RTE,
+  RunHook,
+  TE,
+  UseCase,
+} from "@elvis8899/kit-server";
+import { requestContext } from "@fastify/request-context";
 import { userNotFoundException } from "@modules/user/domain/user.errors";
 import { AUDIT_INPUT_MAX, auditEntryOf } from "@shared/audit/auditEntry";
 import { AuditLog } from "@shared/audit/auditLog";
+import { auditedRuns } from "@shared/audit/auditedRuns";
 import { FakeAuditLog } from "@shared/audit/fakeAuditLog";
-import { DomainEventPublisher } from "@shared/domainEventPublisher/domainEventPublisher";
+import { keepRequester } from "@shared/audit/requester";
 import {
+  changedRTE,
   Resource,
   resourceChanged,
 } from "@shared/domainEventPublisher/resourceChanged.event";
-import { Metrics } from "@shared/metrics/metrics";
-import {
-  Command,
-  CommandHandler,
-  Handles,
-  Query,
-  QueryHandler,
-} from "@shared/utils/application/cqrs";
-import { E, FPF, O, RTE, TE } from "@shared/utils/application/monads";
-import {
-  bindAll,
-  orConflict,
-  orFail,
-  perform,
-} from "@shared/utils/application/perform";
-import {
-  nothingChangedRTE,
-  publishRTE,
-  UseCase,
-} from "@shared/utils/application/useCase";
-import { UseCaseRun } from "@shared/utils/application/useCaseObserver";
+import { Metrics, timedRuns } from "@shared/metrics/metrics";
 import { useCaseRuns } from "@test/util/metrics";
-import { PinoLogger } from "nestjs-pino";
+import { z } from "zod";
+
+// The app's own hooks of every run (appRunHooks): the audit and the
+// timing; the kit's are its own package's specs
 
 const fakeLogger = {
-  setContext: vi.fn(),
+  withContext: vi.fn((): unknown => fakeLogger),
   info: vi.fn(),
   debug: vi.fn(),
   warn: vi.fn(),
   error: vi.fn(),
 };
-const logger = FPF.unsafeCoerce<typeof fakeLogger, PinoLogger>(fakeLogger);
+const logger = FPF.unsafeCoerce<typeof fakeLogger, Logger>(fakeLogger);
 const publishEvent = vi.fn(() => TE.right(undefined));
 const events = FPF.unsafeCoerce<object, DomainEventPublisher>({
   publishEvent,
 });
 
 const conflict = () => new Error("conflict");
-const user = { id: "u1", name: "Ana" };
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -55,83 +50,38 @@ beforeEach(() => {
 const auditLog = new FakeAuditLog();
 const metrics = new Metrics();
 
-class CreateUser extends Command {}
-
-@CommandHandler(CreateUser)
-class CreateUserHandler implements Handles<CreateUser> {
-  execute = () => Promise.resolve();
+// What UseCase knows of these is their class; it never runs their pipelines
+class RenameThing extends Command(z.void()) {
+  protected pipeline() {
+    return RTE.right(undefined);
+  }
 }
 
-class RenameThing extends Command {}
-
-@CommandHandler(RenameThing)
-class RenameThingHandler implements Handles<RenameThing> {
-  execute = () => Promise.resolve();
+class SaveThing extends Command(z.void()) {
+  protected pipeline() {
+    return RTE.right(undefined);
+  }
 }
 
-class SaveThing extends Command {}
-
-@CommandHandler(SaveThing)
-class SaveThingHandler implements Handles<SaveThing> {
-  execute = () => Promise.resolve();
+class ThingsQuery extends Query()<undefined> {
+  protected pipeline() {
+    return RTE.right(undefined);
+  }
 }
 
-class ThingsQuery extends Query<void> {}
+const hooksOf = (log: AuditLog): RunHook[] => [
+  auditedRuns(log),
+  timedRuns(metrics),
+];
 
-@QueryHandler(ThingsQuery)
-class ThingsQueryHandler implements Handles<ThingsQuery> {
-  execute = () => Promise.resolve();
-}
+const useCaseFor = (handler: object, log: AuditLog = auditLog) =>
+  new UseCase(logger, events, hooksOf(log), handler);
 
-const runs: UseCaseRun[] = [];
-const observer = { ran: (run: UseCaseRun) => runs.push(run) };
-
-const useCaseFor = (handler?: object, log: AuditLog = auditLog) =>
-  new UseCase(logger, events, log, metrics, observer, handler);
-
-const usersChanged = ({ id }: { id: string }) =>
-  resourceChanged({ resource: Resource.Users, key: id });
-
-describe("[Unit] UseCase", () => {
-  const useCase = useCaseFor(new CreateUserHandler());
-
-  it("Should log the request under the handler's name and resolve", async () => {
-    await expect(useCase.run({ name: "Ana" }, RTE.right(1))).resolves.toBe(1);
-
-    expect(fakeLogger.setContext).toHaveBeenCalledWith("CreateUser");
-    expect(fakeLogger.info).toHaveBeenCalledWith(
-      { name: "Ana" },
-      "CreateUser received",
-    );
-  });
-
-  it("Should log only the name when there is no input to log", async () => {
-    await useCase.run(undefined, RTE.right(1));
-
-    expect(fakeLogger.info).toHaveBeenCalledWith("CreateUser received");
-  });
-
-  it("Should name a query's runs without its Query suffix", async () => {
-    await useCaseFor(new ThingsQueryHandler()).run({}, RTE.right(1));
-
-    expect(fakeLogger.setContext).toHaveBeenCalledWith("Things");
-  });
-
-  it("Should refuse to be built for anything but a handler", () => {
-    expect(() => useCaseFor()).toThrow("only a command's or query's handler");
-    expect(() => useCaseFor({})).toThrow("only a command's or query's handler");
-  });
-
-  it("Should reject with the pipeline's error", async () => {
-    await expect(useCase.run({}, RTE.left(conflict()))).rejects.toThrow(
-      "conflict",
-    );
-  });
-
+describe("[Unit] The runs' timing", () => {
   it("Should time each run with its outcome: ok, the domain error's kind or error", async () => {
     const before = await useCaseRuns(metrics, "RenameThing");
 
-    const renaming = useCaseFor(new RenameThingHandler());
+    const renaming = useCaseFor(new RenameThing());
 
     await renaming.run({}, RTE.right(1));
     await expect(
@@ -146,66 +96,11 @@ describe("[Unit] UseCase", () => {
       error: 1,
     });
   });
-
-  it("Should give the pipeline the event publisher", async () => {
-    await useCase.run(
-      {},
-      FPF.pipe(RTE.right(user), RTE.tap(publishRTE(userCreated))),
-    );
-
-    expect(publishEvent).toHaveBeenCalledWith(userCreated(user));
-  });
-
-  it("Should tell the observer each run, with the events it published", async () => {
-    runs.length = 0;
-
-    await useCase.run(
-      {},
-      FPF.pipe(RTE.right(user), RTE.tap(publishRTE(userCreated))),
-    );
-    await expect(useCase.run({}, RTE.left(conflict()))).rejects.toThrow();
-    await useCaseFor(new ThingsQueryHandler()).run({}, RTE.right(1));
-    await useCase.run({}, nothingChangedRTE);
-
-    const run = { name: "CreateUser", command: true, changedNothing: false };
-    expect(runs).toEqual([
-      { ...run, succeeded: true, published: [userCreated(user).eventKey] },
-      { ...run, succeeded: false, published: [] },
-      {
-        ...run,
-        name: "Things",
-        command: false,
-        succeeded: true,
-        published: [],
-      },
-      { ...run, succeeded: true, published: [], changedNothing: true },
-    ]);
-  });
-
-  it("Should publish every event a factory builds, in order", async () => {
-    await useCase.run(
-      {},
-      FPF.pipe(
-        RTE.right(user),
-        RTE.tap(
-          publishRTE((created: typeof user) => [
-            userCreated(created),
-            usersChanged(created),
-          ]),
-        ),
-      ),
-    );
-
-    expect(publishEvent.mock.calls).toEqual([
-      [userCreated(user)],
-      [usersChanged(user)],
-    ]);
-  });
 });
 
-describe("[Unit] UseCase's audit", () => {
-  const command = useCaseFor(new SaveThingHandler());
-  const query = useCaseFor(new ThingsQueryHandler());
+describe("[Unit] The runs' audit", () => {
+  const command = useCaseFor(new SaveThing());
+  const query = useCaseFor(new ThingsQuery());
 
   beforeEach(() => {
     auditLog.entries.length = 0;
@@ -229,6 +124,15 @@ describe("[Unit] UseCase's audit", () => {
     ]);
   });
 
+  it("Should name who sent the request, as its checks kept it", async () => {
+    const requester = vi.spyOn(requestContext, "get").mockReturnValue("u7");
+
+    await command.run({}, RTE.right(undefined));
+
+    expect(auditLog.entries).toMatchObject([{ userId: "u7" }]);
+    requester.mockRestore();
+  });
+
   it("Should not record a query or a refused command", async () => {
     await query.run({ id: "w1" }, RTE.right([]));
     await expect(command.run({}, RTE.left(conflict()))).rejects.toThrow(
@@ -240,7 +144,7 @@ describe("[Unit] UseCase's audit", () => {
 
   it("Should answer though the entry couldn't be written, and log it", async () => {
     const failing = useCaseFor(
-      new SaveThingHandler(),
+      new SaveThing(),
       FPF.unsafeCoerce<object, AuditLog>({
         record: () => TE.left(new Error("down")),
       }),
@@ -251,6 +155,21 @@ describe("[Unit] UseCase's audit", () => {
       { err: new Error("down") },
       "SaveThing not audited",
     );
+  });
+});
+
+describe("[Unit] keepRequester", () => {
+  it("Should keep the user's id, or none without one", () => {
+    const set = vi.spyOn(requestContext, "set").mockReturnValue(undefined);
+
+    keepRequester({ sub: "u1" });
+    keepRequester(undefined);
+
+    expect(set.mock.calls).toEqual([
+      ["requesterId", "u1"],
+      ["requesterId", null],
+    ]);
+    set.mockRestore();
   });
 });
 
@@ -286,108 +205,19 @@ describe("[Unit] auditEntryOf", () => {
   });
 });
 
-describe("[Unit] perform, orFail, orConflict and bindAll", () => {
-  class FakeUserRepository {
-    findById = (id: string) => TE.right(id === user.id ? O.some(user) : O.none);
-    failing = () => TE.left(conflict());
-  }
-  const users = new FakeUserRepository();
-  const run = <A>(
-    task: RTE.ReaderTaskEither<{ logger: PinoLogger }, Error, A>,
-  ) => task({ logger })();
-
-  it("Should run a port's method as a step logged under its name", async () => {
-    expect(await run(perform(users).findById("u1"))).toEqual(
-      E.right(O.some(user)),
-    );
-    expect(fakeLogger.debug).toHaveBeenCalledWith(
-      { value: { some: { id: user.id } } },
-      "UserRepository.findById succeeded",
-    );
-
-    expect(await run(perform(users).failing())).toEqual(E.left(conflict()));
-    expect(fakeLogger.warn).toHaveBeenCalledWith(
-      "Error - UserRepository.failing failed",
-    );
-  });
-
-  it("Should return what orFail finds, or fail", async () => {
-    expect(await run(orFail(perform(users).findById("u1"), conflict))).toEqual(
-      E.right(user),
-    );
-    expect(await run(orFail(perform(users).findById("u2"), conflict))).toEqual(
-      E.left(conflict()),
-    );
-  });
-
-  it("Should fail orConflict only on a conflicting row", async () => {
-    expect(
-      await run(orConflict(perform(users).findById("u2"), conflict)),
-    ).toEqual(E.right(undefined));
-    expect(
-      await run(orConflict(perform(users).findById("u1"), conflict)),
-    ).toEqual(E.left(conflict()));
-    expect(
-      await run(
-        orConflict(
-          perform(users).findById("u1"),
-          conflict,
-          (other) => other.id !== user.id,
-        ),
+describe("[Unit] changedRTE", () => {
+  it("Should tell the screens each change, in order", async () => {
+    await useCaseFor(new SaveThing()).run(
+      {},
+      changedRTE(
+        { resource: Resource.Users, key: "u1" },
+        { resource: Resource.Books },
       ),
-    ).toEqual(E.right(undefined));
-  });
-
-  it("Should run bindAll's lookups at once and bind them to the scope", async () => {
-    const started: string[] = [];
-    const lookup =
-      (
-        name: string,
-        value: number,
-      ): RTE.ReaderTaskEither<unknown, Error, number> =>
-      () =>
-      async () => {
-        started.push(name);
-        // Each waits for the other to start
-        await new Promise((resolve) => setTimeout(resolve, 5));
-        return E.right(started.length === 2 ? value : -1);
-      };
-    expect(
-      await run(
-        FPF.pipe(
-          RTE.right({ id: "u1" }),
-          bindAll(({ id }) => ({
-            user: orFail(perform(users).findById(id), conflict),
-            a: lookup("a", 1),
-            b: lookup("b", 2),
-          })),
-        ),
-      ),
-    ).toEqual(E.right({ id: "u1", user, a: 1, b: 2 }));
-  });
-
-  it("Should refuse, in its types, a bindAll lookup named as the scope's", () => {
-    const rebinds = FPF.pipe(
-      RTE.right({ id: "u1" }),
-      bindAll(() => ({ id: perform(users).findById("u2") })),
     );
-    // @ts-expect-error: a lookup can't rebind a name the scope has
-    const checked: RTE.ReaderTaskEither<unknown, Error, unknown> = rebinds;
-    expect(checked).toBe(rebinds);
-  });
 
-  it("Should fail bindAll with the first lookup, in order, that fails", async () => {
-    const notFound = () => new Error("notFound");
-    expect(
-      await run(
-        FPF.pipe(
-          RTE.right({ id: "u2" }),
-          bindAll(({ id }) => ({
-            user: orFail(perform(users).findById(id), notFound),
-            other: perform(users).failing(),
-          })),
-        ),
-      ),
-    ).toEqual(E.left(notFound()));
+    expect(publishEvent.mock.calls).toEqual([
+      [resourceChanged({ resource: Resource.Users, key: "u1" })],
+      [resourceChanged({ resource: Resource.Books })],
+    ]);
   });
 });

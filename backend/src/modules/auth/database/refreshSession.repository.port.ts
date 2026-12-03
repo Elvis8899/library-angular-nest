@@ -1,8 +1,8 @@
+import { TE } from "@elvis8899/kit-server";
 import {
   RefreshSession,
   RotateRefreshSession,
 } from "@modules/auth/domain/refreshSession.entity";
-import { TE } from "@shared/utils/application/monads";
 
 export abstract class RefreshSessionRepository {
   create!: (session: RefreshSession) => TE.TaskEither<Error, void>;

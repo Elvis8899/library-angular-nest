@@ -1,3 +1,4 @@
+import { E, FPF, O } from "@elvis8899/kit-server";
 import { coverTypes } from "@library/contracts";
 import { BookInfo } from "@modules/book/domain/bookInfo.entity";
 import {
@@ -6,7 +7,6 @@ import {
   bookCoverTypeException,
 } from "@modules/book/domain/bookInfo.errors";
 import { FileType, fileTypeOf } from "@shared/storage/fileType";
-import { E, FPF, O } from "@shared/utils/application/monads";
 
 /** Where a version of a book's cover is kept (FileStorage). */
 export const coverKey = (bookId: string, cover: string): string =>

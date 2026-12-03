@@ -1,14 +1,11 @@
+import { FPF, O, TE, validateFromUnknown } from "@elvis8899/kit-server";
 import { RefreshSessionRepository } from "@modules/auth/database/refreshSession.repository.port";
 import {
   RefreshSession,
   RotateRefreshSession,
 } from "@modules/auth/domain/refreshSession.entity";
-import { Injectable } from "@nestjs/common";
-import { FPF, O, TE } from "@shared/utils/application/monads";
-import { validateFromUnknown } from "@shared/utils/application/validateWith";
 import { FakeRepository } from "@shared/utils/database/fakeRepository.base";
 
-@Injectable()
 export class FakeRefreshSessionRepository
   extends FakeRepository<RefreshSession>
   implements RefreshSessionRepository

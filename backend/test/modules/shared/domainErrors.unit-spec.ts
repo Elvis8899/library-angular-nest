@@ -1,9 +1,5 @@
-import { FPF } from "@shared/utils/application/monads";
+import { domainErrorStatuses, errorAnswer, FPF } from "@elvis8899/kit-server";
 import { DomainError } from "@shared/utils/domain/shared.errors";
-import {
-  domainErrorStatuses,
-  toHttpException,
-} from "@shared/utils/http/domainError.filter";
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 
@@ -59,22 +55,22 @@ describe("[Unit] Domain errors", () => {
       expect(classes.length).toBeGreaterThan(0);
       for (const [name, ErrorClass] of classes) {
         const error = new ErrorClass();
-        const exception = toHttpException(error);
+        const answer = errorAnswer(error);
         const status = domainErrorStatuses[error.kind];
 
         expect([error.kind, error.code], name).toEqual([
           ErrorClass.kind,
           ErrorClass.code,
         ]);
-        expect(exception.getResponse(), name).toMatchObject({
+        expect(answer.body, name).toMatchObject({
           statusCode: status,
           code: ErrorClass.code,
-          message: exception.message,
+          message: error.message,
         });
-        expect(exception.getResponse(), name).toHaveProperty("error");
-        expect(exception.getStatus(), name).toBe(status);
+        expect(answer.body, name).toHaveProperty("error");
+        expect(answer.status, name).toBe(status);
         // The message stays readable for other clients
-        expect(exception.message, name).not.toBe(ErrorClass.code);
+        expect(error.message, name).not.toBe(ErrorClass.code);
       }
     },
   );

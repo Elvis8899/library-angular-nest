@@ -1,4 +1,14 @@
 import {
+  D,
+  FPF,
+  M,
+  O,
+  Ord,
+  S,
+  TE,
+  validateFromUnknown,
+} from "@elvis8899/kit-server";
+import {
   BookInfoFindAllQuery,
   BookInfoRepository,
 } from "@modules/book/database/bookInfo.repository.port";
@@ -8,9 +18,6 @@ import {
   bookCoverChangedException,
 } from "@modules/book/domain/bookInfo.errors";
 import { BookItem, BookItemStatus } from "@modules/book/domain/bookItem.entity";
-import { Injectable } from "@nestjs/common";
-import { D, FPF, M, O, Ord, S, TE } from "@shared/utils/application/monads";
-import { validateFromUnknown } from "@shared/utils/application/validateWith";
 import { FakeRepository } from "@shared/utils/database/fakeRepository.base";
 import { Paginated } from "@shared/utils/database/repository.port";
 import { validateMaybeRow } from "@shared/utils/database/rowValidation";
@@ -21,7 +28,6 @@ import { unknownException } from "@shared/utils/domain/shared.errors";
 const missing = (model: string, id: string) =>
   unknownException(new Error(`No ${model} ${id}`));
 
-@Injectable()
 export class FakeBookInfoRepository
   extends FakeRepository<BookInfo, BookInfoFindAllQuery>
   implements BookInfoRepository

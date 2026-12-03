@@ -1,18 +1,18 @@
+import { executeTask } from "@elvis8899/kit-server";
 import { BookRentalRepository } from "@modules/rental/database/bookRental.repository.port";
 import { UserRoleEnum } from "@modules/user/domain/user.entity";
-import { HttpStatus } from "@nestjs/common";
-import { executeTask } from "@shared/utils/application/executeTask";
-import { MockAuthGuardBuilder } from "@test/dataBuilders/mockAuthGuardBuilder";
+import { MockAuthCheckBuilder } from "@test/dataBuilders/mockAuthCheckBuilder";
 import { UserBuilder } from "@test/dataBuilders/userBuilder";
 import { createBook } from "@test/modules/book/createBook";
 import { BookRentalBuilder } from "@test/modules/rental/bookRentalBuilder";
 import { createTestId, TableNameEnum } from "@test/util/defaultIds";
 import { useE2eApp } from "@test/util/e2eApp";
+import { HttpStatus } from "@test/util/httpStatus";
 
-const authGuardMock = new MockAuthGuardBuilder();
+const authGuardMock = new MockAuthCheckBuilder();
 
 let bookRentalRepository: BookRentalRepository;
-const e2e = useE2eApp({ authGuard: authGuardMock.build() });
+const e2e = useE2eApp({ authCheck: authGuardMock.build() });
 
 beforeAll(async () => {
   bookRentalRepository = e2e.get(BookRentalRepository);

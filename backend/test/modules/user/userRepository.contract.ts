@@ -1,3 +1,4 @@
+import { executeTask, executeTasks, O } from "@elvis8899/kit-server";
 import { UserRepository } from "@modules/user/database/user.repository.port";
 import { User, UserRoleEnum } from "@modules/user/domain/user.entity";
 import {
@@ -5,11 +6,6 @@ import {
   UserEmailAlreadyExistsException,
   UserNotFoundException,
 } from "@modules/user/domain/user.errors";
-import {
-  executeTask,
-  executeTasks,
-} from "@shared/utils/application/executeTask";
-import { O } from "@shared/utils/application/monads";
 import { UserBuilder } from "@test/dataBuilders/userBuilder";
 import { createTestId, TableNameEnum } from "@test/util/defaultIds";
 import { RepositoryKind, useRepositories } from "@test/util/repositoryContract";

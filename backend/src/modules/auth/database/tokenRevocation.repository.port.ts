@@ -1,5 +1,5 @@
+import { O, TE } from "@elvis8899/kit-server";
 import { TokenRevocation } from "@modules/auth/domain/tokenRevocation.entity";
-import { O, TE } from "@shared/utils/application/monads";
 
 /**
  * The revocations AuthGuard checks. UserRepository.revokeTokens writes

@@ -2,14 +2,14 @@ import { useE2eApp } from "@test/util/e2eApp";
 import { LoginBody, TokensBody } from "@test/util/responseBodies";
 
 import { BcryptPasswordHasher } from "@modules/user/utils/bcryptPasswordHasher";
-import { HttpStatus } from "@nestjs/common";
-import { MockAuthGuardBuilder } from "@test/dataBuilders/mockAuthGuardBuilder";
+import { MockAuthCheckBuilder } from "@test/dataBuilders/mockAuthCheckBuilder";
 import { UserBuilder } from "@test/dataBuilders/userBuilder";
+import { HttpStatus } from "@test/util/httpStatus";
 
 const passwordHasher = new BcryptPasswordHasher();
-const authGuardMock = new MockAuthGuardBuilder();
+const authGuardMock = new MockAuthCheckBuilder();
 
-const e2e = useE2eApp({ authGuard: authGuardMock.build() });
+const e2e = useE2eApp({ authCheck: authGuardMock.build() });
 
 beforeAll(async () => {
   const userBuilder = new UserBuilder();

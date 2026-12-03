@@ -1,12 +1,10 @@
+import { executeTask } from "@elvis8899/kit-server";
 import { BookInfoRepository } from "@modules/book/database/bookInfo.repository.port";
 import { BookRentalRepository } from "@modules/rental/database/bookRental.repository.port";
 import { RentalStatusEnum } from "@modules/rental/domain/bookRental.entity";
-import {
-  PaginatedBookRentalsQuery,
-  PaginatedBookRentalsQueryHandler,
-} from "@modules/rental/queries/paginatedBookRentals/paginatedBookRentals.query";
+import { toBookRentalResponse } from "@modules/rental/domain/bookRentalViews";
+import { PaginatedBookRentalsQuery } from "@modules/rental/queries/paginatedBookRentals.query";
 import { UserRepository } from "@modules/user/database/user.repository.port";
-import { executeTask } from "@shared/utils/application/executeTask";
 import { UserBuilder } from "@test/dataBuilders/userBuilder";
 import { BookInfoBuilder } from "@test/modules/book/bookInfoBuilder";
 import { seedBook } from "@test/modules/book/createBook";
@@ -16,20 +14,22 @@ import { useHandlerModule } from "@test/util/handlerModule";
 
 describe("[Unit] List BookRentals", () => {
   const ctx = useHandlerModule(
-    { providers: [PaginatedBookRentalsQueryHandler] },
+    { providers: [PaginatedBookRentalsQuery] },
     (get) => ({
       bookRentalRepository: get(BookRentalRepository),
       books: get(BookInfoRepository),
       users: get(UserRepository),
-      handler: get(PaginatedBookRentalsQueryHandler),
+      handler: get(PaginatedBookRentalsQuery),
     }),
   );
   const user = new UserBuilder().build();
   const book = new BookInfoBuilder().build();
   const list = (page: number, status?: RentalStatusEnum, userId?: string) =>
-    ctx.handler.execute(
-      new PaginatedBookRentalsQuery({ limit: 10, page }, status, userId),
-    );
+    ctx.handler.execute({
+      page: { limit: 10, page },
+      status: status,
+      userId: userId,
+    });
 
   beforeEach(async () => {
     // The builders' defaults: user 0 renting book 0's one copy
@@ -53,11 +53,11 @@ describe("[Unit] List BookRentals", () => {
 
       expect(result).toMatchObject({ count: 1, page: 0, limit: 10 });
       expect(result.data).toEqual([
-        {
+        toBookRentalResponse({
           ...builder.buildRentalDetails(),
           createdAt: rental.createdAt,
           updatedAt: rental.updatedAt,
-        },
+        }),
       ]);
     },
   );

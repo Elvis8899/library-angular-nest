@@ -1,3 +1,4 @@
+import { E } from "@elvis8899/kit-server";
 import { BookItem, BookItemStatus } from "@modules/book/domain/bookItem.entity";
 import {
   ensureOwnedBy,
@@ -10,7 +11,6 @@ import {
   BookRentalNotAvailableException,
   BookRentalNotFoundException,
 } from "@modules/rental/domain/bookRental.errors";
-import { E } from "@shared/utils/application/monads";
 import { BookRentalBuilder } from "@test/modules/rental/bookRentalBuilder";
 import { createTestId, TableNameEnum } from "@test/util/defaultIds";
 import { leftOf } from "@test/util/either";

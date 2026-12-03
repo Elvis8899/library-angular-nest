@@ -1,5 +1,5 @@
+import { UUID } from "@elvis8899/kit-server";
 import { DateType } from "@shared/utils/domain/dateType";
-import { UUID } from "@shared/uuid/uuid";
 import { z } from "zod";
 
 /** A larger input is kept as `{ truncated: true, length }`. */

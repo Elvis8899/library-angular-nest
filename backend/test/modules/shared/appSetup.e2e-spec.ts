@@ -1,8 +1,8 @@
 import { authConfig } from "@modules/auth/auth.config";
-import { HttpStatus } from "@nestjs/common";
 import { Metrics } from "@shared/metrics/metrics";
 import { appInfo } from "@src/app.info";
 import { buildE2eApp, closeE2eApp, E2eApp, useE2eApp } from "@test/util/e2eApp";
+import { HttpStatus } from "@test/util/httpStatus";
 import { requestsTo } from "@test/util/metrics";
 import { SwaggerDocumentBody } from "@test/util/responseBodies";
 
@@ -19,14 +19,14 @@ describe("[e2e] App setup", () => {
     expect(response.headers["x-content-type-options"]).toBe("nosniff");
     expect(response.headers["x-frame-options"]).toBe("SAMEORIGIN");
     expect(response.headers["strict-transport-security"]).toBeDefined();
-    // Disabled on purpose in app.setup.ts
+    // Disabled on purpose (serveApi)
     expect(response.headers["content-security-policy"]).toBeUndefined();
   });
 
   it("Should serve the Swagger UI and the OpenAPI document", async () => {
     const [ui, document] = await Promise.all([
       e2e.http().get("/swagger"),
-      e2e.http().get("/swagger-json"),
+      e2e.http().get("/swagger/json"),
     ]);
 
     expect(ui.status).toBe(HttpStatus.OK);

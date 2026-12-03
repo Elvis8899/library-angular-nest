@@ -1,6 +1,6 @@
+import { roomsFor, roomsOf } from "@modules/liveUpdates/socketRooms";
 import { UserRoleEnum } from "@modules/user/domain/user.entity";
 import { Resource } from "@shared/domainEventPublisher/resourceChanged.event";
-import { roomsFor, roomsOf } from "@shared/socket/socketRooms";
 
 describe("[Unit] Socket rooms", () => {
   it("Should put an admin in the admins' room, and a client in none", () => {

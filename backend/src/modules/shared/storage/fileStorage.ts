@@ -1,4 +1,4 @@
-import { O, TE } from "@shared/utils/application/monads";
+import { O, TE } from "@elvis8899/kit-server";
 
 /** A stored file's content. */
 export interface StoredFile {

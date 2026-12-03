@@ -1,18 +1,22 @@
-import { Test } from "@nestjs/testing";
+import {
+  Container,
+  executeTask,
+  RealUUIDGeneratorService,
+} from "@elvis8899/kit-server";
 import { auditEntryOf } from "@shared/audit/auditEntry";
 import { RealAuditLog } from "@shared/audit/realAuditLog";
 import { PrismaService } from "@shared/prisma/prisma.service";
-import { executeTask } from "@shared/utils/application/executeTask";
-import { RealUUIDGeneratorService } from "@shared/uuid/realUUIDGenerator.service";
 import { resetDatabase } from "@test/util/resetDatabase";
 
 let prisma: PrismaService;
 let audit: RealAuditLog;
 
-beforeAll(async () => {
-  const module = await Test.createTestingModule({
-    providers: [RealAuditLog, PrismaService, RealUUIDGeneratorService],
-  }).compile();
+beforeAll(() => {
+  const module = new Container([
+    RealAuditLog,
+    PrismaService,
+    RealUUIDGeneratorService,
+  ]);
   audit = module.get(RealAuditLog);
   prisma = module.get(PrismaService);
 });

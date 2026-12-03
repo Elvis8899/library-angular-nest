@@ -1,3 +1,12 @@
+import {
+  D,
+  FPF,
+  injectable,
+  O,
+  Ord,
+  TE,
+  validateFromUnknown,
+} from "@elvis8899/kit-server";
 import { FakeTokenRevocationRepository } from "@modules/auth/database/fakeTokenRevocation.repository";
 import { revokeAccessTokens } from "@modules/auth/domain/tokenRevocation.entity";
 import { UserRepository } from "@modules/user/database/user.repository.port";
@@ -8,9 +17,6 @@ import {
   userEmailAlreadyExistsException,
   userNotFoundException,
 } from "@modules/user/domain/user.errors";
-import { Injectable } from "@nestjs/common";
-import { D, FPF, O, Ord, TE } from "@shared/utils/application/monads";
-import { validateFromUnknown } from "@shared/utils/application/validateWith";
 import { FakeRepository } from "@shared/utils/database/fakeRepository.base";
 import { Paginated } from "@shared/utils/database/repository.port";
 import {
@@ -27,7 +33,6 @@ const newestFirst: Ord.Ord<User> = Ord.reverse(
   ),
 );
 
-@Injectable()
 export class FakeUserRepository
   extends FakeRepository<User>
   implements UserRepository
@@ -157,3 +162,4 @@ export class FakeUserRepository
     if (user) this.rows.set(userId, { ...user, active, updatedAt: at });
   }
 }
+injectable(FakeUserRepository, [FakeTokenRevocationRepository]);

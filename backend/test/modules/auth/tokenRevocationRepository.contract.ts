@@ -1,11 +1,7 @@
+import { executeTask, executeTasks, O } from "@elvis8899/kit-server";
 import { authConfig } from "@modules/auth/auth.config";
 import { TokenRevocationRepository } from "@modules/auth/database/tokenRevocation.repository.port";
 import { UserRepository } from "@modules/user/database/user.repository.port";
-import {
-  executeTask,
-  executeTasks,
-} from "@shared/utils/application/executeTask";
-import { O } from "@shared/utils/application/monads";
 import { UserBuilder } from "@test/dataBuilders/userBuilder";
 import { RepositoryKind, useRepositories } from "@test/util/repositoryContract";
 

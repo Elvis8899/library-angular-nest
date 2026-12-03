@@ -1,4 +1,4 @@
-import { E, FPF } from "@shared/utils/application/monads";
+import { E, FPF } from "@elvis8899/kit-server";
 import { prismaTasks } from "@shared/utils/database/prismaTasks";
 import { UnknownException } from "@shared/utils/domain/shared.errors";
 import { leftOf } from "@test/util/either";

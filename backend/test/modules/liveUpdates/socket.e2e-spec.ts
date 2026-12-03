@@ -1,14 +1,13 @@
-import { RequestJWTPayload } from "@modules/auth/guards/authenticatedRequest";
+import { DomainEventPublisher, executeTask } from "@elvis8899/kit-server";
+import { JwtService } from "@modules/auth/utils/jwtService";
 import { UserRoleEnum } from "@modules/user/domain/user.entity";
-import { JwtService } from "@nestjs/jwt";
-import { DomainEventPublisher } from "@shared/domainEventPublisher/domainEventPublisher";
 import {
   Resource,
   RESOURCE_CHANGED,
   ResourceChange,
   resourceChanged,
 } from "@shared/domainEventPublisher/resourceChanged.event";
-import { executeTask } from "@shared/utils/application/executeTask";
+import { RequestJWTPayload } from "@shared/utils/http/authenticatedRequest";
 import { createTestId, TableNameEnum } from "@test/util/defaultIds";
 import { useE2eApp } from "@test/util/e2eApp";
 import { io, Socket } from "socket.io-client";
@@ -77,7 +76,7 @@ beforeAll(async () => {
   await e2e.app.listen(0, "127.0.0.1");
   const { port } = z
     .object({ port: z.number() })
-    .parse(e2e.app.getHttpServer().address());
+    .parse(e2e.app.server.address());
   url = `http://127.0.0.1:${String(port)}`;
 });
 

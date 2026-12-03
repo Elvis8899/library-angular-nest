@@ -1,90 +1,68 @@
-import helmet from "@fastify/helmet";
-import fastifyMultipart from "@fastify/multipart";
-import fastifyRequestContext from "@fastify/request-context";
-import { contractSchemas } from "@library/contracts";
-import { RequestJWTPayload } from "@modules/auth/guards/authenticatedRequest";
-import {
-  FastifyAdapter,
-  NestFastifyApplication,
-} from "@nestjs/platform-fastify";
-import { DocumentBuilder, OpenAPIObject, SwaggerModule } from "@nestjs/swagger";
-import { RequesterInterceptor } from "@shared/audit/requester";
-import { Metrics } from "@shared/metrics/metrics";
-import { FPF } from "@shared/utils/application/monads";
+import { Api, AppModule, Container, serveApi } from "@elvis8899/kit-server";
+import { AuthCheck } from "@modules/auth/checks/auth.check";
+import { rolesCheck } from "@modules/auth/checks/roles.check";
+import { SocketGateway } from "@modules/liveUpdates/socket.gateway";
+import { keepRequester } from "@shared/audit/requester";
+import { httpLogger } from "@shared/logger/httpLogger";
+import { Metrics, observeRequests } from "@shared/metrics/metrics";
 import { envConfig } from "@shared/utils/config/environment.config";
-import { DomainErrorFilter } from "@shared/utils/http/domainError.filter";
+import { healthCheckDocument, registerHealthCheck } from "@src/app.healthCheck";
 import { appInfo } from "@src/app.info";
-import { Logger } from "nestjs-pino";
+import { appModules, appPreparations } from "@src/app.modules";
 
 // Shared by main.ts and the e2e tests, so the tests run the app with the
 // same setup as production
 
+/** What every route's path starts with. */
+export const apiPrefix = "/v1/";
+
+export interface AppOptions {
+  /** The modules it's made of: appModules. */
+  modules?: readonly AppModule[];
+  /**
+   * Client IPs (used for rate limiting) come from X-Forwarded-For only when
+   * the request arrives from a trusted proxy (TRUST_PROXY)
+   */
+  trustProxy?: boolean | string[];
+  /** Replaces providers before any is built: the e2e specs' stand-ins. */
+  override?: (container: Container) => void;
+}
+
+/** The API: Fastify serving the routes and the sockets, over the container
+ * that provides what they run. */
+export type App = Api;
+
 /**
- * Client IPs (used for rate limiting) come from X-Forwarded-For only when
- * the request arrives from a trusted proxy (TRUST_PROXY)
+ * Builds the app (`serveApi`) with its choices: its modules, the routes at
+ * `/v1/` behind the token and then the binding's roles, who asks kept for
+ * the audit once they passed, every answered request in the metrics, the
+ * health check, and the sockets on the same server.
  */
-export const createAdapter = (
-  trustProxy: boolean | string[] = envConfig.trustProxy,
-): FastifyAdapter => new FastifyAdapter({ trustProxy });
-
-export const configureApp = async (
-  app: NestFastifyApplication,
-): Promise<NestFastifyApplication> => {
-  const fastifyInstance = app.getHttpAdapter().getInstance();
-  fastifyInstance.decorateRequest("user", null);
-  fastifyInstance.addHook("preHandler", (req, reply, next) => {
-    // Fastify's request type doesn't declare the user the guards set
-    const request: { user?: Partial<RequestJWTPayload> } =
-      FPF.unsafeCoerce(req);
-    request.user ??= {};
-    next();
-  });
-  // Every answered request, by its route's pattern, for the metrics
-  const metrics = app.get(Metrics);
-  fastifyInstance.addHook("onResponse", (request, reply, done) => {
-    metrics.observeRequest(
-      request.method,
-      request.routeOptions.url,
-      reply.statusCode,
-      reply.elapsedTime / 1000,
-    );
-    done();
-  });
-  app.useLogger(app.get(Logger));
-  app.useGlobalFilters(new DomainErrorFilter(app.getHttpAdapter()));
-  // Who sent each request, for the audit
-  app.useGlobalInterceptors(new RequesterInterceptor());
-
-  const options = new DocumentBuilder()
-    .setTitle(appInfo.title)
-    .setVersion(appInfo.version)
-    .addSecurity("bearer", {
-      type: "http",
-      scheme: "bearer",
-    })
-    .build();
-  const document = SwaggerModule.createDocument(app, options);
-  // The contracts' schemas, which controllers reference by name. JSON Schema
-  // and OpenAPI's SchemaObject describe the same JSON
-  document.components = {
-    ...document.components,
-    schemas: {
-      ...document.components?.schemas,
-      ...FPF.unsafeCoerce<
-        Record<string, object>,
-        NonNullable<OpenAPIObject["components"]>["schemas"]
-      >(contractSchemas()),
+export const createApp = ({
+  modules = appModules,
+  trustProxy = envConfig.trustProxy,
+  override,
+}: AppOptions = {}): Promise<App> =>
+  serveApi({
+    modules,
+    prepare: appPreparations,
+    override,
+    trustProxy,
+    prefix: apiPrefix,
+    checks: (container) => [container.get(AuthCheck), rolesCheck],
+    onChecked: ({ user }) => {
+      keepRequester(user);
     },
-  };
-  SwaggerModule.setup("swagger", app, document);
-
-  await app.register(fastifyRequestContext);
-  await app.register(helmet, {
-    contentSecurityPolicy: false,
+    requestLog: httpLogger(),
+    info: appInfo,
+    extraPaths: healthCheckDocument,
+    setup: (fastify, container) => {
+      observeRequests(fastify, container.get(Metrics));
+      registerHealthCheck(fastify);
+    },
+    attach: (server, container) => {
+      const sockets = container.get(SocketGateway);
+      sockets.attach(server);
+      return sockets;
+    },
   });
-
-  // File uploads; each route reads its file with its own limits (readUpload)
-  await app.register(fastifyMultipart);
-
-  return app;
-};

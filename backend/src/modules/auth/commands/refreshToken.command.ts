@@ -1,10 +1,24 @@
-import { AuthResponse, RefreshTokenRequest } from "@library/contracts";
+import {
+  B,
+  Clock,
+  Command,
+  E,
+  FPF,
+  injectable,
+  orFail,
+  perform,
+  RealUUIDGeneratorService,
+  RTE,
+  TE,
+} from "@elvis8899/kit-server";
+import { AuthResponse } from "@library/contracts";
 import { RefreshSessionRepository } from "@modules/auth/database/refreshSession.repository.port";
 import { invalidRefreshTokenException } from "@modules/auth/domain/auth.errors";
 import {
   RefreshTokenClaims,
   RefreshTokenInput,
 } from "@modules/auth/domain/credentials";
+import { JwtService } from "@modules/auth/utils/jwtService";
 import {
   generateTokens,
   refreshSessionExpiry,
@@ -12,23 +26,12 @@ import {
   refreshVerifyOptions,
 } from "@modules/auth/utils/tokens";
 import { UserRepository } from "@modules/user/database/user.repository.port";
-import { JwtService } from "@nestjs/jwt";
-import { Clock } from "@shared/clock/clock";
-import { Command, CommandHandler } from "@shared/utils/application/cqrs";
-import { inputRTE } from "@shared/utils/application/fromInput";
-import { B, E, FPF, RTE, TE } from "@shared/utils/application/monads";
-import { orFail, perform } from "@shared/utils/application/perform";
-import { UseCaseHandler } from "@shared/utils/application/useCase";
-import { RealUUIDGeneratorService } from "@shared/uuid/realUUIDGenerator.service";
+import { z } from "zod";
 
-export class RefreshTokenCommand extends Command<AuthResponse> {
-  constructor(public readonly props: RefreshTokenRequest) {
-    super();
-  }
-}
+const Input = z.object({ refresh: RefreshTokenInput });
+type Input = z.output<typeof Input>;
 
-@CommandHandler(RefreshTokenCommand)
-export class RefreshTokenCommandHandler extends UseCaseHandler<RefreshTokenCommand> {
+export class RefreshTokenCommand extends Command(Input)<AuthResponse> {
   constructor(
     private readonly userRepository: UserRepository,
     private readonly refreshSessionRepository: RefreshSessionRepository,
@@ -43,12 +46,10 @@ export class RefreshTokenCommandHandler extends UseCaseHandler<RefreshTokenComma
     return undefined;
   }
 
-  protected pipeline(command: RefreshTokenCommand) {
+  protected pipeline({ refresh: { refreshToken } }: Input) {
     return FPF.pipe(
-      inputRTE(RefreshTokenInput, "RefreshTokenInput", command.props),
-
       //Validate refresh token signature, expiration, audience and issuer
-      RTE.chainTaskEitherKW(({ refreshToken }) =>
+      RTE.fromTaskEither(
         FPF.pipe(
           TE.tryCatch(
             () =>
@@ -128,3 +129,10 @@ export class RefreshTokenCommandHandler extends UseCaseHandler<RefreshTokenComma
     );
   };
 }
+injectable(RefreshTokenCommand, [
+  UserRepository,
+  RefreshSessionRepository,
+  RealUUIDGeneratorService,
+  JwtService,
+  Clock,
+]);

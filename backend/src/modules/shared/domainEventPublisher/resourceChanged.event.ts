@@ -1,11 +1,12 @@
-import { RESOURCE_CHANGED, Resource, ResourceChange } from "@library/contracts";
+import { publishRTE, RTE, UseCaseEnv } from "@elvis8899/kit-server";
+import { Resource, RESOURCE_CHANGED, ResourceChange } from "@library/contracts";
 import { z } from "zod";
 
 // The resources and the event's name are the contracts' (liveUpdates.ts),
 // which the frontend listens with
 export {
-  RESOURCE_CHANGED,
   Resource,
+  RESOURCE_CHANGED,
   type ResourceChange,
 } from "@library/contracts";
 
@@ -29,3 +30,14 @@ export type ResourceChangedEvent = z.infer<typeof ResourceChangedEvent>;
 export const resourceChanged = (
   change: ResourceChange,
 ): ResourceChangedEvent => ({ eventKey: RESOURCE_CHANGED, payload: change });
+
+/**
+ * Ends a write command, after its transaction committed: tells the screens
+ * that show what it changed to reload (`resource.changed`, one per change).
+ * `RTE.tap((book) => changedRTE({ resource: Resource.Books, key: book.id }))`
+ * keeps the pipeline's value.
+ */
+export const changedRTE = (
+  ...changes: ResourceChange[]
+): RTE.ReaderTaskEither<UseCaseEnv, Error, void> =>
+  publishRTE(() => changes.map(resourceChanged))(undefined);

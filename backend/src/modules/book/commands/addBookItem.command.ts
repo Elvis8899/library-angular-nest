@@ -1,4 +1,15 @@
-import { BookItemRequest, Resource } from "@library/contracts";
+import {
+  Clock,
+  Command,
+  FPF,
+  injectable,
+  orFail,
+  perform,
+  publishRTE,
+  RealUUIDGeneratorService,
+  RTE,
+} from "@elvis8899/kit-server";
+import { Resource } from "@library/contracts";
 import { BookInfoRepository } from "@modules/book/database/bookInfo.repository.port";
 import { bookInfoNotFoundException } from "@modules/book/domain/bookInfo.errors";
 import {
@@ -6,27 +17,13 @@ import {
   newBookItem,
 } from "@modules/book/domain/bookItem.entity";
 import { bookItemCreated } from "@modules/book/domain/events/bookItemCreated.event";
-import { Clock } from "@shared/clock/clock";
-import { Command, CommandHandler } from "@shared/utils/application/cqrs";
-import { inputsRTE } from "@shared/utils/application/fromInput";
-import { FPF, RTE } from "@shared/utils/application/monads";
-import { orFail, perform } from "@shared/utils/application/perform";
-import {
-  changedRTE,
-  publishRTE,
-  UseCaseHandler,
-} from "@shared/utils/application/useCase";
-import { RealUUIDGeneratorService } from "@shared/uuid/realUUIDGenerator.service";
-import { UUID } from "@shared/uuid/uuid";
+import { changedRTE } from "@shared/domainEventPublisher/resourceChanged.event";
+import { z } from "zod";
 
-export class AddBookItem extends Command {
-  constructor(public readonly props: BookItemRequest) {
-    super();
-  }
-}
+const Input = z.object({ bookItem: BookItemInput });
+type Input = z.output<typeof Input>;
 
-@CommandHandler(AddBookItem)
-export class AddBookItemHandler extends UseCaseHandler<AddBookItem> {
+export class AddBookItem extends Command(Input) {
   constructor(
     private readonly clock: Clock,
     private readonly uuidGeneratorService: RealUUIDGeneratorService,
@@ -35,25 +32,24 @@ export class AddBookItemHandler extends UseCaseHandler<AddBookItem> {
     super();
   }
 
-  protected logged(command: AddBookItem): unknown {
-    return command.props;
+  protected logged({ bookItem }: z.input<typeof Input>): unknown {
+    return bookItem;
   }
 
-  protected pipeline(command: AddBookItem) {
+  protected pipeline({ bookItem: input }: Input) {
     return FPF.pipe(
-      inputsRTE({
-        id: [UUID, "uuid", this.uuidGeneratorService.generateUUID()],
-        input: [BookItemInput, "BookItem", command.props],
-      }),
-
       //Validate BookInfo exists, then build the copy
-      RTE.tap(({ input }) =>
-        orFail(
-          perform(this.bookInfoRepository).findById(input.bookId),
-          bookInfoNotFoundException,
+      orFail(
+        perform(this.bookInfoRepository).findById(input.bookId),
+        bookInfoNotFoundException,
+      ),
+      RTE.map(() =>
+        newBookItem(
+          this.uuidGeneratorService.generateUUID(),
+          input,
+          this.clock.now(),
         ),
       ),
-      RTE.map(({ id, input }) => newBookItem(id, input, this.clock.now())),
 
       //Store entity
       RTE.tap(perform(this.bookInfoRepository).createBookItem),
@@ -66,3 +62,4 @@ export class AddBookItemHandler extends UseCaseHandler<AddBookItem> {
     );
   }
 }
+injectable(AddBookItem, [Clock, RealUUIDGeneratorService, BookInfoRepository]);

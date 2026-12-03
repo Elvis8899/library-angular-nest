@@ -1,4 +1,4 @@
-import { FPF, TE } from "@shared/utils/application/monads";
+import { FPF, TE } from "@elvis8899/kit-server";
 import { unknownException } from "@shared/utils/domain/shared.errors";
 
 type Query = (...args: unknown[]) => Promise<unknown>;

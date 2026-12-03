@@ -1,3 +1,14 @@
+import {
+  Clock,
+  Command,
+  FPF,
+  injectable,
+  orFail,
+  perform,
+  publishRTE,
+  RTE,
+  UUID,
+} from "@elvis8899/kit-server";
 import { Resource } from "@library/contracts";
 import { BookRentalRepository } from "@modules/rental/database/bookRental.repository.port";
 import {
@@ -6,33 +17,18 @@ import {
 } from "@modules/rental/domain/bookRental.entity";
 import { bookRentalNotFoundException } from "@modules/rental/domain/bookRental.errors";
 import { bookReturned } from "@modules/rental/domain/events/bookReturned.event";
-import { Clock } from "@shared/clock/clock";
-import { Command, CommandHandler } from "@shared/utils/application/cqrs";
-import { inputRTE } from "@shared/utils/application/fromInput";
-import { FPF, RTE } from "@shared/utils/application/monads";
-import { orFail, perform } from "@shared/utils/application/perform";
-import {
-  changedRTE,
-  publishRTE,
-  UseCaseHandler,
-} from "@shared/utils/application/useCase";
-import { UUID } from "@shared/uuid/uuid";
+import { changedRTE } from "@shared/domainEventPublisher/resourceChanged.event";
+import { z } from "zod";
 
-export class ReturnBookCommand extends Command {
-  /**
-   * @param ownerId when set, the rental must belong to this user
-   * (used for clients, who may only return their own rentals)
-   */
-  constructor(
-    public readonly bookRentalId: string,
-    public readonly ownerId?: string,
-  ) {
-    super();
-  }
-}
+const Input = z.object({
+  id: UUID,
+  // When set, the rental must belong to this user (a client, who may only
+  // return their own rentals)
+  ownerId: z.string().optional(),
+});
+type Input = z.output<typeof Input>;
 
-@CommandHandler(ReturnBookCommand)
-export class ReturnBookCommandHandler extends UseCaseHandler<ReturnBookCommand> {
+export class ReturnBookCommand extends Command(Input) {
   constructor(
     private readonly clock: Clock,
     private readonly bookRentalRepository: BookRentalRepository,
@@ -40,20 +36,16 @@ export class ReturnBookCommandHandler extends UseCaseHandler<ReturnBookCommand> 
     super();
   }
 
-  protected logged(command: ReturnBookCommand): unknown {
-    return command.bookRentalId;
+  protected logged({ id }: z.input<typeof Input>): unknown {
+    return id;
   }
 
-  protected pipeline(command: ReturnBookCommand) {
+  protected pipeline(command: Input) {
     return FPF.pipe(
-      inputRTE(UUID, "id", command.bookRentalId),
-
       //Validate BookRental exists and belongs to the requester
-      RTE.chain((id) =>
-        orFail(
-          perform(this.bookRentalRepository).findById(id),
-          bookRentalNotFoundException,
-        ),
+      orFail(
+        perform(this.bookRentalRepository).findById(command.id),
+        bookRentalNotFoundException,
       ),
       RTE.chainEitherK(ensureOwnedBy(command.ownerId)),
 
@@ -75,3 +67,4 @@ export class ReturnBookCommandHandler extends UseCaseHandler<ReturnBookCommand> 
     );
   }
 }
+injectable(ReturnBookCommand, [Clock, BookRentalRepository]);

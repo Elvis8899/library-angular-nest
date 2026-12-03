@@ -1,20 +1,20 @@
-import { authConfig, jwtModuleOptions } from "@modules/auth/auth.config";
+import { FPF, HttpError } from "@elvis8899/kit-server";
+import { authConfig, jwtOptions } from "@modules/auth/auth.config";
+import { AuthCheck } from "@modules/auth/checks/auth.check";
 import { FakeTokenRevocationRepository } from "@modules/auth/database/fakeTokenRevocation.repository";
 import { revokeAccessTokens } from "@modules/auth/domain/tokenRevocation.entity";
-import { AuthGuard } from "@modules/auth/guards/auth.guard";
+import { JwtService } from "@modules/auth/utils/jwtService";
 import { generateTokens } from "@modules/auth/utils/tokens";
-import { ExecutionContext, UnauthorizedException } from "@nestjs/common";
-import { JwtService } from "@nestjs/jwt";
-import { FPF } from "@shared/utils/application/monads";
 import { UserBuilder } from "@test/dataBuilders/userBuilder";
 import { createTestId, TableNameEnum } from "@test/util/defaultIds";
+import { FastifyRequest } from "fastify";
 
-// Uses the real JwtService configured like JwtModule, unlike
-// auth.guard.unit-spec.ts which mocks token verification
+// Uses the real JwtService configured as the app does, unlike
+// auth.check.unit-spec.ts which mocks token verification
 describe("[Unit] JWT verification", () => {
-  const jwtService = new JwtService(jwtModuleOptions());
+  const jwtService = new JwtService(jwtOptions());
   const revocations = new FakeTokenRevocationRepository();
-  const guard = new AuthGuard(jwtService, revocations);
+  const authCheck = new AuthCheck(jwtService, revocations);
   const user = new UserBuilder().build();
   const session = {
     sessionId: createTestId(TableNameEnum.RefreshSession, 1),
@@ -22,10 +22,8 @@ describe("[Unit] JWT verification", () => {
   };
 
   const contextWithToken = (token: string) =>
-    FPF.unsafeCoerce<unknown, ExecutionContext>({
-      switchToHttp: () => ({
-        getRequest: () => ({ headers: { authorization: `Bearer ${token}` } }),
-      }),
+    FPF.unsafeCoerce<unknown, FastifyRequest>({
+      headers: { authorization: `Bearer ${token}` },
     });
 
   const signAccessToken = (options: { audience: string; issuer: string }) =>
@@ -38,8 +36,8 @@ describe("[Unit] JWT verification", () => {
     const { accessToken } = await generateTokens(jwtService)(user, session);
 
     await expect(
-      guard.canActivate(contextWithToken(accessToken)),
-    ).resolves.toBe(true);
+      authCheck.check(contextWithToken(accessToken)),
+    ).resolves.toBeUndefined();
   });
 
   it("Should reject a token with the wrong audience", async () => {
@@ -49,8 +47,8 @@ describe("[Unit] JWT verification", () => {
     });
 
     await expect(
-      guard.canActivate(contextWithToken(token)),
-    ).rejects.toBeInstanceOf(UnauthorizedException);
+      authCheck.check(contextWithToken(token)),
+    ).rejects.toBeInstanceOf(HttpError);
   });
 
   it("Should reject a token with the wrong issuer", async () => {
@@ -60,8 +58,8 @@ describe("[Unit] JWT verification", () => {
     });
 
     await expect(
-      guard.canActivate(contextWithToken(token)),
-    ).rejects.toBeInstanceOf(UnauthorizedException);
+      authCheck.check(contextWithToken(token)),
+    ).rejects.toBeInstanceOf(HttpError);
   });
 
   it("Should reject an access token a revocation went past, not a newer one", async () => {
@@ -77,11 +75,11 @@ describe("[Unit] JWT verification", () => {
     );
 
     await expect(
-      guard.canActivate(contextWithToken(before)),
-    ).rejects.toBeInstanceOf(UnauthorizedException);
-    await expect(guard.canActivate(contextWithToken(after))).resolves.toBe(
-      true,
-    );
+      authCheck.check(contextWithToken(before)),
+    ).rejects.toBeInstanceOf(HttpError);
+    await expect(
+      authCheck.check(contextWithToken(after)),
+    ).resolves.toBeUndefined();
     revocations.removeUser(user.id);
   });
 
@@ -89,7 +87,7 @@ describe("[Unit] JWT verification", () => {
     const { refreshToken } = await generateTokens(jwtService)(user, session);
 
     await expect(
-      guard.canActivate(contextWithToken(refreshToken)),
-    ).rejects.toBeInstanceOf(UnauthorizedException);
+      authCheck.check(contextWithToken(refreshToken)),
+    ).rejects.toBeInstanceOf(HttpError);
   });
 });

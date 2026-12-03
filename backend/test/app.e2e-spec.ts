@@ -1,5 +1,5 @@
-import { HttpStatus } from "@nestjs/common";
 import { useE2eApp } from "@test/util/e2eApp";
+import { HttpStatus } from "@test/util/httpStatus";
 
 describe("AppController (e2e)", () => {
   const e2e = useE2eApp();

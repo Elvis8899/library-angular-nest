@@ -1,14 +1,14 @@
+import { executeTask } from "@elvis8899/kit-server";
 import { UserRepository } from "@modules/user/database/user.repository.port";
 import { UserRoleEnum } from "@modules/user/domain/user.entity";
-import { HttpStatus } from "@nestjs/common";
-import { executeTask } from "@shared/utils/application/executeTask";
-import { MockAuthGuardBuilder } from "@test/dataBuilders/mockAuthGuardBuilder";
+import { MockAuthCheckBuilder } from "@test/dataBuilders/mockAuthCheckBuilder";
 import { UserBuilder } from "@test/dataBuilders/userBuilder";
 import { useE2eApp } from "@test/util/e2eApp";
-const mockAuthGuard = new MockAuthGuardBuilder();
+import { HttpStatus } from "@test/util/httpStatus";
+const mockAuthGuard = new MockAuthCheckBuilder();
 
 let userRepository: UserRepository;
-const e2e = useE2eApp({ authGuard: mockAuthGuard, resetEachTest: true });
+const e2e = useE2eApp({ authCheck: mockAuthGuard, resetEachTest: true });
 
 beforeAll(() => {
   userRepository = e2e.get(UserRepository);

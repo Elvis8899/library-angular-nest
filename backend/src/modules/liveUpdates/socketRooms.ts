@@ -1,9 +1,9 @@
-import { RequestJWTPayload } from "@modules/auth/guards/authenticatedRequest";
-import { UserRoleEnum } from "@modules/user/domain/user.entity";
+import { UserRole } from "@library/contracts";
 import {
   Resource,
   ResourceChange,
 } from "@shared/domainEventPublisher/resourceChanged.event";
+import { RequestJWTPayload } from "@shared/utils/http/authenticatedRequest";
 
 // Who manages accounts: the admins
 const adminsRoom = "admins";
@@ -14,7 +14,7 @@ const adminResources: ReadonlySet<Resource> = new Set([Resource.Users]);
 /** The rooms a client joins, from its access token: the admins' for an
  * admin. */
 export const roomsOf = (user: Pick<RequestJWTPayload, "role">): string[] =>
-  user.role === UserRoleEnum.Admin ? [adminsRoom] : [];
+  user.role === UserRole.Admin ? [adminsRoom] : [];
 
 /** The rooms a change goes to: the admins' for their resources; `null` for
  * everyone. */

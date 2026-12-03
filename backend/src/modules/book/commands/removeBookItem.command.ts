@@ -1,3 +1,13 @@
+import {
+  Command,
+  FPF,
+  injectable,
+  orFail,
+  perform,
+  publishRTE,
+  RTE,
+  UUID,
+} from "@elvis8899/kit-server";
 import { Resource } from "@library/contracts";
 import { BookInfoRepository } from "@modules/book/database/bookInfo.repository.port";
 import {
@@ -6,43 +16,27 @@ import {
 } from "@modules/book/domain/bookInfo.errors";
 import { ensureAvailable } from "@modules/book/domain/bookItem.entity";
 import { bookItemRemoved } from "@modules/book/domain/events/bookItemRemoved.event";
-import { Command, CommandHandler } from "@shared/utils/application/cqrs";
-import { inputRTE } from "@shared/utils/application/fromInput";
-import { FPF, RTE } from "@shared/utils/application/monads";
-import { orFail, perform } from "@shared/utils/application/perform";
-import {
-  changedRTE,
-  publishRTE,
-  UseCaseHandler,
-} from "@shared/utils/application/useCase";
-import { UUID } from "@shared/uuid/uuid";
+import { changedRTE } from "@shared/domainEventPublisher/resourceChanged.event";
+import { z } from "zod";
 
-export class RemoveBookItem extends Command {
-  constructor(public readonly props: string) {
-    super();
-  }
-}
+const Input = z.object({ id: UUID });
+type Input = z.output<typeof Input>;
 
-@CommandHandler(RemoveBookItem)
-export class RemoveBookItemHandler extends UseCaseHandler<RemoveBookItem> {
+export class RemoveBookItem extends Command(Input) {
   constructor(private readonly bookInfoRepository: BookInfoRepository) {
     super();
   }
 
-  protected logged(command: RemoveBookItem): unknown {
-    return command.props;
+  protected logged({ id }: z.input<typeof Input>): unknown {
+    return id;
   }
 
-  protected pipeline(command: RemoveBookItem) {
+  protected pipeline({ id }: Input) {
     return FPF.pipe(
-      inputRTE(UUID, "id", command.props),
-
       //Validate BookItem exists and is available
-      RTE.chain((id) =>
-        orFail(
-          perform(this.bookInfoRepository).findBookItemById(id),
-          bookItemNotFoundException,
-        ),
+      orFail(
+        perform(this.bookInfoRepository).findBookItemById(id),
+        bookItemNotFoundException,
       ),
       RTE.chainEitherK(ensureAvailable(availableBookItemNotFoundException)),
 
@@ -57,3 +51,4 @@ export class RemoveBookItemHandler extends UseCaseHandler<RemoveBookItem> {
     );
   }
 }
+injectable(RemoveBookItem, [BookInfoRepository]);

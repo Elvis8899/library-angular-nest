@@ -1,4 +1,4 @@
-import { FPF, O, TE } from "@shared/utils/application/monads";
+import { FPF, O, TE } from "@elvis8899/kit-server";
 import { prismaTasks } from "@shared/utils/database/prismaTasks";
 import { Paginated } from "@shared/utils/database/repository.port";
 import {

@@ -1,7 +1,11 @@
 import { AuthResponse } from "@library/contracts";
 import { authConfig } from "@modules/auth/auth.config";
+import {
+  JwtService,
+  JwtSignOptions,
+  JwtVerifyOptions,
+} from "@modules/auth/utils/jwtService";
 import { User } from "@modules/user/domain/user.entity";
-import { JwtService, JwtSignOptions, JwtVerifyOptions } from "@nestjs/jwt";
 
 export const getSignTokenParams = (
   sub: string,

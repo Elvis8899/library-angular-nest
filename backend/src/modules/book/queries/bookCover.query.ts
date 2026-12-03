@@ -1,26 +1,27 @@
+import {
+  FPF,
+  FileContent,
+  O,
+  Query,
+  RTE,
+  UUID,
+  injectable,
+  orFail,
+  perform,
+} from "@elvis8899/kit-server";
 import { BookInfoRepository } from "@modules/book/database/bookInfo.repository.port";
 import { coverKey } from "@modules/book/domain/bookCover";
 import {
   bookCoverNotFoundException,
   bookInfoNotFoundException,
 } from "@modules/book/domain/bookInfo.errors";
-import { FileStorage, StoredFile } from "@shared/storage/fileStorage";
-import { Query, QueryHandler } from "@shared/utils/application/cqrs";
-import { inputRTE } from "@shared/utils/application/fromInput";
-import { FPF, O, RTE } from "@shared/utils/application/monads";
-import { orFail, perform } from "@shared/utils/application/perform";
-import { UseCaseHandler } from "@shared/utils/application/useCase";
-import { UUID } from "@shared/uuid/uuid";
+import { FileStorage } from "@shared/storage/fileStorage";
+import { z } from "zod";
 
-export class BookCoverQuery extends Query<StoredFile> {
-  constructor(public readonly id: string) {
-    super();
-  }
-}
+const Input = z.object({ id: UUID });
+type Input = z.output<typeof Input>;
 
-/** A book's cover, for anyone who sees the books. */
-@QueryHandler(BookCoverQuery)
-export class BookCoverQueryHandler extends UseCaseHandler<BookCoverQuery> {
+export class BookCoverQuery extends Query(Input)<FileContent> {
   constructor(
     private readonly bookInfoRepository: BookInfoRepository,
     private readonly storage: FileStorage,
@@ -28,18 +29,15 @@ export class BookCoverQueryHandler extends UseCaseHandler<BookCoverQuery> {
     super();
   }
 
-  protected logged({ id }: BookCoverQuery) {
+  protected logged({ id }: z.input<typeof Input>) {
     return id;
   }
 
-  protected pipeline({ id }: BookCoverQuery) {
+  protected pipeline({ id }: Input) {
     return FPF.pipe(
-      inputRTE(UUID, "id", id),
-      RTE.chain((id) =>
-        orFail(
-          perform(this.bookInfoRepository).findById(id),
-          bookInfoNotFoundException,
-        ),
+      orFail(
+        perform(this.bookInfoRepository).findById(id),
+        bookInfoNotFoundException,
       ),
       RTE.chain((book) =>
         FPF.pipe(
@@ -54,6 +52,9 @@ export class BookCoverQueryHandler extends UseCaseHandler<BookCoverQuery> {
           ),
         ),
       ),
+      // Its type, from its bytes when it was stored
+      RTE.map(({ body, contentType }) => ({ mimeType: contentType, body })),
     );
   }
 }
+injectable(BookCoverQuery, [BookInfoRepository, FileStorage]);

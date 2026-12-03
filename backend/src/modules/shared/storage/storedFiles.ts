@@ -1,7 +1,5 @@
+import { FPF, Logger, perform, RTE } from "@elvis8899/kit-server";
 import { FileStorage } from "@shared/storage/fileStorage";
-import { FPF, RTE } from "@shared/utils/application/monads";
-import { perform } from "@shared/utils/application/perform";
-import { PinoLogger } from "nestjs-pino";
 
 /**
  * Removes a file stored for a row whose write then failed: the write's
@@ -9,7 +7,7 @@ import { PinoLogger } from "nestjs-pino";
  */
 export const removeUnsavedRTE =
   (storage: FileStorage, key: string) =>
-  <U extends { logger: PinoLogger }>(
+  <U extends { logger: Logger }>(
     error: Error,
   ): RTE.ReaderTaskEither<U, Error, never> =>
     FPF.pipe(
@@ -25,7 +23,7 @@ export const removeUnsavedRTE =
  * has already changed, so a failure is only logged: the file is left
  * behind rather than the request failing.
  */
-export const removeUnusedRTE = <U extends { logger: PinoLogger }>(
+export const removeUnusedRTE = <U extends { logger: Logger }>(
   storage: FileStorage,
   key: string | null,
 ): RTE.ReaderTaskEither<U, never, void> =>

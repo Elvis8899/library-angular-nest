@@ -1,18 +1,14 @@
+import { DomainEventPublisher, executeTask } from "@elvis8899/kit-server";
 import { BookInfoRepository } from "@modules/book/database/bookInfo.repository.port";
 import { BookItemStatus } from "@modules/book/domain/bookItem.entity";
-import {
-  RentBookCommand,
-  RentBookCommandHandler,
-} from "@modules/rental/commands/rentBook/rentBook.command";
+import { RentBookCommand } from "@modules/rental/commands/rentBook.command";
 import { BookRentalRepository } from "@modules/rental/database/bookRental.repository.port";
 import { BookRentalNotAvailableException } from "@modules/rental/domain/bookRental.errors";
 import { UserRepository } from "@modules/user/database/user.repository.port";
-import { DomainEventPublisher } from "@shared/domainEventPublisher/domainEventPublisher";
 import {
   Resource,
   RESOURCE_CHANGED,
 } from "@shared/domainEventPublisher/resourceChanged.event";
-import { executeTask } from "@shared/utils/application/executeTask";
 import { UserBuilder } from "@test/dataBuilders/userBuilder";
 import { BookInfoBuilder } from "@test/modules/book/bookInfoBuilder";
 import { seedBook } from "@test/modules/book/createBook";
@@ -35,16 +31,13 @@ describe("[Unit] Update BookInfo", () => {
     .build();
   const bookRentalBuilder = new BookRentalBuilder(0);
 
-  const ctx = useHandlerModule(
-    { providers: [RentBookCommandHandler] },
-    (get) => ({
-      bookInfoRepository: get(BookInfoRepository),
-      userRepository: get(UserRepository),
-      bookRentalRepository: get(BookRentalRepository),
-      rentBookCommandHandler: get(RentBookCommandHandler),
-      eventBookInfo: get(DomainEventPublisher),
-    }),
-  );
+  const ctx = useHandlerModule({ providers: [RentBookCommand] }, (get) => ({
+    bookInfoRepository: get(BookInfoRepository),
+    userRepository: get(UserRepository),
+    bookRentalRepository: get(BookRentalRepository),
+    rentBookCommand: get(RentBookCommand),
+    eventBookInfo: get(DomainEventPublisher),
+  }));
 
   beforeEach(async () => {
     await seedBook(ctx.bookInfoRepository, bookInfo);
@@ -56,12 +49,12 @@ describe("[Unit] Update BookInfo", () => {
     // Given a potentially valid book rental
     const bookRental = bookRentalBuilder.buildCreateDTO();
     //When we update it
-    const resultPromise = ctx.rentBookCommandHandler.execute(
-      new RentBookCommand({
+    const resultPromise = ctx.rentBookCommand.execute({
+      rental: {
         bookItemId: bookRental.bookItemId,
         userId: bookRental.userId,
-      }),
-    );
+      },
+    });
 
     //Then it should have suscessfully updated
     await expect(resultPromise).resolves.toEqual(undefined);
@@ -88,12 +81,12 @@ describe("[Unit] Update BookInfo", () => {
         .build(),
     );
     //When we try renting it
-    const resultPromise = ctx.rentBookCommandHandler.execute(
-      new RentBookCommand({
+    const resultPromise = ctx.rentBookCommand.execute({
+      rental: {
         bookItemId: rentedCopy,
         userId: bookRental.userId,
-      }),
-    );
+      },
+    });
 
     //Then it should have suscessfully updated
     await expect(resultPromise).rejects.toBeInstanceOf(
@@ -111,12 +104,12 @@ describe("[Unit] Update BookInfo", () => {
     const spy = vi.spyOn(ctx.eventBookInfo, "publishEvent");
 
     //When we update the bookInfo
-    await ctx.rentBookCommandHandler.execute(
-      new RentBookCommand({
+    await ctx.rentBookCommand.execute({
+      rental: {
         bookItemId: bookRental.bookItemId,
         userId: bookRental.userId,
-      }),
-    );
+      },
+    });
 
     //Then it should have updated the bookInfo and emitted an event
     // Its event, then the screens' reload
@@ -137,12 +130,12 @@ describe("[Unit] Update BookInfo", () => {
     );
 
     //When we try renting it
-    const resultPromise = ctx.rentBookCommandHandler.execute(
-      new RentBookCommand({
+    const resultPromise = ctx.rentBookCommand.execute({
+      rental: {
         bookItemId: bookRental.bookItemId,
         userId: bookRental.userId,
-      }),
-    );
+      },
+    });
 
     //Then it should be rejected
     await expect(resultPromise).rejects.toBeInstanceOf(

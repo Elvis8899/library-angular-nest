@@ -1,10 +1,9 @@
+import { Container, executeTask } from "@elvis8899/kit-server";
 import { RentalStatusEnum } from "@modules/rental/domain/bookRental.entity";
 import { RealUserRepository } from "@modules/user/database/realUser.repository";
 import { User } from "@modules/user/domain/user.entity";
 import { UserHasActiveRentalsException } from "@modules/user/domain/user.errors";
-import { Test } from "@nestjs/testing";
 import { PrismaService } from "@shared/prisma/prisma.service";
-import { executeTask } from "@shared/utils/application/executeTask";
 import { UserBuilder } from "@test/dataBuilders/userBuilder";
 import { createRental } from "@test/modules/rental/createRental";
 import { resetDatabase } from "@test/util/resetDatabase";
@@ -15,10 +14,8 @@ import { resetDatabase } from "@test/util/resetDatabase";
 let prismaService: PrismaService;
 let userRepository: RealUserRepository;
 
-beforeAll(async () => {
-  const module = await Test.createTestingModule({
-    providers: [RealUserRepository, PrismaService],
-  }).compile();
+beforeAll(() => {
+  const module = new Container([RealUserRepository, PrismaService]);
 
   userRepository = module.get(RealUserRepository);
   prismaService = module.get(PrismaService);

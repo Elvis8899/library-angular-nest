@@ -1,5 +1,5 @@
+import { O, TE } from "@elvis8899/kit-server";
 import { User } from "@modules/user/domain/user.entity";
-import { O, TE } from "@shared/utils/application/monads";
 import {
   Paginated,
   RepositoryDefaultPort,

@@ -1,24 +1,24 @@
-import { FPF } from "@shared/utils/application/monads";
+import { FPF } from "@elvis8899/kit-server";
 import { createBook } from "@test/modules/book/createBook";
 import { useE2eApp } from "@test/util/e2eApp";
 
+import { executeTask } from "@elvis8899/kit-server";
 import { BookItemStatus } from "@modules/book/domain/bookItem.entity";
 import { BookRentalRepository } from "@modules/rental/database/bookRental.repository.port";
 import { RentalStatusEnum } from "@modules/rental/domain/bookRental.entity";
 import { UserRoleEnum } from "@modules/user/domain/user.entity";
-import { HttpStatus } from "@nestjs/common";
-import { executeTask } from "@shared/utils/application/executeTask";
-import { MockAuthGuardBuilder } from "@test/dataBuilders/mockAuthGuardBuilder";
+import { MockAuthCheckBuilder } from "@test/dataBuilders/mockAuthCheckBuilder";
 import { UserBuilder } from "@test/dataBuilders/userBuilder";
 import { BookInfoBuilder } from "@test/modules/book/bookInfoBuilder";
 import { BookRentalBuilder } from "@test/modules/rental/bookRentalBuilder";
 import { createTestId, TableNameEnum } from "@test/util/defaultIds";
+import { HttpStatus } from "@test/util/httpStatus";
 let bookRentalRepository: BookRentalRepository;
 
 const bookRentalBuilder = new BookRentalBuilder(0);
-const authGuardMock = new MockAuthGuardBuilder();
+const authGuardMock = new MockAuthCheckBuilder();
 
-const e2e = useE2eApp({ authGuard: authGuardMock.build() });
+const e2e = useE2eApp({ authCheck: authGuardMock.build() });
 
 beforeAll(async () => {
   bookRentalRepository = e2e.get(BookRentalRepository);

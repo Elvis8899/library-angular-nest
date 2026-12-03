@@ -1,12 +1,15 @@
-import { RequestJWTPayload } from "@modules/auth/guards/authenticatedRequest";
+import { FPF } from "@elvis8899/kit-server";
+import {
+  SocketGateway,
+  SocketServer,
+} from "@modules/liveUpdates/socket.gateway";
+import { SocketAuthService } from "@modules/liveUpdates/socketAuth.service";
 import { UserRoleEnum } from "@modules/user/domain/user.entity";
 import {
   Resource,
   RESOURCE_CHANGED,
 } from "@shared/domainEventPublisher/resourceChanged.event";
-import { SocketGateway, SocketServer } from "@shared/socket/socket.gateway";
-import { SocketAuthService } from "@shared/socket/socketAuth.service";
-import { FPF } from "@shared/utils/application/monads";
+import { RequestJWTPayload } from "@shared/utils/http/authenticatedRequest";
 
 type Middleware = (
   socket: { handshake: { auth: unknown }; data: Partial<{ user: unknown }> },
