@@ -1,0 +1,82 @@
+{
+  "name": "@elvis8899/kit-angular",
+  "version": "0.1.0",
+  "description": "An Angular client for kit-routes' route tables: ApiService typed by an app's routes, its interceptors, and the screens' small building blocks",
+  "keywords": [
+    "angular",
+    "zod",
+    "routes",
+    "http",
+    "typescript"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Elvis8899/library-angular-nest.git",
+    "directory": "packages/kitAngular"
+  },
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/types/elvis8899-kit-angular.d.ts",
+      "default": "./dist/fesm2022/elvis8899-kit-angular.mjs"
+    },
+    "./material": {
+      "types": "./dist/types/elvis8899-kit-angular-material.d.ts",
+      "default": "./dist/fesm2022/elvis8899-kit-angular-material.mjs"
+    }
+  },
+  "publishConfig": {
+    "access": "public",
+    "directory": "dist"
+  },
+  "scripts": {
+    "build": "ng build",
+    "watch": "ng build --watch",
+    "typecheck": "tsc -p tsconfig.spec.json --noEmit",
+    "test": "ng test",
+    "format": "prettier --write src material README.md",
+    "format:check": "prettier --check src material README.md",
+    "prepack": "ng build"
+  },
+  "peerDependencies": {
+    "@angular/cdk": "^22.2.0",
+    "@angular/common": "^22.2.0",
+    "@angular/core": "^22.2.0",
+    "@angular/material": "^22.2.0",
+    "@angular/router": "^22.2.0",
+    "@elvis8899/kit-routes": "^0.1.0",
+    "rxjs": "^7.8.0"
+  },
+  "peerDependenciesMeta": {
+    "@angular/material": {
+      "optional": true
+    }
+  },
+  "dependencies": {
+    "tslib": "^2.8.1"
+  },
+  "devDependencies": {
+    "@angular/build": "^22.2.4",
+    "@angular/cdk": "^22.2.4",
+    "@angular/cli": "^22.2.4",
+    "@angular/common": "^22.2.3",
+    "@angular/compiler": "^22.2.3",
+    "@angular/compiler-cli": "^22.2.3",
+    "@angular/core": "^22.2.3",
+    "@angular/material": "^22.2.4",
+    "@angular/platform-browser": "^22.2.3",
+    "@angular/router": "^22.2.3",
+    "@elvis8899/kit-routes": "^0.1.0",
+    "@openng/spectator": "^1.0.2",
+    "@vitest/coverage-v8": "^5.0.5",
+    "happy-dom": "^21.0.4",
+    "ng-packagr": "^22.2.0",
+    "prettier": "^3.9.10",
+    "prettier-plugin-organize-imports": "^4.3.0",
+    "rxjs": "^7.8.2",
+    "typescript": "~6.0.3",
+    "vitest": "^5.0.5",
+    "zod": "^4.6.7"
+  }
+}
