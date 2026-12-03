@@ -121,11 +121,15 @@ class BrokenQuery extends Query()<{ ok: boolean }> {
 
 class FileQuery extends Query(z.object({ id: z.string() }))<FileContent> {
   protected pipeline({ id }: { id: string }) {
-    return RTE.right({
-      name: `nota ${id}ção".pdf`,
-      mimeType: "application/pdf",
-      body: Buffer.from("%PDF"),
-    });
+    const file: FileContent =
+      id === "image"
+        ? { mimeType: "image/png", body: Buffer.from("PNG") }
+        : {
+            name: `nota ${id}ção".pdf`,
+            mimeType: "application/pdf",
+            body: Buffer.from("%PDF"),
+          };
+    return RTE.right(file);
   }
 }
 
@@ -236,6 +240,7 @@ const probeModule = (errors: readonly RouteError[] = []) =>
         broken: { summary: "Quebra", run: bind(BrokenQuery) },
         file: {
           summary: "Arquivo",
+          headers: { "cache-control": "private, max-age=60" },
           run: bind(FileQuery, ({ params: { id } }) => ({ id })),
         },
         upload: {
@@ -427,7 +432,7 @@ describe("serveApi", () => {
     });
   });
 
-  it("Should send a file's bytes to open in the browser, under its name", async () => {
+  it("Should send a file's bytes to open in the browser, under its name if it has one, with the binding's headers", async () => {
     api = await serveApi(options());
 
     const file = await api.fastify.inject({
@@ -441,6 +446,13 @@ describe("serveApi", () => {
       `inline; filename="nota 7__o_.pdf"; filename*=UTF-8''nota%207%C3%A7%C3%A3o%22.pdf`,
     );
     expect(file.body).toBe("%PDF");
+    const image = await api.fastify.inject({
+      url: "/api/files/image",
+      headers: auth,
+    });
+    expect(image.headers["content-type"]).toBe("image/png");
+    expect(image.headers).not.toHaveProperty("content-disposition");
+    expect(image.headers["cache-control"]).toBe("private, max-age=60");
     expect(inlineDisposition("a.pdf")).toBe(
       `inline; filename="a.pdf"; filename*=UTF-8''a.pdf`,
     );

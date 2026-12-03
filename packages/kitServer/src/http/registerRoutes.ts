@@ -41,7 +41,7 @@ const isCheckClass = (check: RouteCheck | CheckClass): check is CheckClass =>
  * checks first (none on a public route), then `onChecked`, then its
  * binding's use case (the one its call chooses) runs with
  * the input its call gives it, built per request, and the answer goes out
- * with the route's status. A route answering nothing sends nothing of
+ * with the route's status and the binding's headers. A route answering nothing sends nothing of
  * what its use case answered; one answering a file's bytes sends them to
  * open in the browser under the file's name.
  */
@@ -86,13 +86,15 @@ export const registerRoutes = (
           input: await bound.input(FPF.unsafeCoerce(call), request),
         });
         reply.status(status);
+        if (binding.headers) reply.headers(binding.headers);
         if (route.spec.content) {
           const file = FPF.unsafeCoerce<unknown, FileContent>(answer);
-          return reply
+          reply
             .header("content-type", file.mimeType)
-            .header("content-length", file.body.length)
-            .header("content-disposition", inlineDisposition(file.name))
-            .send(file.body);
+            .header("content-length", file.body.length);
+          if (file.name !== undefined)
+            reply.header("content-disposition", inlineDisposition(file.name));
+          return reply.send(file.body);
         }
         return route.spec.answers === undefined
           ? reply.send()

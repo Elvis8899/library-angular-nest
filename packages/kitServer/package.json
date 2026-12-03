@@ -38,7 +38,7 @@
     "build": "tsc6 --build",
     "watch": "tsc6 --build --watch",
     "typecheck": "tsc -p tsconfig.spec.json",
-    "test": "vitest run --coverage",
+    "test": "vitest run --coverage && node dist/index.js",
     "format": "prettier --write src",
     "format:check": "prettier --check src",
     "prepack": "tsc6 --build"

@@ -24,9 +24,10 @@ export interface ParamDoc {
 }
 
 /** A file's bytes, as a route answering them (`content`) gets them from
- * its query: served under its name, to open in the browser. */
+ * its query: served under its name, to open in the browser (as it is
+ * without one, an image a page shows). */
 export interface FileContent {
-  name: string;
+  name?: string;
   mimeType: string;
   body: Buffer;
 }
@@ -177,6 +178,8 @@ export interface Binding<R extends AnyRoute> extends BindingOptions {
   checks?: readonly (RouteCheck | CheckClass)[];
   // How often a client may call it (login's attempts)
   rateLimit?: RateLimitOptions;
+  // Headers sent with its answer (a file's Cache-Control)
+  headers?: Readonly<Record<string, string>>;
   // Swagger's text for other statuses
   responses?: Partial<Record<DocumentedStatus, string>>;
   // Swagger's text for path parameters
