@@ -4,7 +4,7 @@ import {
   PaginatedEndpoint,
   PaginatedSort,
 } from "@app/models/utils/pageRequest.entity";
-import { Logger } from "@app/services/logger.service";
+import { Logger } from "@elvis8899/kit-angular";
 import {
   BehaviorSubject,
   combineLatest,

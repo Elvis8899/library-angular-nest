@@ -1,6 +1,6 @@
 import { RouterModule } from "@angular/router";
 import { AppComponent } from "@app/app.component";
-import { Logger, LogLevel } from "@app/services/logger.service";
+import { Logger, LogLevel } from "@elvis8899/kit-angular";
 import { provideTranslateService } from "@ngx-translate/core";
 import { createComponentFactory, Spectator } from "@openng/spectator/vitest";
 

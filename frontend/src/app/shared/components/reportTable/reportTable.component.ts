@@ -12,7 +12,7 @@ import {
 import { injectCurrentLocale } from "@app/shared/i18n/currentLocale";
 import { TranslationKey } from "@app/shared/i18n/translations/translationKey";
 import { moneyFormat, qtyFormat } from "@app/shared/utils/numberFormat.utility";
-import { injectIsSmallScreen } from "@app/shared/utils/smallScreen.utility";
+import { injectIsSmallScreen } from "@elvis8899/kit-angular";
 import { TranslatePipe } from "@ngx-translate/core";
 
 /** How a column writes its numbers and dates, in the screen's language:

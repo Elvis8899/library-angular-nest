@@ -16,11 +16,11 @@ import {
   RESOURCE,
   ResourceChange,
 } from "@app/services/liveUpdates.service";
-import { Logger, LogLevel } from "@app/services/logger.service";
 import { NotificationService } from "@app/services/notification.service";
 import { ConfirmDialog } from "@app/shared/components/confirmDialog/confirm.dialog.component";
 import { ptBR } from "@app/shared/i18n/translations/pt-BR";
 import { MockComponent } from "@app/shared/utils/test/mockComponent";
+import { Logger, LogLevel } from "@elvis8899/kit-angular";
 import { provideTranslateService, TranslateService } from "@ngx-translate/core";
 import { createComponentFactory, Spectator } from "@openng/spectator/vitest";
 import { BehaviorSubject, of, Subject, throwError } from "rxjs";

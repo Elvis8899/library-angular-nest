@@ -43,7 +43,6 @@ import {
   LiveUpdatesService,
   RESOURCE,
 } from "@app/services/liveUpdates.service";
-import { Logger } from "@app/services/logger.service";
 import { NotificationService } from "@app/services/notification.service";
 import { ConfirmDialog } from "@app/shared/components/confirmDialog/confirm.dialog.component";
 import { CustomizedTableComponent } from "@app/shared/components/customizedTable/customizedTable.component";
@@ -53,18 +52,19 @@ import {
   RowAction,
   RowActionsComponent,
 } from "@app/shared/components/rowActions/rowActions.component";
-import { AuthSrcDirective } from "@app/shared/directives/authSrc.directive";
-import { CellDefDirective } from "@app/shared/directives/cellDef.directive";
-import {
-  templateContext,
-  TemplateContextDirective,
-} from "@app/shared/directives/templateContext.directive";
 import { injectCurrentLocale } from "@app/shared/i18n/currentLocale";
 import { t } from "@app/shared/i18n/translations/translationKey";
 import { MoneyPipe } from "@app/shared/pipes/number.pipes";
-import { injectSaving } from "@app/shared/utils/saving.utility";
-import { injectIsSmallScreen } from "@app/shared/utils/smallScreen.utility";
 import { TypedDialog } from "@app/shared/utils/typedDialog.utility";
+import {
+  AuthSrcDirective,
+  CellDefDirective,
+  injectIsSmallScreen,
+  injectSaving,
+  Logger,
+  templateContext,
+  TemplateContextDirective,
+} from "@elvis8899/kit-angular";
 import { TranslatePipe } from "@ngx-translate/core";
 import { filter } from "rxjs";
 

@@ -15,11 +15,12 @@ import {
   RESOURCE,
   ResourceChange,
 } from "@app/services/liveUpdates.service";
-import { Logger, LogLevel } from "@app/services/logger.service";
 import { NotificationService } from "@app/services/notification.service";
 import { UserService } from "@app/services/user.http.service";
 import { ConfirmDialog } from "@app/shared/components/confirmDialog/confirm.dialog.component";
+import { apiCall } from "@app/shared/utils/test/apiCall";
 import { MockComponent } from "@app/shared/utils/test/mockComponent";
+import { Logger, LogLevel } from "@elvis8899/kit-angular";
 import { provideTranslateService } from "@ngx-translate/core";
 import {
   createComponentFactory,
@@ -48,10 +49,10 @@ describe("ListUsersComponent", () => {
   ];
   const userServiceMock = createSpyObject(UserService);
   userServiceMock.getPaginatedUsers.mockReturnValue(
-    of({ data: users, count: 1, limit: 10, page: 0 }),
+    apiCall(of({ data: users, count: 1, limit: 10, page: 0 })),
   );
-  userServiceMock.deactivateUser.mockReturnValue(of(undefined));
-  userServiceMock.reactivateUser.mockReturnValue(of(undefined));
+  userServiceMock.deactivateUser.mockReturnValue(apiCall(of(undefined)));
+  userServiceMock.reactivateUser.mockReturnValue(apiCall(of(undefined)));
   const confirmDialogMock = { confirm: vi.fn(() => of(true)) };
   // The logged-in admin, who can't deactivate themselves
   const currentUserId = "me";
@@ -261,7 +262,7 @@ describe("ListUsersComponent", () => {
 
   it("should call getPaginatedUsers on refresh", () => {
     expect(userServiceMock.getPaginatedUsers).toHaveBeenCalledTimes(1);
-    userServiceMock.getPaginatedUsers.mockReturnValueOnce(returnError);
+    userServiceMock.getPaginatedUsers.mockReturnValueOnce(apiCall(returnError));
 
     spectator.component.refresh();
 
@@ -272,7 +273,7 @@ describe("ListUsersComponent", () => {
   it("should call getPaginatedUsers on refresh", () => {
     expect(userServiceMock.getPaginatedUsers).toHaveBeenCalledTimes(1);
     userServiceMock.getPaginatedUsers.mockReturnValueOnce(
-      of({ data: [], count: 0, limit: 10, page: 1 }),
+      apiCall(of({ data: [], count: 0, limit: 10, page: 1 })),
     );
 
     spectator.component.refresh();

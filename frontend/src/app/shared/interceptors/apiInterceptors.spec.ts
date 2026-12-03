@@ -1,0 +1,160 @@
+import {
+  HttpClient,
+  HttpStatusCode,
+  provideHttpClient,
+  withInterceptors,
+} from "@angular/common/http";
+import {
+  HttpTestingController,
+  provideHttpClientTesting,
+} from "@angular/common/http/testing";
+import { Router } from "@angular/router";
+import { Credentials, ROLE } from "@app/models/credentials.entity";
+import { AuthenticationService } from "@app/services/authentication.service";
+import { CredentialsService } from "@app/services/credentials.service";
+import { apiInterceptors } from "@app/shared/interceptors/apiInterceptors";
+import { Logger, LogLevel } from "@elvis8899/kit-angular";
+import { environment } from "@env/environment";
+import { TranslateService } from "@ngx-translate/core";
+import {
+  createInjectionContextFactory,
+  SpectatorInjectionContext,
+} from "@openng/spectator/vitest";
+import { of } from "rxjs";
+
+Logger.level = LogLevel.Off;
+
+describe("apiInterceptors", () => {
+  let spectator: SpectatorInjectionContext;
+  let http: HttpTestingController;
+  let client: HttpClient;
+  let failure: { message?: string; code?: string } | undefined;
+  const credentials: Credentials = {
+    accessToken: "old",
+    refreshToken: "refresh",
+    user: { id: "id", name: "name", email: "email", role: ROLE.CLIENT },
+  };
+  const createContext = createInjectionContextFactory({
+    mocks: [TranslateService, Router, AuthenticationService],
+    providers: [
+      provideHttpClient(withInterceptors(apiInterceptors)),
+      provideHttpClientTesting(),
+    ],
+  });
+
+  beforeEach(() => {
+    spectator = createContext();
+    http = spectator.inject(HttpTestingController);
+    client = spectator.inject(HttpClient);
+    failure = undefined;
+    const translate = spectator.inject(TranslateService);
+    translate.getCurrentLang.mockReturnValue("pt-BR");
+    // A missing translation returns its key, as ngx-translate does
+    translate.instant.mockImplementation((key: string) =>
+      key === "errors.user.cpfTaken" ? "CPF já usado" : key,
+    );
+  });
+
+  afterEach(() => http.verify());
+
+  const send = (url = "/v1/users") =>
+    client.put(url, {}).subscribe({ error: (error) => (failure = error) });
+
+  it("Should send the token and the language, the default one before one is in use", () => {
+    spectator.inject(CredentialsService).setCredentials(credentials);
+    send();
+    const sent = http.expectOne("/v1/users");
+    sent.flush({});
+    expect(sent.request.headers.get("Authorization")).toBe("Bearer old");
+    expect(sent.request.headers.get("Accept-Language")).toBe("pt");
+
+    spectator.inject(CredentialsService).clearCredentials();
+    spectator.inject(TranslateService).getCurrentLang.mockReturnValue(null);
+    send();
+    const again = http.expectOne("/v1/users");
+    again.flush({});
+    expect(again.request.headers.has("Authorization")).toBe(false);
+    expect(again.request.headers.get("Accept-Language")).toBe(
+      environment.defaultLanguage.substring(0, 2),
+    );
+  });
+
+  it.each([
+    ["translated when there's a translation", "user.cpfTaken", "CPF já usado"],
+    ["the API's when there's none", "user.unknownCode", "Mensagem da API"],
+  ])("Should show an API error's message %s", (_, code, message) => {
+    send();
+    http
+      .expectOne("/v1/users")
+      .flush(
+        { message: "Mensagem da API", code },
+        { status: HttpStatusCode.Conflict, statusText: "Conflict" },
+      );
+    expect(failure).toEqual({ message, code });
+  });
+
+  it("Should pass on an API error without a code, and an unknown one for what isn't the API's", () => {
+    send();
+    http
+      .expectOne("/v1/users")
+      .flush(
+        { message: "Erro" },
+        { status: HttpStatusCode.UnprocessableEntity, statusText: "Error" },
+      );
+    expect(failure).toEqual({ message: "Erro" });
+    send();
+    http.expectOne("/v1/users").flush("<html>502</html>", {
+      status: HttpStatusCode.BadGateway,
+      statusText: "Bad Gateway",
+    });
+    expect(failure?.message).toBe("errors.unknown");
+  });
+
+  it("Should log out on a 401 without a refresh token", () => {
+    send();
+    http
+      .expectOne("/v1/users")
+      .flush(
+        { message: "Unauthorized" },
+        { status: HttpStatusCode.Unauthorized, statusText: "Unauthorized" },
+      );
+    expect(
+      spectator.inject(AuthenticationService).refresh,
+    ).not.toHaveBeenCalled();
+    expect(spectator.inject(Router).navigate).toHaveBeenCalledWith(["/login"]);
+  });
+
+  it("Should refresh the tokens and send the request again on a 401", () => {
+    spectator.inject(CredentialsService).setCredentials(credentials);
+    spectator
+      .inject(AuthenticationService)
+      .refresh.mockReturnValue(of({ ...credentials, accessToken: "new" }));
+    send();
+    http
+      .expectOne("/v1/users")
+      .flush(
+        { message: "Unauthorized" },
+        { status: HttpStatusCode.Unauthorized, statusText: "Unauthorized" },
+      );
+    const retry = http.expectOne("/v1/users");
+    expect(retry.request.headers.get("Authorization")).toBe("Bearer new");
+    retry.flush({});
+    expect(failure).toBeUndefined();
+    expect(spectator.inject(CredentialsService).credentials).toEqual(
+      credentials,
+    );
+  });
+
+  it("Should forget the login when the session ends", () => {
+    spectator.inject(CredentialsService).setCredentials(credentials);
+    send();
+    http
+      .expectOne("/v1/users")
+      .flush(
+        { message: "Forbidden" },
+        { status: HttpStatusCode.Forbidden, statusText: "Forbidden" },
+      );
+    expect(spectator.inject(CredentialsService).credentials).toBeNull();
+    expect(spectator.inject(Router).navigate).toHaveBeenCalledWith(["/login"]);
+  });
+});

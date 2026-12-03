@@ -5,8 +5,9 @@ import { ROLE } from "@app/models/credentials.entity";
 import { UserEntity } from "@app/models/user.entity";
 import { PaginatedResponse } from "@app/models/utils/paginatedResponse.entity";
 import { ChooseUserDialogComponent } from "@app/pages/books/listBooks/chooseUserDialog/chooseUser.dialog.component";
-import { Logger, LogLevel } from "@app/services/logger.service";
 import { UserService } from "@app/services/user.http.service";
+import { apiCall } from "@app/shared/utils/test/apiCall";
+import { Logger, LogLevel } from "@elvis8899/kit-angular";
 import { provideTranslateService } from "@ngx-translate/core";
 import {
   createComponentFactory,
@@ -60,7 +61,7 @@ describe("ChooseUserDialogComponent", () => {
     dialogRefMock.close.mockClear();
     userServiceMock.getPaginatedUsers.mockReset();
     userServiceMock.getPaginatedUsers.mockReturnValue(
-      of({ data: users, count: 3, limit: 1000, page: 0 }),
+      apiCall(of({ data: users, count: 3, limit: 1000, page: 0 })),
     );
   });
 
@@ -102,7 +103,7 @@ describe("ChooseUserDialogComponent", () => {
   it("Should show the progress bar while loading", () => {
     // Arrange
     userServiceMock.getPaginatedUsers.mockReturnValue(
-      new Subject<PaginatedResponse<UserEntity>>(),
+      apiCall(new Subject<PaginatedResponse<UserEntity>>()),
     );
     // Act
     spectator = createComponent();
@@ -116,7 +117,7 @@ describe("ChooseUserDialogComponent", () => {
   it("If loading the users fails, should close", () => {
     // Arrange
     userServiceMock.getPaginatedUsers.mockReturnValue(
-      throwError(() => new Error()),
+      apiCall(throwError(() => new Error())),
     );
     // Act
     spectator = createComponent();

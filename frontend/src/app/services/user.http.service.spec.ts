@@ -94,14 +94,17 @@ describe("UserService", () => {
   });
 
   it("Should update a user", () => {
-    let result: unknown;
-    spectator.service.editUser(user).subscribe((r) => (result = r));
+    const changes = {
+      name: "João da Silva",
+      email: "joao@example.com",
+      cpf: "",
+      role: ROLE.CLIENT,
+    };
+    spectator.service.editUser("user-1", changes).subscribe();
 
     const req = http.expectOne({ method: "PUT", url: "/v1/users/user-1" });
-    expect(req.request.body).toEqual(user);
-    expect(req.request.responseType).toBe("text");
-    req.flush("ok");
-    expect(result).toBe("ok");
+    expect(req.request.body).toEqual(changes);
+    req.flush(null);
   });
 
   it.each(["deactivate", "reactivate"] as const)(
@@ -118,8 +121,6 @@ describe("UserService", () => {
   it("Should delete a user", () => {
     spectator.service.deleteUser(user).subscribe();
 
-    const req = http.expectOne({ method: "DELETE", url: "/v1/users/user-1" });
-    expect(req.request.responseType).toBe("text");
-    req.flush("");
+    http.expectOne({ method: "DELETE", url: "/v1/users/user-1" }).flush(null);
   });
 });

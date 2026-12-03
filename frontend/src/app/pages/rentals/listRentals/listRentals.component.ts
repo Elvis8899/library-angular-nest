@@ -12,22 +12,22 @@ import {
   LiveUpdatesService,
   RESOURCE,
 } from "@app/services/liveUpdates.service";
-import { Logger } from "@app/services/logger.service";
 import { NotificationService } from "@app/services/notification.service";
 import { ConfirmDialog } from "@app/shared/components/confirmDialog/confirm.dialog.component";
 import { CustomizedTableComponent } from "@app/shared/components/customizedTable/customizedTable.component";
 import { PaginatedDataSource } from "@app/shared/components/customizedTable/paginatedDataSource";
 import { PageHeaderComponent } from "@app/shared/components/pageHeader/pageHeader.component";
-import { CellDefDirective } from "@app/shared/directives/cellDef.directive";
-import {
-  templateContext,
-  TemplateContextDirective,
-} from "@app/shared/directives/templateContext.directive";
 import { injectCurrentLocale } from "@app/shared/i18n/currentLocale";
 import { MoneyPipe } from "@app/shared/pipes/number.pipes";
 import { moneyFormat } from "@app/shared/utils/numberFormat.utility";
-import { injectSaving } from "@app/shared/utils/saving.utility";
-import { injectIsSmallScreen } from "@app/shared/utils/smallScreen.utility";
+import {
+  CellDefDirective,
+  injectIsSmallScreen,
+  injectSaving,
+  Logger,
+  templateContext,
+  TemplateContextDirective,
+} from "@elvis8899/kit-angular";
 import { TranslatePipe } from "@ngx-translate/core";
 import { filter } from "rxjs";
 

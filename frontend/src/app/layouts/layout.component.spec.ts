@@ -2,9 +2,9 @@ import { provideRouter, Router } from "@angular/router";
 import { HeaderComponent } from "@app/layouts/components/header/header.component";
 import { LayoutComponent } from "@app/layouts/layout.component";
 import { CredentialsService } from "@app/services/credentials.service";
-import { Logger, LogLevel } from "@app/services/logger.service";
 import { MockComponent } from "@app/shared/utils/test/mockComponent";
 import { usePtBR } from "@app/shared/utils/test/translations";
+import { Logger, LogLevel } from "@elvis8899/kit-angular";
 import { provideTranslateService, TranslateService } from "@ngx-translate/core";
 import { createComponentFactory, Spectator } from "@openng/spectator/vitest";
 

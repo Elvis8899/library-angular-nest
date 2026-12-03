@@ -1,6 +1,6 @@
 import { Page, PageRequest } from "@app/models/utils/pageRequest.entity";
-import { Logger, LogLevel } from "@app/services/logger.service";
 import { PaginatedDataSource } from "@app/shared/components/customizedTable/paginatedDataSource";
+import { Logger, LogLevel } from "@elvis8899/kit-angular";
 import { Observable, of, throwError } from "rxjs";
 
 Logger.level = LogLevel.Off;

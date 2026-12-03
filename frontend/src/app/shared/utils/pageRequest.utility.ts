@@ -1,21 +1,14 @@
-import { HttpParams } from "@angular/common/http";
 import { PageRequest } from "@app/models/utils/pageRequest.entity";
 
-export const PageRequestUtility = {
-  /**
-   * Turns a page request into the query parameters of a paginated endpoint.
-   * Page 0 and missing values are left out, so the API uses its defaults.
-   * The query is left to each service, which knows what its endpoint filters by.
-   */
-  toHttpParams<T, Q>(req?: PageRequest<T, Q>): HttpParams {
-    let params = new HttpParams();
-    if (req?.page) params = params.append("page", req.page);
-    if (req?.limit) params = params.append("limit", req.limit);
-    if (req?.sort) {
-      params = params
-        .append("sortBy", String(req.sort.property))
-        .append("order", req.sort.order);
-    }
-    return params;
-  },
-};
+/**
+ * A page request's page and size, as a list route's query string takes
+ * them: page 0 and missing values left out, so the API uses its defaults.
+ * The filters and the order are left to each list, which knows what its
+ * route reads.
+ */
+export const pageQuery = <T, Q>(
+  req?: PageRequest<T, Q>,
+): { page?: number; limit?: number } => ({
+  page: req?.page === 0 ? undefined : req?.page,
+  limit: req?.limit === 0 ? undefined : req?.limit,
+});

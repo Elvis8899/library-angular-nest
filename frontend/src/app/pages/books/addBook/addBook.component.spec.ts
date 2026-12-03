@@ -6,9 +6,10 @@ import { ApplicationRef } from "@angular/core";
 import { Router, RouterModule } from "@angular/router";
 import { AddBooksComponent } from "@app/pages/books/addBook/addBook.component";
 import { BookService } from "@app/pages/books/book.http.service";
-import { Logger, LogLevel } from "@app/services/logger.service";
 import { NotificationService } from "@app/services/notification.service";
+import { apiCall } from "@app/shared/utils/test/apiCall";
 import { MockComponent } from "@app/shared/utils/test/mockComponent";
+import { Logger, LogLevel } from "@elvis8899/kit-angular";
 import { provideTranslateService } from "@ngx-translate/core";
 import {
   createComponentFactory,
@@ -37,8 +38,8 @@ describe("AddBooksComponent", () => {
     spectator = createComponent();
     httpMock = spectator.inject(HttpTestingController);
     bookServiceMock = spectator.inject(BookService);
-    bookServiceMock.addBook.mockReturnValue(of({ id: "b1" }));
-    bookServiceMock.changeCover.mockReturnValue(of(undefined));
+    bookServiceMock.addBook.mockReturnValue(apiCall(of({ id: "b1" })));
+    bookServiceMock.changeCover.mockReturnValue(apiCall(of(undefined)));
     inputs = {
       name: spectator.query("input[name='name']")!,
       price: spectator.query("input[name='price']")!,
@@ -115,7 +116,7 @@ describe("AddBooksComponent", () => {
     const navigateSpy = vi.spyOn(spectator.inject(Router), "navigate");
     const notifications = spectator.inject(NotificationService);
     bookServiceMock.changeCover.mockReturnValue(
-      throwError(() => new Error("A capa deve ter até 5 MB.")),
+      apiCall(throwError(() => new Error("A capa deve ter até 5 MB."))),
     );
     fillIn("Dom Casmurro", "10");
     pick(png);
@@ -179,7 +180,7 @@ describe("AddBooksComponent", () => {
     // Arrange
     const notifications = spectator.inject(NotificationService);
     bookServiceMock.addBook.mockReturnValueOnce(
-      throwError(() => new Error("Erro")),
+      apiCall(throwError(() => new Error("Erro"))),
     );
     fillIn("Dom Casmurro", "100");
     // Act
@@ -219,10 +220,12 @@ describe("AddBooksComponent", () => {
     // Counts the requests that go out, not the ones built
     let sent = 0;
     bookServiceMock.addBook.mockImplementation(() =>
-      defer(() => {
-        sent++;
-        return response;
-      }),
+      apiCall(
+        defer(() => {
+          sent++;
+          return response;
+        }),
+      ),
     );
     fillIn("Dom Casmurro", "100");
     // Act

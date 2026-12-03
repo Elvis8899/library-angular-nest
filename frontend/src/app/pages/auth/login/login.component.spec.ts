@@ -6,10 +6,10 @@ import { Router, RouterModule } from "@angular/router";
 import { Credentials, ROLE } from "@app/models/credentials.entity";
 import { LoginComponent } from "@app/pages/auth/login/login.component";
 import { AuthenticationService } from "@app/services/authentication.service";
-import { Logger, LogLevel } from "@app/services/logger.service";
 import { NotificationService } from "@app/services/notification.service";
 import { MockComponent } from "@app/shared/utils/test/mockComponent";
 import { usePtBR } from "@app/shared/utils/test/translations";
+import { Logger, LogLevel } from "@elvis8899/kit-angular";
 import { provideTranslateService, TranslateService } from "@ngx-translate/core";
 import {
   createComponentFactory,

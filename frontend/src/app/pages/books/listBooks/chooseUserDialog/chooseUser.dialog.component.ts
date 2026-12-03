@@ -10,11 +10,11 @@ import { MatProgressBar } from "@angular/material/progress-bar";
 import { ROLE } from "@app/models/credentials.entity";
 import { UserEntity } from "@app/models/user.entity";
 import { BookEntity } from "@app/pages/books/book.entity";
-import { Logger } from "@app/services/logger.service";
 import { UserService } from "@app/services/user.http.service";
 import { DialogActionsComponent } from "@app/shared/components/dialogActions/dialogActions.component";
 import { textKey } from "@app/shared/utils/textMatch.utility";
 import { StronglyTypedDialog } from "@app/shared/utils/typedDialog.utility";
+import { Logger } from "@elvis8899/kit-angular";
 import { TranslatePipe } from "@ngx-translate/core";
 
 const log = new Logger("ChooseUserDialogComponent");

@@ -1,9 +1,9 @@
 import { ApplicationRef } from "@angular/core";
 import { SwUpdate, VersionEvent } from "@angular/service-worker";
-import { Logger, LogLevel } from "@app/services/logger.service";
 import { NotificationService } from "@app/services/notification.service";
 import { AppUpdateService } from "@app/services/update.service";
 import { ptBR } from "@app/shared/i18n/translations/pt-BR";
+import { Logger, LogLevel } from "@elvis8899/kit-angular";
 import { provideTranslateService, TranslateService } from "@ngx-translate/core";
 import {
   createServiceFactory,

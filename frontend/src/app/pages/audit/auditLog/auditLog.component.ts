@@ -14,14 +14,16 @@ import {
   noAuditFilters,
 } from "@app/pages/audit/audit.entity";
 import { AuditService } from "@app/pages/audit/audit.http.service";
-import { Logger } from "@app/services/logger.service";
 import { UserService } from "@app/services/user.http.service";
 import { CustomizedTableComponent } from "@app/shared/components/customizedTable/customizedTable.component";
 import { PaginatedDataSource } from "@app/shared/components/customizedTable/paginatedDataSource";
 import { PageHeaderComponent } from "@app/shared/components/pageHeader/pageHeader.component";
-import { CellDefDirective } from "@app/shared/directives/cellDef.directive";
 import { injectCurrentLocale } from "@app/shared/i18n/currentLocale";
-import { injectIsSmallScreen } from "@app/shared/utils/smallScreen.utility";
+import {
+  CellDefDirective,
+  injectIsSmallScreen,
+  Logger,
+} from "@elvis8899/kit-angular";
 import { TranslatePipe } from "@ngx-translate/core";
 import { catchError, map, of } from "rxjs";
 

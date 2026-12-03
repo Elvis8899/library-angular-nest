@@ -1,4 +1,4 @@
-import { kitConfig } from "@elvis8899/kit-eslint-config";
+import { kitConfig, noRestrictedImports } from "@elvis8899/kit-eslint-config";
 import angular from "angular-eslint";
 import { defineConfig } from "eslint/config";
 
@@ -23,6 +23,17 @@ export default defineConfig(
     // Vitest's asymmetric matchers (expect.objectContaining…) and the calls
     // spies record are `any`
     specFiles: ["**/*.spec.ts", "src/app/shared/utils/test/**/*.ts"],
+    // The API is called through the kit's ApiService, typed by the
+    // contracts' routes (src/app/apiRoutes.d.ts)
+    restrictedImports: {
+      paths: [
+        {
+          name: "@angular/common/http",
+          importNames: ["HttpClient", "HttpParams"],
+          message: "Call the API with ApiService (@elvis8899/kit-angular).",
+        },
+      ],
+    },
     // Translation files keep their locale codes (en-US)
     naming: {
       roots: ["src"],
@@ -83,4 +94,13 @@ export default defineConfig(
       ],
     },
   }),
+  {
+    // The specs of what HttpClient's requests go through: the interceptors
+    // and the app's providers
+    files: [
+      "src/app/app.config.spec.ts",
+      "src/app/shared/interceptors/*.spec.ts",
+    ],
+    rules: { "no-restricted-imports": noRestrictedImports() },
+  },
 );

@@ -1,8 +1,8 @@
 import { Router, RouterModule } from "@angular/router";
 import { LogoutComponent } from "@app/pages/auth/logout/logout.component";
 import { AuthenticationService } from "@app/services/authentication.service";
-import { Logger, LogLevel } from "@app/services/logger.service";
 import { MockComponent } from "@app/shared/utils/test/mockComponent";
+import { Logger, LogLevel } from "@elvis8899/kit-angular";
 import { provideTranslateService } from "@ngx-translate/core";
 import {
   createComponentFactory,

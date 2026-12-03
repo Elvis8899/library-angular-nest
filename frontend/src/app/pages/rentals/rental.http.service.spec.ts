@@ -45,8 +45,8 @@ describe("RentalService", () => {
     );
     expect(req.request.params.has("page")).toBe(false);
     expect(req.request.params.get("limit")).toBe("5");
-    expect(req.request.params.get("sortBy")).toBe("createdAt");
-    expect(req.request.params.get("order")).toBe("desc");
+    // The rentals' route takes no order: the API keeps its own
+    expect(req.request.params.keys()).toEqual(["limit"]);
     req.flush(response);
     expect(result).toEqual(response);
   });
@@ -67,7 +67,7 @@ describe("RentalService", () => {
       method: "PUT",
       url: "/v1/bookRentals/return/rental-1",
     });
-    expect(req.request.body).toEqual({});
-    req.flush({});
+    expect(req.request.body).toBeNull();
+    req.flush(null);
   });
 });

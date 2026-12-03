@@ -1,67 +1,61 @@
-import { HttpClient } from "@angular/common/http";
 import { Injectable, inject } from "@angular/core";
-import { Credentials } from "@app/models/credentials.entity";
 import { UserEntity } from "@app/models/user.entity";
 import { PageRequest } from "@app/models/utils/pageRequest.entity";
-import { PaginatedResponse } from "@app/models/utils/paginatedResponse.entity";
-import { PageRequestUtility } from "@app/shared/utils/pageRequest.utility";
-import type { LoginRequest, UserRequest } from "@library/contracts";
-import { Observable } from "rxjs";
+import { pageQuery } from "@app/shared/utils/pageRequest.utility";
+import { ApiService } from "@elvis8899/kit-angular";
+import type {
+  LoginRequest,
+  UserChangesRequest,
+  UserRequest,
+} from "@library/contracts";
 
 @Injectable({
   providedIn: "root",
 })
 export class UserService {
-  private readonly _http = inject(HttpClient);
+  private readonly _api = inject(ApiService);
 
-  login(credentials: LoginRequest): Observable<Credentials> {
-    return this._http.post<Credentials>("/v1/login", credentials);
+  login(credentials: LoginRequest) {
+    return this._api.post("login", { body: credentials });
   }
 
-  logout(): Observable<void> {
-    return this._http.post<void>("/v1/logout", {});
+  logout() {
+    return this._api.post("logout");
   }
 
-  refresh(refreshToken: string): Observable<Credentials> {
-    return this._http.post<Credentials>(
-      "/v1/refresh",
-      { refreshToken },
+  refresh(refreshToken: string) {
+    return this._api.post(
+      "refresh",
+      { body: { refreshToken } },
       { headers: { noauth: "true" } },
     );
   }
 
-  getPaginatedUsers(
-    req?: PageRequest<UserEntity, object>,
-  ): Observable<PaginatedResponse<UserEntity>> {
-    const params = PageRequestUtility.toHttpParams(req);
-    return this._http.get<PaginatedResponse<UserEntity>>("/v1/users", {
-      params,
-    });
+  getPaginatedUsers(req?: PageRequest<UserEntity, object>) {
+    return this._api.get("users", { query: pageQuery(req) });
   }
 
-  addUser(user: UserRequest): Observable<void> {
-    return this._http.post<void>("/v1/users", user);
+  addUser(user: UserRequest) {
+    return this._api.post("users", { body: user });
   }
 
-  getUser(user: UserEntity): Observable<UserEntity> {
-    return this._http.get<UserEntity>(`/v1/users/${user.id}`);
+  getUser(user: UserEntity) {
+    return this._api.get("users/:id", { params: { id: user.id } });
   }
 
-  editUser(user: UserEntity): Observable<string> {
-    return this._http.put(`/v1/users/${user.id}`, user, {
-      responseType: "text",
-    });
+  editUser(id: string, changes: UserChangesRequest) {
+    return this._api.put("users/:id", { params: { id }, body: changes });
   }
 
-  deactivateUser(user: UserEntity): Observable<void> {
-    return this._http.post<void>(`/v1/users/${user.id}/deactivate`, null);
+  deactivateUser(user: UserEntity) {
+    return this._api.post("users/:id/deactivate", { params: { id: user.id } });
   }
 
-  reactivateUser(user: UserEntity): Observable<void> {
-    return this._http.post<void>(`/v1/users/${user.id}/reactivate`, null);
+  reactivateUser(user: UserEntity) {
+    return this._api.post("users/:id/reactivate", { params: { id: user.id } });
   }
 
-  deleteUser(user: UserEntity): Observable<string> {
-    return this._http.delete(`/v1/users/${user.id}`, { responseType: "text" });
+  deleteUser(user: UserEntity) {
+    return this._api.delete("users/:id", { params: { id: user.id } });
   }
 }

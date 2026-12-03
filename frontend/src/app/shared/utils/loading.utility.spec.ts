@@ -1,7 +1,6 @@
 import { TestBed } from "@angular/core/testing";
-import { Logger, LogLevel } from "@app/services/logger.service";
-import { NotificationService } from "@app/services/notification.service";
-import { loading, orNull, reloaded } from "@app/shared/utils/loading.utility";
+import { loading, reloaded } from "@app/shared/utils/loading.utility";
+import { Logger, LogLevel } from "@elvis8899/kit-angular";
 import { Observable, of, Subject, throwError } from "rxjs";
 
 Logger.level = LogLevel.Off;
@@ -32,18 +31,13 @@ describe("loading", () => {
   });
 
   it("Should show the API's message given the notifications", () => {
-    // Arrange
-    const notifications = notify as unknown as NotificationService;
     // Act
     const failed = values(
-      throwError(() => ({ message: "Falhou" })).pipe(
-        orNull(log, notifications),
-      ),
+      throwError(() => ({ message: "Falhou" })).pipe(loading(log, notify)),
     );
-    values(throwError(() => null).pipe(orNull(log, notifications)));
     // Assert
-    expect(failed).toEqual([null]);
-    expect(notify.errorMessage.mock.calls).toEqual([["Falhou"], [""]]);
+    expect(failed).toEqual([undefined, null]);
+    expect(notify.errorMessage.mock.calls).toEqual([["Falhou"]]);
   });
 });
 

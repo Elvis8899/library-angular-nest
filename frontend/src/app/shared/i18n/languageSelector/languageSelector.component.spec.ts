@@ -1,8 +1,8 @@
 import { ApplicationRef } from "@angular/core";
 import { provideRouter } from "@angular/router";
-import { Logger, LogLevel } from "@app/services/logger.service";
 import { I18nService } from "@app/shared/i18n/i18n.service";
 import { LanguageSelectorComponent } from "@app/shared/i18n/languageSelector/languageSelector.component";
+import { Logger, LogLevel } from "@elvis8899/kit-angular";
 import { provideTranslateService, TranslateService } from "@ngx-translate/core";
 import { createComponentFactory, Spectator } from "@openng/spectator/vitest";
 

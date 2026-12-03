@@ -7,9 +7,14 @@ import { MatPaginatorIntl } from "@angular/material/paginator";
 import { MAT_SELECT_CONFIG } from "@angular/material/select";
 import { RouteReuseStrategy } from "@angular/router";
 import { appConfig } from "@app/app.config";
-import { Logger, LogLevel } from "@app/services/logger.service";
+import { NotificationService } from "@app/services/notification.service";
 import { TranslatedPaginatorIntl } from "@app/shared/i18n/translatedPaginatorIntl.service";
-import { ExplicitRouteReuseStrategy } from "@app/shared/utils/explicitRouteReuse.strategy";
+import {
+  ErrorNotifier,
+  ExplicitRouteReuseStrategy,
+  Logger,
+  LogLevel,
+} from "@elvis8899/kit-angular";
 import { environment } from "@env/environment";
 import { createInjectionContextFactory } from "@openng/spectator/vitest";
 
@@ -32,6 +37,14 @@ describe("appConfig", () => {
     );
     expect(spectator.inject(RouteReuseStrategy)).toBeInstanceOf(
       ExplicitRouteReuseStrategy,
+    );
+  });
+
+  it("should show a failed save's message in the notifications", () => {
+    const spectator = createContext();
+
+    expect(spectator.inject(ErrorNotifier)).toBe(
+      spectator.inject(NotificationService),
     );
   });
 

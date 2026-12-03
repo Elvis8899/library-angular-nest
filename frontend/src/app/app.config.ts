@@ -23,14 +23,17 @@ import {
 } from "@angular/router";
 import { provideServiceWorker } from "@angular/service-worker";
 import { routes } from "@app/pages/pages.routes";
-import { Logger } from "@app/services/logger.service";
+import { NotificationService } from "@app/services/notification.service";
 import { ThemeService } from "@app/services/theme.service";
 import { AppUpdateService } from "@app/services/update.service";
 import { I18nService } from "@app/shared/i18n/i18n.service";
 import { TranslatedPaginatorIntl } from "@app/shared/i18n/translatedPaginatorIntl.service";
-import { authHttpInterceptor } from "@app/shared/interceptors/authHttp.interceptor";
-import { errorHandlerInterceptor } from "@app/shared/interceptors/errorHandler.interceptor";
-import { ExplicitRouteReuseStrategy } from "@app/shared/utils/explicitRouteReuse.strategy";
+import { apiInterceptors } from "@app/shared/interceptors/apiInterceptors";
+import {
+  ErrorNotifier,
+  ExplicitRouteReuseStrategy,
+  Logger,
+} from "@elvis8899/kit-angular";
 import { environment } from "@env/environment";
 import { provideTranslateService } from "@ngx-translate/core";
 
@@ -73,10 +76,7 @@ export const appConfig: ApplicationConfig = {
       return i18n.ready;
     }),
     // provideHttpClient is required for Angular's HttpClient with additional configuration, which includes interceptors from DI (dependency injection) , means to use class based interceptors
-    provideHttpClient(
-      withXhr(),
-      withInterceptors([authHttpInterceptor, errorHandlerInterceptor]),
-    ),
+    provideHttpClient(withXhr(), withInterceptors(apiInterceptors)),
     // The paginators' labels in the selected language
     { provide: MatPaginatorIntl, useClass: TranslatedPaginatorIntl },
     // A null option ("Todos", "—") shows its label when chosen; by default
@@ -85,6 +85,8 @@ export const appConfig: ApplicationConfig = {
       provide: MAT_SELECT_CONFIG,
       useValue: { canSelectNullableOptions: true },
     },
+    // Where a failed save's message goes (the kit's injectSaving)
+    { provide: ErrorNotifier, useExisting: NotificationService },
     {
       provide: RouteReuseStrategy,
       useClass: ExplicitRouteReuseStrategy,

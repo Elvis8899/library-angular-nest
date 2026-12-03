@@ -1,8 +1,8 @@
 import { ApplicationRef, inject, Injectable } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { SwUpdate, VersionEvent } from "@angular/service-worker";
-import { Logger } from "@app/services/logger.service";
 import { NotificationService } from "@app/services/notification.service";
+import { Logger } from "@elvis8899/kit-angular";
 import { concat, interval } from "rxjs";
 import { first } from "rxjs/operators";
 

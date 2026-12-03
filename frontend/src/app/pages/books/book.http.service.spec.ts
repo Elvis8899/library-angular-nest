@@ -17,7 +17,7 @@ describe("BookService", () => {
     service: BookService,
     providers: [provideHttpClient(), provideHttpClientTesting()],
   });
-  const book = { id: "book-1", name: "Dom Casmurro" } as BookEntity;
+  const book = { id: "book-1", name: "Dom Casmurro", price: 30 } as BookEntity;
 
   beforeEach(() => {
     spectator = createService();
@@ -108,6 +108,20 @@ describe("BookService", () => {
     req.flush({ data: [], count: 0, limit: 10, page: 0 });
   });
 
+  it("Should leave the order to the API for a column it doesn't sort by", () => {
+    spectator.service
+      .getPaginatedBooks({
+        page: 0,
+        limit: 10,
+        sort: { property: "price", order: "asc" },
+      })
+      .subscribe();
+
+    const req = http.expectOne((r) => r.url === "/v1/bookInfos");
+    expect(req.request.params.keys()).toEqual(["limit"]);
+    req.flush({ data: [], count: 0, limit: 10, page: 0 });
+  });
+
   it("Should create a book", () => {
     const book = { name: "Dom Casmurro", price: 30 };
     spectator.service.addBook(book).subscribe();
@@ -127,7 +141,11 @@ describe("BookService", () => {
       url: "/v1/bookInfos/book-1/cover",
     });
     expect(upload.request.body).toBeInstanceOf(FormData);
-    expect((upload.request.body as FormData).get("file")).toBe(cover);
+    // FormData keeps a copy of the file
+    expect((upload.request.body as FormData).get("file")).toMatchObject({
+      name: "capa.png",
+      type: "image/png",
+    });
     upload.flush(null);
     http
       .expectOne({ method: "DELETE", url: "/v1/bookInfos/book-1/cover" })
@@ -146,7 +164,8 @@ describe("BookService", () => {
     spectator.service.editBook(book).subscribe();
 
     const req = http.expectOne({ method: "PUT", url: "/v1/bookInfos/book-1" });
-    expect(req.request.body).toEqual(book);
+    // The details the API takes, not the whole book
+    expect(req.request.body).toEqual({ name: "Dom Casmurro", price: 30 });
     req.flush(null);
   });
 
@@ -174,7 +193,7 @@ describe("BookService", () => {
       method: "DELETE",
       url: "/v1/bookInfos/item/item-1",
     });
-    expect(req.request.body).toEqual({});
+    expect(req.request.body).toBeNull();
     req.flush(null);
   });
 });

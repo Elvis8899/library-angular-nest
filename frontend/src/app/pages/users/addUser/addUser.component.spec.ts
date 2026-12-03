@@ -5,10 +5,11 @@ import {
 import { Router, RouterModule } from "@angular/router";
 import { ROLE } from "@app/models/credentials.entity";
 import { AddUsersComponent } from "@app/pages/users/addUser/addUser.component";
-import { Logger, LogLevel } from "@app/services/logger.service";
 import { NotificationService } from "@app/services/notification.service";
 import { UserService } from "@app/services/user.http.service";
+import { apiCall } from "@app/shared/utils/test/apiCall";
 import { MockComponent } from "@app/shared/utils/test/mockComponent";
+import { Logger, LogLevel } from "@elvis8899/kit-angular";
 import { provideTranslateService } from "@ngx-translate/core";
 import {
   createComponentFactory,
@@ -37,7 +38,7 @@ describe("AddUsersComponent", () => {
   beforeEach(() => {
     spectator = createComponent();
     userServiceMock = spectator.inject(UserService);
-    userServiceMock.addUser.mockReturnValue(of(undefined));
+    userServiceMock.addUser.mockReturnValue(apiCall(of(undefined)));
     httpMock = spectator.inject(HttpTestingController);
     inputs = {
       name: spectator.query("input[name='name']")!,
@@ -108,7 +109,7 @@ describe("AddUsersComponent", () => {
     // Arrange
     const notifications = spectator.inject(NotificationService);
     userServiceMock.addUser.mockReturnValueOnce(
-      throwError(() => new Error("Email já cadastrado")),
+      apiCall(throwError(() => new Error("Email já cadastrado"))),
     );
     fillIn();
     // Act
@@ -171,10 +172,12 @@ describe("AddUsersComponent", () => {
     // Counts the requests that go out, not the ones built
     let sent = 0;
     userServiceMock.addUser.mockImplementation(() =>
-      defer(() => {
-        sent++;
-        return response;
-      }),
+      apiCall(
+        defer(() => {
+          sent++;
+          return response;
+        }),
+      ),
     );
     fillIn();
     // Act

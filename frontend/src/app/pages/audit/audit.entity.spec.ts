@@ -13,7 +13,13 @@ describe("audit.entity", () => {
   });
 
   it("Should send the filled filters, the days as the instants they cover here", () => {
-    expect(auditParams(noAuditFilters)).toEqual({});
+    expect(auditParams(noAuditFilters)).toEqual({
+      userId: "",
+      useCase: "",
+      recordId: "",
+      from: undefined,
+      before: undefined,
+    });
     expect(
       auditParams({
         ...noAuditFilters,
@@ -22,10 +28,12 @@ describe("audit.entity", () => {
         to: "2026-10-31",
       }),
     ).toEqual({
+      userId: "",
       useCase: "User",
-      from: new Date(2026, 9, 1).toISOString(),
+      recordId: "",
+      from: new Date(2026, 9, 1),
       // The day after the last, excluded
-      before: new Date(2026, 10, 1).toISOString(),
+      before: new Date(2026, 10, 1),
     });
   });
 });

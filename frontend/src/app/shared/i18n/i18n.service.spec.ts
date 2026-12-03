@@ -1,9 +1,9 @@
 import { ActivatedRoute, NavigationEnd, Router } from "@angular/router";
-import { Logger, LogLevel } from "@app/services/logger.service";
 import { I18nService, textFiles } from "@app/shared/i18n/i18n.service";
 import { enUS } from "@app/shared/i18n/translations/en-US";
 import { enUSPages } from "@app/shared/i18n/translations/pages.en-US";
 import { ptBRPages } from "@app/shared/i18n/translations/pages.pt-BR";
+import { Logger, LogLevel } from "@elvis8899/kit-angular";
 import {
   LangChangeEvent,
   TranslateService,

@@ -2,7 +2,7 @@ import { Component, inject, OnInit } from "@angular/core";
 import { MatProgressSpinner } from "@angular/material/progress-spinner";
 import { Router } from "@angular/router";
 import { AuthenticationService } from "@app/services/authentication.service";
-import { Logger } from "@app/services/logger.service";
+import { Logger } from "@elvis8899/kit-angular";
 import { TranslatePipe } from "@ngx-translate/core";
 
 const log = new Logger("LogoutComponent");

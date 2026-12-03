@@ -1,11 +1,11 @@
 import { Component, input, output } from "@angular/core";
 import { MatButton } from "@angular/material/button";
 import { MatDialogActions, MatDialogClose } from "@angular/material/dialog";
-import { BusyDirective } from "@app/shared/directives/busy.directive";
 import {
   t,
   TranslationKey,
 } from "@app/shared/i18n/translations/translationKey";
+import { BusyDirective } from "@elvis8899/kit-angular/material";
 import { TranslatePipe } from "@ngx-translate/core";
 
 /**

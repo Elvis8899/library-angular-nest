@@ -1,6 +1,4 @@
-export interface PaginatedResponse<Data> {
-  count: number;
-  limit: number;
-  page: number;
-  data: Data[];
-}
+import type { Page } from "@library/contracts";
+
+/** A page of a list, as the API answers it. */
+export type PaginatedResponse<Data> = Page<Data>;

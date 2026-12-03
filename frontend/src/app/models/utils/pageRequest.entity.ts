@@ -1,3 +1,4 @@
+import type { Page } from "@library/contracts";
 import { Observable } from "rxjs";
 
 export interface PaginatedSort<T> {
@@ -12,12 +13,8 @@ export interface PageRequest<T, Q> {
   query?: Q;
 }
 
-export interface Page<T> {
-  data: T[];
-  count: number;
-  limit: number;
-  page: number;
-}
+/** A page of a list, as the API answers it. */
+export type { Page } from "@library/contracts";
 
 export type PaginatedEndpoint<T, Q> = (
   pageable: PageRequest<T, Q>,

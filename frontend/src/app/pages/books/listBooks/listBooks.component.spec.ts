@@ -31,10 +31,11 @@ import {
   RESOURCE,
   ResourceChange,
 } from "@app/services/liveUpdates.service";
-import { Logger, LogLevel } from "@app/services/logger.service";
 import { NotificationService } from "@app/services/notification.service";
 import { UserService } from "@app/services/user.http.service";
 import { ConfirmDialog } from "@app/shared/components/confirmDialog/confirm.dialog.component";
+import { apiCall } from "@app/shared/utils/test/apiCall";
+import { Logger, LogLevel } from "@elvis8899/kit-angular";
 import { provideTranslateService, TranslateService } from "@ngx-translate/core";
 import {
   createComponentFactory,
@@ -95,7 +96,7 @@ describe("ListBooksComponent", () => {
 
   const bookServiceMock = createSpyObject(BookService);
   bookServiceMock.getPaginatedBooks.mockReturnValue(
-    of({ data: books, count: 2, limit: 10, page: 0 }),
+    apiCall(of({ data: books, count: 2, limit: 10, page: 0 })),
   );
   let rentalService: SpyObject<RentalService>;
   const dialogReturn = vi.fn(() => of("1" as string | undefined));
@@ -142,11 +143,11 @@ describe("ListBooksComponent", () => {
     spectator = createComponent();
     httpMock = spectator.inject(HttpTestingController);
     rentalService = spectator.inject(RentalService);
-    rentalService.rentBook.mockReturnValue(of({}));
+    rentalService.rentBook.mockReturnValue(apiCall(of(undefined)));
     bookServiceMock.addBookItem.mockReset();
-    bookServiceMock.addBookItem.mockReturnValue(of(undefined));
+    bookServiceMock.addBookItem.mockReturnValue(apiCall(of(undefined)));
     bookServiceMock.deleteBookItem.mockReset();
-    bookServiceMock.deleteBookItem.mockReturnValue(of(undefined));
+    bookServiceMock.deleteBookItem.mockReturnValue(apiCall(of(undefined)));
     confirmDialogMock.confirm.mockClear();
     confirmDialogMock.confirm.mockReturnValue(of(true));
     matDialogMock.open.mockClear();
@@ -358,7 +359,7 @@ describe("ListBooksComponent", () => {
       // Arrange
       const notifications = spectator.inject(NotificationService);
       rentalService.rentBook.mockReturnValue(
-        throwError(() => new Error("Error")),
+        apiCall(throwError(() => new Error("Error"))),
       );
       // Act
       spectator.click("button[name='rentBook']");
@@ -401,9 +402,9 @@ describe("ListBooksComponent", () => {
 
       beforeEach(() => {
         bookServiceMock.changeCover.mockReset();
-        bookServiceMock.changeCover.mockReturnValue(of(undefined));
+        bookServiceMock.changeCover.mockReturnValue(apiCall(of(undefined)));
         bookServiceMock.removeCover.mockReset();
-        bookServiceMock.removeCover.mockReturnValue(of(undefined));
+        bookServiceMock.removeCover.mockReturnValue(apiCall(of(undefined)));
       });
 
       it("Should upload the cover picked from the cover's menu", () => {
@@ -452,7 +453,7 @@ describe("ListBooksComponent", () => {
         // Arrange
         const notifications = spectator.inject(NotificationService);
         bookServiceMock.changeCover.mockReturnValue(
-          throwError(() => new Error("A capa deve ter até 5 MB.")),
+          apiCall(throwError(() => new Error("A capa deve ter até 5 MB."))),
         );
         // Act
         spectator.component.pickCover(books[0], coverInput());
@@ -487,7 +488,7 @@ describe("ListBooksComponent", () => {
         );
         // Act: a failure shows the API's message
         bookServiceMock.removeCover.mockReturnValue(
-          throwError(() => new Error("Livro sem capa.")),
+          apiCall(throwError(() => new Error("Livro sem capa."))),
         );
         spectator.component.removeCover(books[0]);
         // Assert
@@ -563,10 +564,10 @@ describe("ListBooksComponent", () => {
       // Arrange
       const notifications = spectator.inject(NotificationService);
       bookServiceMock.addBookItem.mockReturnValueOnce(
-        throwError(() => new Error("Add error")),
+        apiCall(throwError(() => new Error("Add error"))),
       );
       bookServiceMock.deleteBookItem.mockReturnValueOnce(
-        throwError(() => new Error("Remove error")),
+        apiCall(throwError(() => new Error("Remove error"))),
       );
       // Act
       spectator.click("button[name='addBook']");

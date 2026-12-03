@@ -7,7 +7,7 @@ import {
 } from "@angular/router";
 import { defaultRolePage } from "@app/layouts/components/sidebar/navMenuItems";
 import { CredentialsService } from "@app/services/credentials.service";
-import { Logger } from "@app/services/logger.service";
+import { Logger } from "@elvis8899/kit-angular";
 
 //https://medium.com/ngconf/functional-route-guards-in-angular-8829f0e4ca5c
 

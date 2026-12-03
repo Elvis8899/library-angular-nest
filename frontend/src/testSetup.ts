@@ -9,6 +9,8 @@ import {
   ɵSHARED_STYLES_HOST as SHARED_STYLES_HOST,
 } from "@angular/core";
 import { ɵSharedStylesHost as SharedStylesHost } from "@angular/platform-browser";
+import { NotificationService } from "@app/services/notification.service";
+import { ErrorNotifier } from "@elvis8899/kit-angular";
 import { defineGlobalsInjections, Spectator } from "@openng/spectator";
 
 // The spec files of a worker share one DOM (Angular's isolate: false), so
@@ -43,6 +45,8 @@ class WorkerStylesHost extends SharedStylesHost {
 defineGlobalsInjections({
   teardown: { destroyAfterEach: true },
   providers: [
+    // As app.config.ts: a failed save's message (the kit's injectSaving)
+    { provide: ErrorNotifier, useExisting: NotificationService },
     {
       provide: SHARED_STYLES_HOST,
       useFactory: () =>
