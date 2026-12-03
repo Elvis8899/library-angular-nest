@@ -12,8 +12,8 @@ updates:
       interval: weekly
     groups:
       # Released together and must stay on the same version
-      nestjs:
-        patterns: ["@nestjs/*"]
+      fastify:
+        patterns: ["fastify", "@fastify/*"]
       prisma:
         patterns: ["prisma", "@prisma/*"]
       angular:

@@ -16,6 +16,7 @@ FROM base AS manifests
 COPY package.json yarn.lock .docker/pruneWorkspace.js ./
 COPY backend/package.json backend/
 COPY packages/kitRoutes/package.json packages/kitRoutes/
+COPY packages/kitServer/package.json packages/kitServer/
 COPY packages/kitEslintConfig/package.json packages/kitEslintConfig/
 COPY packages/contracts/package.json packages/contracts/
 RUN node pruneWorkspace.js backend && rm pruneWorkspace.js
@@ -29,9 +30,11 @@ FROM manifests AS builder
 # download can wait well past yarn's 30 s timeout: allow 10 minutes
 RUN yarn install --frozen-lockfile --network-timeout 600000
 COPY packages/kitRoutes packages/kitRoutes
+COPY packages/kitServer packages/kitServer
 COPY packages/contracts packages/contracts
 COPY backend backend
 RUN yarn workspace @elvis8899/kit-routes build \
+  && yarn workspace @elvis8899/kit-server build \
   && yarn workspace @library/contracts build
 WORKDIR /app/backend
 RUN npx prisma generate && yarn build:unchecked
@@ -52,10 +55,11 @@ ENV NODE_ENV=production \
     TZ=America/Sao_Paulo \
     VERSION=${VERSION}
 # The manifests and node_modules (node_modules/@library/contracts links to
-# packages/contracts, @elvis8899/kit-routes to packages/kitRoutes), then
+# packages/contracts, the @elvis8899/kit-* packages to packages/kit*), then
 # what was built
 COPY --chown=node:node --from=prod-deps /app ./
 COPY --chown=node:node --from=builder /app/packages/kitRoutes/dist ./packages/kitRoutes/dist
+COPY --chown=node:node --from=builder /app/packages/kitServer/dist ./packages/kitServer/dist
 COPY --chown=node:node --from=builder /app/packages/contracts/dist ./packages/contracts/dist
 COPY --chown=node:node --from=builder /app/backend/dist ./backend/dist
 COPY --chown=node:node backend/prisma ./backend/prisma

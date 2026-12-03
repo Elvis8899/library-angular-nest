@@ -1,19 +1,20 @@
 # Library Backend
 
-REST API for the [Library](../README.md) project: NestJS 12 on Fastify, Prisma + PostgreSQL, Zod validation and fp-ts pipelines. API documentation is served by Swagger at `/swagger`.
+REST API for the [Library](../README.md) project: [`@elvis8899/kit-server`](../packages/kitServer/README.md) on Fastify (the contracts' route tables served by use cases), Prisma + PostgreSQL, Zod validation and fp-ts pipelines. API documentation is served by Swagger at `/swagger/` (the document at `/swagger/json`).
 
 See the [root README](../README.md) for setup, demo accounts and the Docker dev stack.
 
 ## Scripts
 
-| Command | Description |
-|---|---|
-| `yarn start:dev` | Watch mode on port 3000 |
-| `yarn build` | Compile to `dist/` (entry point: `dist/src/main.js`) |
-| `yarn lint` | ESLint |
-| `yarn migrate` | Create and apply a migration (`prisma migrate dev`) |
-| `npx prisma db seed` | Seed demo users and books |
-| `make dockerDev` | Start the full dev stack with Docker Compose (run it from the repo root) |
+| Command                                           | Description                                                                     |
+| ------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `yarn start:dev`                                  | Watch mode on port 3000                                                         |
+| `yarn build`                                      | Type-check, then compile to `dist/` with SWC (entry point: `dist/src/main.js`)  |
+| `yarn scaffold <module> <useCase> command\|query` | A use case's files: the use case, its binding, its contract and route, its spec |
+| `yarn lint`                                       | ESLint                                                                          |
+| `yarn migrate`                                    | Create and apply a migration (`prisma migrate dev`)                             |
+| `npx prisma db seed`                              | Seed demo users and books                                                       |
+| `make dockerDev`                                  | Start the full dev stack with Docker Compose (run it from the repo root)        |
 
 ## Configuration
 
@@ -30,12 +31,12 @@ docker compose -f ../.docker/docker-compose-dev.yml up postgres -d
 yarn test:migrate
 ```
 
-| Command | Runs |
-|---|---|
+| Command          | Runs                                                                     |
+| ---------------- | ------------------------------------------------------------------------ |
 | `yarn test:unit` | `*.unit-spec.ts`: command and query handlers with in-memory repositories |
-| `yarn test:inte` | `*.inte-spec.ts`: Prisma repositories against PostgreSQL |
-| `yarn test:e2e` | `*.e2e-spec.ts`: HTTP endpoints with supertest |
-| `yarn test:cov` | All of the above. Fails below 100% coverage. This is what CI runs. |
+| `yarn test:inte` | `*.inte-spec.ts`: Prisma repositories against PostgreSQL                 |
+| `yarn test:e2e`  | `*.e2e-spec.ts`: the whole app (`createApp`) over HTTP with supertest    |
+| `yarn test:cov`  | All of the above. Fails below 100% coverage. This is what CI runs.       |
 
 The tests run on [Vitest](https://vitest.dev) (`vitest.config.mts`), which compiles them with SWC and doesn't check their types; `yarn typecheck` does, and CI runs it.
 
@@ -51,4 +52,4 @@ yarn test:watch               # reruns the suites a change affects
 
 ## Code organisation
 
-Each feature in `src/modules/` (the core `auth` and `user`, and the lending example `book` and `rental`) is split into `commands/` (writes), `queries/` (reads), `domain/` (Zod entities, errors, events), `database/` (repository port with Prisma and in-memory implementations); what the API sends and receives is in `packages/contracts`. Imports use path aliases (`@modules/user/`, `@shared/`, …); relative imports are rejected by lint. See [`CLAUDE.md`](../CLAUDE.md) for details.
+Each feature in `src/modules/` (the core `auth`, `user`, `audit` and `liveUpdates`, and the lending example `book` and `rental`) is one module (`<module>.module.ts`, `defineModule`) split into `commands/` (writes), `queries/` (reads), `domain/` (Zod entities, errors, events), `database/` (repository port with Prisma and in-memory implementations) and its route bindings (`<module>.bindings.ts`); what the API sends and receives, its routes included, is in `packages/contracts`. `src/app.setup.ts` builds the app (`createApp`, over the kit's `serveApi`), which `main.ts` and the e2e specs run. Imports use path aliases (`@modules/user/`, `@shared/`, …); relative imports are rejected by lint. See [`CLAUDE.md`](../CLAUDE.md) for details.

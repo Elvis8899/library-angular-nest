@@ -10,10 +10,10 @@ It is also a starting point for other projects: login, users and the conventions
 
 How a backend command or query is written, fp-ts in one page: [`docs/handlerPipelines.md`](docs/handlerPipelines.md).
 
-| App | Stack |
-|---|---|
-| [`backend`](backend/README.md) | NestJS 12 on Fastify, Prisma 7 + PostgreSQL, Zod, fp-ts, JWT |
-| [`frontend`](frontend/README.md) | Angular 22, Angular Material, ngx-translate, Vitest |
+| App                              | Stack                                                                                                      |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| [`backend`](backend/README.md)   | [`@elvis8899/kit-server`](packages/kitServer/README.md) on Fastify, Prisma 7 + PostgreSQL, Zod, fp-ts, JWT |
+| [`frontend`](frontend/README.md) | Angular 22, Angular Material, ngx-translate, Vitest                                                        |
 
 ## Features
 
@@ -43,13 +43,13 @@ make dockerDev          # from the repo root: docker compose -f .docker/docker-c
 
 On each start, the API container installs dependencies, applies migrations and seeds the database if it is empty (demo users `admin@admin.com` / `admin` and `client@client.com` / `client`, plus books). On first start it also creates `.env.dev` from `.env.example`. The frontend container installs its dependencies. Both use the source folders on your machine, so edits reload live. Everything is served on **http://localhost:3000**:
 
-| Path | Service |
-|---|---|
-| `/` | Frontend (Angular dev server) |
-| `/v1/...` | REST API |
-| `/swagger` | API documentation |
-| `/pgadmin4/` | pgAdmin |
-| `/grafana/`, `/prometheus/` | Metrics |
+| Path                        | Service                       |
+| --------------------------- | ----------------------------- |
+| `/`                         | Frontend (Angular dev server) |
+| `/v1/...`                   | REST API                      |
+| `/swagger`                  | API documentation             |
+| `/pgadmin4/`                | pgAdmin                       |
+| `/grafana/`, `/prometheus/` | Metrics                       |
 
 Edits to the contracts, the dependencies or the schema don't reload by themselves: the page fails with "doesn't provide an export named …" (Vite's stale copy of the contracts) or the API answers 500 with "The column … does not exist" (a migration not applied). `make dockerDevRefresh` brings the running stack up to the code: it reinstalls the workspace (rebuilding the contracts), clears the frontend's `.angular/cache`, and restarts the API (generate, migrate, seed) and the Angular dev server. Hard-reload the page after it.
 
@@ -82,9 +82,9 @@ yarn start              # http://localhost:4200, proxies /v1 to localhost:3000
 
 The seed creates two users and a few books:
 
-| Role | Email | Password |
-|---|---|---|
-| Admin | `admin@admin.com` | `admin` |
+| Role   | Email               | Password |
+| ------ | ------------------- | -------- |
+| Admin  | `admin@admin.com`   | `admin`  |
 | Client | `client@client.com` | `client` |
 
 ## Testing

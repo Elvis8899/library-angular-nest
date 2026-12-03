@@ -1,7 +1,8 @@
-// Leaves one app, the contracts and the kit's packages in the workspace (the
-// apps' lint config is one, which an image installs and never builds), so an
-// image installs only their dependencies, and drops the root's scripts (the
-// builds need their sources, the Git hook the repository):
+// Leaves one app, the contracts and the kit's packages the app uses in the
+// workspace (the apps' lint config is one, which an image installs and never
+// builds; the server only the backend's), so an image installs only their
+// dependencies, and drops the root's scripts (the builds need their sources,
+// the Git hook the repository):
 // node pruneWorkspace.js backend
 const fs = require("node:fs");
 
@@ -10,6 +11,7 @@ const manifest = JSON.parse(fs.readFileSync("package.json", "utf8"));
 manifest.workspaces = [
   app,
   "packages/kitRoutes",
+  ...(app === "backend" ? ["packages/kitServer"] : []),
   "packages/kitEslintConfig",
   "packages/contracts",
 ];
