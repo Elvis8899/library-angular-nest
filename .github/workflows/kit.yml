@@ -46,10 +46,10 @@ jobs:
   # Changesets: while changesets are pending on main, opens (or updates) the
   # "Version the kit" pull request that applies them (versions, changelogs);
   # once it's merged, publishes every kit package whose version isn't on
-  # npm yet. Skipped until the repository's NPM_TOKEN secret is set. No
-  # registry-url on setup-node: the .npmrc it writes makes Yarn send a
-  # placeholder token on install, which npm refuses; changesets/action writes
-  # its own .npmrc from NPM_TOKEN before publishing
+  # npm yet. npm trusted publishing: no token, npm trusts this workflow
+  # (GitHub's OIDC identity, id-token) for each package whose settings name
+  # it, so a new package's first version is published by hand once
+  # (packages/README.md)
   release:
     needs: test
     if: github.event_name == 'push'
@@ -57,23 +57,21 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
-      # npm's provenance statement, which links each version to this build
+      # The OIDC identity npm trusts, which also signs the provenance
       id-token: write
-    env:
-      NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
     steps:
       - uses: actions/checkout@v7
-        if: env.NPM_TOKEN != ''
       - name: Use Node.js from .nvmrc
-        if: env.NPM_TOKEN != ''
         uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
       - name: Install dependencies
-        if: env.NPM_TOKEN != ''
         run: yarn install --frozen-lockfile
+      # An .npmrc without a token, so changesets/action doesn't write one and
+      # npm authenticates with the workflow's identity instead
+      - name: npm registry
+        run: echo "registry=https://registry.npmjs.org/" > ~/.npmrc
       - name: Version or publish
-        if: env.NPM_TOKEN != ''
         uses: changesets/action@v1
         with:
           version: yarn changeset version
