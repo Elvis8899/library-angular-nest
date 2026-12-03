@@ -51,7 +51,7 @@ While working, check with `lint:changed` and `test:module` (they only report); l
 - No relative imports. Aliases: backend `@src/ @test/ @shared/ @modules/ @db/ @scripts/` (defined in both `tsconfig.json` and `vitest.config.mts`); frontend `@app/ @shared/ @pages/ @env/`; `@library/contracts` in both.
 - File and folder names camelCase with a role suffix (`createUser.command.ts`), except locale files and migrations.
 - No `as` in the backend (`as const` is fine): type precisely or parse with Zod; a needed cast is `FPF.unsafeCoerce`.
-- Both apps lint with typescript-eslint's `strictTypeChecked` and `stylisticTypeChecked`; each config says why it relaxes a rule (the frontend's Angular idioms, the specs' `any` matchers and spies).
+- Both apps lint with typescript-eslint's `strictTypeChecked` and `stylisticTypeChecked`, from `@elvis8899/kit-eslint-config`'s `kitConfig` (what they share: `packages/kitEslintConfig/README.md`); each config says why it relaxes a rule (the frontend's Angular idioms, the specs' `any` matchers and spies).
 - Prettier with organize-imports (the root `.prettierrc`), double quotes.
 
 ## Backend

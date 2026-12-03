@@ -1,0 +1,66 @@
+{
+  "name": "@elvis8899/kit-eslint-config",
+  "version": "0.1.0",
+  "description": "The flat ESLint config the kit's apps share: typescript-eslint's strict and stylistic type-checked rules, Prettier, no relative imports, camelCase names",
+  "keywords": [
+    "eslint",
+    "eslintconfig",
+    "typescript-eslint",
+    "flat-config"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Elvis8899/library-angular-nest.git",
+    "directory": "packages/kitEslintConfig"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "src",
+    "!src/**/*.spec.ts"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc6 --build",
+    "watch": "tsc6 --build --watch",
+    "typecheck": "tsc -p tsconfig.spec.json",
+    "test": "vitest run --coverage",
+    "format": "prettier --write src test",
+    "format:check": "prettier --check src test",
+    "prepack": "tsc6 --build"
+  },
+  "peerDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.13.0",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-check-file": "^3.3.2",
+    "eslint-plugin-prettier": "^5.5.7",
+    "prettier": "^3.9.10",
+    "typescript-eslint": "^8.72.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.6.6",
+    "@typescript/native": "npm:typescript@^7.0.2",
+    "@vitest/coverage-v8": "^5.0.5",
+    "eslint": "^10.13.0",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-check-file": "^3.3.2",
+    "eslint-plugin-prettier": "^5.5.7",
+    "prettier": "^3.9.10",
+    "prettier-plugin-organize-imports": "^4.3.0",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "typescript-eslint": "^8.72.1",
+    "vitest": "^5.0.5"
+  }
+}

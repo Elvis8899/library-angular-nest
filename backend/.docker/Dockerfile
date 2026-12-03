@@ -16,6 +16,7 @@ FROM base AS manifests
 COPY package.json yarn.lock .docker/pruneWorkspace.js ./
 COPY backend/package.json backend/
 COPY packages/kitRoutes/package.json packages/kitRoutes/
+COPY packages/kitEslintConfig/package.json packages/kitEslintConfig/
 COPY packages/contracts/package.json packages/contracts/
 RUN node pruneWorkspace.js backend && rm pruneWorkspace.js
 
