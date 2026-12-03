@@ -6,6 +6,7 @@
 | Package                                                     | Folder             |                                                                                                                              |
 | ----------------------------------------------------------- | ------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
 | [`@elvis8899/kit-routes`](kitRoutes/README.md)              | `kitRoutes/`       | An API's routes declared once with Zod, the named contracts' registry and OpenAPI pieces, the wire's helpers, the error body |
+| [`@elvis8899/kit-server`](kitServer/README.md)              | `kitServer/`       | The API server on Fastify: route tables served by use cases, a container, run hooks, domain events and errors, OpenAPI       |
 | [`@elvis8899/kit-eslint-config`](kitEslintConfig/README.md) | `kitEslintConfig/` | The flat ESLint config the apps share                                                                                        |
 
 The seed's own apps use the kit through the workspace (`yarn install` links and builds it), so a change to the kit reaches them at once; the other apps install the published versions.
@@ -53,4 +54,4 @@ To try a publish without the CI: `npm login`, then `npm publish --dry-run` in a 
 
 ### Using it in another app
 
-Public packages install without a token: `yarn add @elvis8899/kit-routes` (and `zod`), `yarn add -D @elvis8899/kit-eslint-config` with its peers. The apps' CI and Docker builds need nothing new.
+Public packages install without a token: `yarn add @elvis8899/kit-routes` (and `zod`), `yarn add @elvis8899/kit-server` with its peers (its README), `yarn add -D @elvis8899/kit-eslint-config` with its peers. The apps' CI and Docker builds need nothing new.

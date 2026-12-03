@@ -9,7 +9,7 @@ A library (book lending) app for Brazilian users: UI text, Swagger docs and erro
 - `backend/`: NestJS 12 on Fastify, Prisma 7 + PostgreSQL, Zod, fp-ts, JWT auth.
 - `frontend/`: Angular 22 (standalone, zoneless), Angular Material, ngx-translate (pt-BR, en-US), Vitest on happy-dom.
 - `packages/contracts/`: `@library/contracts`, what travels over HTTP (Zod schemas, enums) and the rules both apps apply.
-- `packages/kit*/`: the `@elvis8899/kit-*` packages, published to npm for the apps built from this seed (`packages/README.md`): `kitRoutes` (`@elvis8899/kit-routes`, the generic part of the contracts: route tables, the named contracts' registry and OpenAPI pieces, the wire's helpers, the error body), `kitEslintConfig` (`@elvis8899/kit-eslint-config`, the lint rules both apps share).
+- `packages/kit*/`: the `@elvis8899/kit-*` packages, published to npm for the apps built from this seed (`packages/README.md`): `kitRoutes` (`@elvis8899/kit-routes`, the generic part of the contracts: route tables, the named contracts' registry and OpenAPI pieces, the wire's helpers, the error body), `kitServer` (`@elvis8899/kit-server`, the generic server the backend runs on: the container, use cases and their run hooks, domain events and errors, Fastify serving the route tables), `kitEslintConfig` (`@elvis8899/kit-eslint-config`, the lint rules both apps share).
 
 TypeScript 6.0 (Angular and typescript-eslint don't support 7 yet); Node 26 (the root `.nvmrc`; run `source ~/.nvm/nvm.sh && nvm use` first).
 
