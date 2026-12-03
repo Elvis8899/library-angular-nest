@@ -15,10 +15,11 @@ WORKDIR /app
 FROM base AS manifests
 COPY package.json yarn.lock .docker/pruneWorkspace.js ./
 COPY backend/package.json backend/
+COPY packages/kitRoutes/package.json packages/kitRoutes/
 COPY packages/contracts/package.json packages/contracts/
 RUN node pruneWorkspace.js backend && rm pruneWorkspace.js
 
-# Build the contracts, generate the Prisma client into prisma/generated, then
+# Build the kit and the contracts, generate the Prisma client into prisma/generated, then
 # compile it with the app into backend/dist/ with SWC, which skips the type
 # check: CI's typecheck has run before any deploy, and tsc's build needed
 # more memory than the server could spare from the running stack
@@ -26,9 +27,11 @@ FROM manifests AS builder
 # The build runs at a low CPU weight (make dockerBuilder), so on a busy server a
 # download can wait well past yarn's 30 s timeout: allow 10 minutes
 RUN yarn install --frozen-lockfile --network-timeout 600000
+COPY packages/kitRoutes packages/kitRoutes
 COPY packages/contracts packages/contracts
 COPY backend backend
-RUN yarn workspace @library/contracts build
+RUN yarn workspace @elvis8899/kit-routes build \
+  && yarn workspace @library/contracts build
 WORKDIR /app/backend
 RUN npx prisma generate && yarn build:unchecked
 
@@ -48,8 +51,10 @@ ENV NODE_ENV=production \
     TZ=America/Sao_Paulo \
     VERSION=${VERSION}
 # The manifests and node_modules (node_modules/@library/contracts links to
-# packages/contracts), then what was built
+# packages/contracts, @elvis8899/kit-routes to packages/kitRoutes), then
+# what was built
 COPY --chown=node:node --from=prod-deps /app ./
+COPY --chown=node:node --from=builder /app/packages/kitRoutes/dist ./packages/kitRoutes/dist
 COPY --chown=node:node --from=builder /app/packages/contracts/dist ./packages/contracts/dist
 COPY --chown=node:node --from=builder /app/backend/dist ./backend/dist
 COPY --chown=node:node backend/prisma ./backend/prisma

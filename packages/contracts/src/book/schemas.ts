@@ -1,6 +1,11 @@
+import {
+  contract,
+  optionalParam,
+  page,
+  Timestamp,
+} from "@elvis8899/kit-routes";
 import { z } from "zod";
-import { Id, optionalParam, page, Timestamp } from "../common.js";
-import { contract } from "../registry.js";
+import { Id } from "../common.js";
 import { BookItemStatus, inWholeCentavos } from "./values.js";
 
 const BookItemStatusEnum = z.enum(BookItemStatus);

@@ -1,6 +1,6 @@
+import { contract } from "@elvis8899/kit-routes";
 import { z } from "zod";
 import { Id } from "../common.js";
-import { contract } from "../registry.js";
 import { Email } from "../user/schemas.js";
 import { UserRole } from "../user/values.js";
 

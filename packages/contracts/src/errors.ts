@@ -2,6 +2,11 @@
 // The backend's errors take only these codes (domainError), the frontend
 // translates each (errors.<code>) and reads the details typed
 
+import type {
+  ApiErrorBody as KitApiErrorBody,
+  ErrorDetails as KitErrorDetails,
+} from "@elvis8899/kit-routes";
+
 /** Every code an API error answers with. */
 export const errorCodes = [
   // Any error the API didn't expect
@@ -32,21 +37,20 @@ export const errorCodes = [
 ] as const;
 export type ErrorCode = (typeof errorCodes)[number];
 
-/** What the codes that send details send. None does yet:
- * `"user.emailTaken": { userId: string }` would make that error take them
- * and the frontend's `detailsOf` read them typed. */
-export interface ErrorDetailsOf {}
+// The details some codes send are @elvis8899/kit-routes's ErrorDetailsOf,
+// which this file would extend by declaration merging:
+//
+//   declare module "@elvis8899/kit-routes" {
+//     interface ErrorDetailsOf {
+//       "user.emailTaken": { userId: string };
+//     }
+//   }
+//
+// which makes that error take them and the frontend's `detailsOf` read them
+// typed. None does yet.
 
 /** What an error of the code sends as `details`: undefined for most. */
-export type ErrorDetails<C extends ErrorCode> = C extends keyof ErrorDetailsOf
-  ? ErrorDetailsOf[C]
-  : undefined;
+export type ErrorDetails<C extends ErrorCode> = KitErrorDetails<C>;
 
 /** An error's body: Nest's usual fields, the code and its details. */
-export type ApiErrorBody<C extends ErrorCode = ErrorCode> = {
-  statusCode: number;
-  error: string;
-  message: string;
-  code: C;
-  details?: ErrorDetails<C>;
-};
+export type ApiErrorBody<C extends ErrorCode = ErrorCode> = KitApiErrorBody<C>;

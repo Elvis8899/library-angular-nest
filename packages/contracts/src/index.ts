@@ -1,14 +1,20 @@
+// The wire's building blocks, the routes and the named contracts' registry
+export * from "@elvis8899/kit-routes";
 export * from "./audit/schemas.js";
 export * from "./auth/schemas.js";
 export * from "./book/schemas.js";
 export * from "./book/values.js";
 export * from "./common.js";
 export * from "./dates.js";
-export * from "./errors.js";
+// The app's codes, narrower than the kit's, win over its names
+export {
+  errorCodes,
+  type ApiErrorBody,
+  type ErrorCode,
+  type ErrorDetails,
+} from "./errors.js";
 export * from "./files.js";
 export * from "./liveUpdates.js";
-export * from "./openapi.js";
-export * from "./registry.js";
 export * from "./rental/schemas.js";
 export * from "./rental/values.js";
 export * from "./text.js";

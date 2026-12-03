@@ -50,14 +50,15 @@ jobs:
             node_modules
             backend/node_modules
             frontend/node_modules
+            packages/kitRoutes/node_modules
             packages/contracts/node_modules
           key: modules-${{ runner.os }}-node${{ steps.node.outputs.node-version }}-${{ hashFiles('yarn.lock') }}
       - name: Install dependencies
         if: steps.modules.outputs.cache-hit != 'true'
         run: yarn install --frozen-lockfile
       # Out of Git, and a hit skips the install that builds it
-      - name: Build the contracts
-        run: yarn contracts:build
+      - name: Build the kit and the contracts
+        run: yarn kit:build && yarn contracts:build
       # ESLint keeps its cache in node_modules: a restored copy may hold one,
       # and CI lints without it
       - name: Drop the lint caches
@@ -137,14 +138,15 @@ jobs:
             node_modules
             backend/node_modules
             frontend/node_modules
+            packages/kitRoutes/node_modules
             packages/contracts/node_modules
           key: modules-${{ runner.os }}-node${{ steps.node.outputs.node-version }}-${{ hashFiles('yarn.lock') }}
       - name: Install dependencies
         if: steps.modules.outputs.cache-hit != 'true'
         run: yarn install --frozen-lockfile
       # Out of Git, and a hit skips the install that builds it
-      - name: Build the contracts
-        run: yarn contracts:build
+      - name: Build the kit and the contracts
+        run: yarn kit:build && yarn contracts:build
       # ESLint keeps its cache in node_modules: a restored copy may hold one,
       # and CI lints without it
       - name: Drop the lint caches

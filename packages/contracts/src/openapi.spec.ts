@@ -1,13 +1,12 @@
-import { describe, expect, it } from "vitest";
-import { z } from "zod";
 import {
   contractList,
-  contractQuery,
   contractRef,
   contractSchemas,
-} from "./openapi.js";
+} from "@elvis8899/kit-routes";
+import { describe, expect, it } from "vitest";
 import { UserPage, UserResponse } from "./user/schemas.js";
 
+// The kit's registry holds the app's contracts: one copy of it is loaded
 describe("openapi", () => {
   it("Should describe each named contract, pointing at the others by name", () => {
     const schemas = contractSchemas();
@@ -26,27 +25,5 @@ describe("openapi", () => {
       type: "array",
       items: { $ref: "#/components/schemas/UserResponse" },
     });
-  });
-
-  it("Should refuse a schema that isn't a named contract", () => {
-    expect(() => contractRef(z.string())).toThrow("isn't a named contract");
-  });
-
-  it("Should describe each query parameter, required or not", () => {
-    const params = contractQuery(
-      z.object({
-        day: z.iso.date().describe("O dia"),
-        page: z.number().optional(),
-      }),
-    );
-    expect(params).toEqual([
-      {
-        name: "day",
-        required: true,
-        description: "O dia",
-        schema: expect.objectContaining({ type: "string", format: "date" }),
-      },
-      { name: "page", required: false, schema: { type: "number" } },
-    ]);
   });
 });

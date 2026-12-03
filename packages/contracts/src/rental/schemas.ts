@@ -1,6 +1,6 @@
+import { contract, page, Timestamp } from "@elvis8899/kit-routes";
 import { z } from "zod";
-import { Id, page, Timestamp } from "../common.js";
-import { contract } from "../registry.js";
+import { Id } from "../common.js";
 import { RentalStatus } from "./values.js";
 
 // Requests

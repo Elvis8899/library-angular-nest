@@ -9,6 +9,7 @@ A library (book lending) app for Brazilian users: UI text, Swagger docs and erro
 - `backend/`: NestJS 12 on Fastify, Prisma 7 + PostgreSQL, Zod, fp-ts, JWT auth.
 - `frontend/`: Angular 22 (standalone, zoneless), Angular Material, ngx-translate (pt-BR, en-US), Vitest on happy-dom.
 - `packages/contracts/`: `@library/contracts`, what travels over HTTP (Zod schemas, enums) and the rules both apps apply.
+- `packages/kit*/`: the `@elvis8899/kit-*` packages, published to npm for the apps built from this seed (`packages/README.md`): `kitRoutes` (`@elvis8899/kit-routes`, the generic part of the contracts: route tables, the named contracts' registry and OpenAPI pieces, the wire's helpers, the error body), `kitEslintConfig` (`@elvis8899/kit-eslint-config`, the lint rules both apps share).
 
 TypeScript 6.0 (Angular and typescript-eslint don't support 7 yet); Node 26 (the root `.nvmrc`; run `source ~/.nvm/nvm.sh && nvm use` first).
 
@@ -18,8 +19,9 @@ The repository is also a seed. `shared`, `auth`, `user` and `audit` (backend) an
 
 ```bash
 # Repo root
-yarn install                  # everything; builds the contracts, installs the pre-commit hook (Prettier on the staged files of both apps and the contracts)
+yarn install                  # everything; builds the kit and the contracts, installs the pre-commit hook (Prettier on the staged files of both apps and the contracts)
 yarn contracts:watch          # rebuild the contracts while editing them (the apps import the build)
+yarn kit:build | yarn kit:test | yarn kit:typecheck   # the kit's packages (packages/README.md); a kit change goes with a changeset (yarn changeset)
 yarn build | yarn lint | yarn lint:check | yarn typecheck | yarn test   # all packages (lint: the contracts' Prettier too; typecheck: the backend and the frontend specs, which ng test doesn't check)
 
 # backend/ — tests need Postgres and SeaweedFS: docker compose -f ../.docker/docker-compose-dev.yml up postgres storage -d
@@ -121,7 +123,7 @@ Every route needs a token except `POST /v1/login`, `POST /v1/refresh` and `GET /
 
 ## Contracts
 
-Only Zod (no Nest, fp-ts or Prisma). Moments are `Timestamp` (ISO on the wire, `Date` in the backend). A domain is `values.ts` (enums as `as const` objects and shared rules, no Zod, since the frontend bundles them) and `schemas.ts` (requests and responses, named with `contract(schema, { id })`; exported types are `z.input`). Shared: `common.ts` (`Id`, `BusinessDate`, `YearMonth`, `Timestamp`, `page`, `PageQuery`, `optionalParam`, `Created`), `dates.ts` (business days: `businessDateOf`, `addDays`), `errors.ts`, `files.ts`, `liveUpdates.ts`, `text.ts`. There are no DTO classes: a shape is written once, here, and a backend view's type is its contract's (`toBookRentalResponse(…): Sent<typeof BookRentalContract>`), never a copy of its fields. 100% coverage (`yarn test` in the package).
+Only Zod (no Nest, fp-ts or Prisma). Moments are `Timestamp` (ISO on the wire, `Date` in the backend). A domain is `values.ts` (enums as `as const` objects and shared rules, no Zod, since the frontend bundles them) and `schemas.ts` (requests and responses, named with `contract(schema, { id })`; exported types are `z.input`). The wire's building blocks are `@elvis8899/kit-routes`'s, which `index.ts` exports with the app's (`contract`, `Timestamp`, `page`, `PageQuery`, `optionalParam`, `QueryString`, `Sent`, `ApiErrorBody`; an error code's `details` are its `ErrorDetailsOf`, which `errors.ts` extends by declaration merging). Shared: `common.ts` (`Id`, `BusinessDate`, `YearMonth`, `Created`), `dates.ts` (business days: `businessDateOf`, `addDays`), `errors.ts`, `files.ts`, `liveUpdates.ts`, `text.ts`. There are no DTO classes: a shape is written once, here, and a backend view's type is its contract's (`toBookRentalResponse(…): Sent<typeof BookRentalContract>`), never a copy of its fields. 100% coverage (`yarn test` in the package).
 
 ## Adding a feature
 
