@@ -8,14 +8,15 @@
 | [`@elvis8899/kit-routes`](kitRoutes/README.md)              | `kitRoutes/`       | An API's routes declared once with Zod, the named contracts' registry and OpenAPI pieces, the wire's helpers, the error body |
 | [`@elvis8899/kit-server`](kitServer/README.md)              | `kitServer/`       | The API server on Fastify: route tables served by use cases, a container, run hooks, domain events and errors, OpenAPI       |
 | [`@elvis8899/kit-eslint-config`](kitEslintConfig/README.md) | `kitEslintConfig/` | The flat ESLint config the apps share                                                                                        |
+| [`@elvis8899/kit-angular`](kitAngular/README.md)            | `kitAngular/`      | The Angular client: `ApiService` typed by the app's routes, its interceptors, the screens' small building blocks             |
 
 The seed's own apps use the kit through the workspace (`yarn install` links and builds it), so a change to the kit reaches them at once; the other apps install the published versions.
 
 ## Working on the kit
 
 ```bash
-yarn kit:build        # each package's dist/ (TypeScript 6)
-yarn kit:typecheck    # TypeScript 7, the specs included
+yarn kit:build        # each package's dist/ (TypeScript 6; kit-angular with ng-packagr)
+yarn kit:typecheck    # TypeScript 7, the specs included (kit-angular: 6, as Angular)
 yarn kit:test         # each package's specs, 100% coverage
 yarn changeset        # describe a change for the next release
 ```
@@ -36,7 +37,7 @@ npm authenticates the job by trusted publishing: no token or secret, npm trusts 
 ### A new package's first publish
 
 1. **npm account.** `elvis8899` on npmjs.com, with two-factor authentication (a passkey works); the scope `@elvis8899` is the username.
-2. **Publish it by hand**, from a terminal on the host (not the distrobox), in the repository's folder; the command prints npm URLs to open (the login, then each publish's one-time password), and the login stays in the throwaway container:
+2. **Publish it by hand**, from a terminal on the host (not the distrobox), in the repository's folder (kit-angular's folder is `packages/kitAngular/dist`, after `yarn kit:build`); the command prints npm URLs to open (the login, then each publish's one-time password), and the login stays in the throwaway container:
 
    ```sh
    podman run --rm -i --userns=keep-id --user 1000:1000 --network host \
@@ -50,8 +51,8 @@ npm authenticates the job by trusted publishing: no token or secret, npm trusts 
 3. **Its trusted publisher.** On npmjs.com, the package → Settings → Trusted Publisher → GitHub Actions: owner `Elvis8899`, repository `library-angular-nest`, workflow `kit.yml`, no environment. From then on the `release` job publishes its versions.
 4. **Pull requests from Actions** (once). Settings → Actions → General → Workflow permissions: allow GitHub Actions to create and approve pull requests, so the job can open "Version the kit".
 
-To try a publish without the CI: `npm login`, then `npm publish --dry-run` in a package's folder lists what would go up (`dist/`, `src/` without specs, the README, the changelog, `package.json`).
+To try a publish without the CI: `npm login`, then `npm publish --dry-run` in a package's folder lists what would go up (`dist/`, `src/` without specs, the README, the changelog, `package.json`); kit-angular publishes its `dist/` folder, the Angular Package Format ng-packagr writes (`publishConfig.directory`), so its dry run is `npm publish --dry-run` in `packages/kitAngular/dist` after `yarn build`.
 
 ### Using it in another app
 
-Public packages install without a token: `yarn add @elvis8899/kit-routes` (and `zod`), `yarn add @elvis8899/kit-server` with its peers (its README), `yarn add -D @elvis8899/kit-eslint-config` with its peers. The apps' CI and Docker builds need nothing new.
+Public packages install without a token: `yarn add @elvis8899/kit-routes` (and `zod`), `yarn add @elvis8899/kit-server` with its peers (its README), `yarn add -D @elvis8899/kit-eslint-config` with its peers, `yarn add @elvis8899/kit-angular` in an Angular app (its README: the routes it registers, the interceptors' options). The apps' CI and Docker builds need nothing new.

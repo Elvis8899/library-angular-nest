@@ -12,6 +12,7 @@ manifest.workspaces = [
   app,
   "packages/kitRoutes",
   ...(app === "backend" ? ["packages/kitServer"] : []),
+  ...(app === "frontend" ? ["packages/kitAngular"] : []),
   "packages/kitEslintConfig",
   "packages/contracts",
 ];

@@ -13,15 +13,18 @@ COPY package.json yarn.lock .docker/pruneWorkspace.js ./
 COPY frontend/package.json frontend/
 COPY packages/kitRoutes/package.json packages/kitRoutes/
 COPY packages/kitEslintConfig/package.json packages/kitEslintConfig/
+COPY packages/kitAngular/package.json packages/kitAngular/
 COPY packages/contracts/package.json packages/contracts/
 # --ignore-scripts skips the root's postinstall, which builds the contracts
 # before their sources are copied. A slow registry can wait past yarn's 30 s timeout: allow 10 minutes
 RUN node pruneWorkspace.js frontend \
   && yarn install --frozen-lockfile --ignore-scripts --network-timeout 600000
 COPY packages/kitRoutes packages/kitRoutes
+COPY packages/kitAngular packages/kitAngular
 COPY packages/contracts packages/contracts
 COPY frontend frontend
 RUN yarn workspace @elvis8899/kit-routes build \
+  && yarn workspace @elvis8899/kit-angular build \
   && yarn workspace @library/contracts build
 WORKDIR /app/frontend
 # No type or template checks: CI's `yarn build` runs them beside it, and a
