@@ -46,7 +46,10 @@ jobs:
   # Changesets: while changesets are pending on main, opens (or updates) the
   # "Version the kit" pull request that applies them (versions, changelogs);
   # once it's merged, publishes every kit package whose version isn't on
-  # npm yet. Skipped until the repository's NPM_TOKEN secret is set
+  # npm yet. Skipped until the repository's NPM_TOKEN secret is set. No
+  # registry-url on setup-node: the .npmrc it writes makes Yarn send a
+  # placeholder token on install, which npm refuses; changesets/action writes
+  # its own .npmrc from NPM_TOKEN before publishing
   release:
     needs: test
     if: github.event_name == 'push'
@@ -66,7 +69,6 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
-          registry-url: https://registry.npmjs.org
       - name: Install dependencies
         if: env.NPM_TOKEN != ''
         run: yarn install --frozen-lockfile
@@ -81,5 +83,4 @@ jobs:
           commit: Version the kit
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           NPM_CONFIG_PROVENANCE: "true"
