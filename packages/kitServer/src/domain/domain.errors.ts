@@ -80,6 +80,25 @@ export const kindOfCode = (code: string): DomainErrorKindEnum | undefined =>
   kindsByCode.get(code);
 
 /**
+ * What `domainError` returns: a class of `DomainError`s (`E`), built with
+ * the code's details, its kind and code on the class too. Declared, so the
+ * published types keep the `DomainError` (and `Error`) base.
+ */
+export interface DomainErrorClass<
+  C extends ErrorCode = ErrorCode,
+  E extends DomainError = DomainError,
+> {
+  new (options?: DomainErrorOptions<C>): E;
+  readonly kind: DomainErrorKindEnum;
+  readonly code: C;
+}
+
+/** A conflict that changed meanwhile, as `changedMeanwhileError` builds. */
+export interface ChangedMeanwhileDomainError extends DomainError {
+  readonly changedMeanwhile: true;
+}
+
+/**
  * The base of one domain error, so each module's error is one class:
  *
  *   export class UserEmailAlreadyExistsException extends domainError(
@@ -94,7 +113,7 @@ export const domainError = <C extends ErrorCode>(
   kind: DomainErrorKindEnum,
   code: C,
   text: ErrorText,
-) => {
+): DomainErrorClass<C> => {
   kindsByCode.set(code, kind);
   return class extends DomainError {
     // On the class too, for the specs that list every error
@@ -119,7 +138,7 @@ export const domainError = <C extends ErrorCode>(
 export const changedMeanwhileError = <C extends ErrorCode>(
   code: C,
   text: ErrorText,
-) =>
+): DomainErrorClass<C, ChangedMeanwhileDomainError> =>
   class extends domainError(DomainErrorKindEnum.Conflict, code, text) {
     override readonly changedMeanwhile = true;
   };
