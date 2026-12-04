@@ -1,6 +1,6 @@
 {
   "name": "@elvis8899/kit-angular",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "An Angular client for kit-routes' route tables: ApiService typed by an app's routes, its interceptors, and the screens' small building blocks",
   "keywords": [
     "angular",
@@ -67,8 +67,8 @@
     "@angular/material": "^22.2.4",
     "@angular/platform-browser": "^22.2.3",
     "@angular/router": "^22.2.3",
-    "@elvis8899/kit-angular-testing": "^0.1.0",
-    "@elvis8899/kit-routes": "^0.1.0",
+    "@elvis8899/kit-angular-testing": "^0.2.0",
+    "@elvis8899/kit-routes": "^0.2.0",
     "@vitest/coverage-v8": "^5.0.5",
     "happy-dom": "^21.0.4",
     "ng-packagr": "^22.2.0",
