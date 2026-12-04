@@ -59,19 +59,14 @@ jobs:
           bun-version-file: package.json
       - name: Install dependencies
         run: bun install --frozen-lockfile
-      # An .npmrc without a token, so changesets/action doesn't write one and
-      # npm authenticates with the workflow's identity instead
-      - name: npm registry
-        run: echo "registry=https://registry.npmjs.org/" > ~/.npmrc
       - name: Version or publish
-        uses: changesets/action@v1
+        uses: changesets/action@v2
         with:
           # The new versions, then bun.lock, which lists the workspaces' versions
-          version: bun run kit:version
+          version-script: bun run kit:version
           # Builds the kit, then publishes what npm doesn't have
-          publish: bun run kit:release
-          title: Version the kit
-          commit: Version the kit
+          publish-script: bun run kit:release
+          pr-title: Version the kit
+          commit-message: Version the kit
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NPM_CONFIG_PROVENANCE: "true"
