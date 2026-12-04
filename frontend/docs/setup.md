@@ -3,38 +3,38 @@
 ## Requirements
 
 - Node 26 (Angular 22 takes 22.22.3+, 24.15+ or 26; `nvm use` picks it from the root `.nvmrc`)
-- Yarn 1.22+
+- Bun 1.4.5 (installs the workspace and runs the scripts; the Angular CLI runs on Node)
 
 ## Install dependencies
 
 To install all dependencies, run:
 
 ```bash
-yarn install
+bun install
 ```
 
 ### Compiles and serve for development
 
 ```bash
-yarn start
+bun run start
 ```
 
 ### Compiles and serve for development with app accessible over network
 
 ```bash
-yarn serve
+bun run serve
 ```
 
 ### Compiles and minifies for production
 
 ```bash
-yarn build
+bun run build
 ```
 
 ### Lints and fixes files
 
 ```bash
-yarn lint
+bun run lint
 ```
 
 ---

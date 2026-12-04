@@ -13,7 +13,7 @@ WORKDIR /app
 
 # Every workspace's manifest: bun.lock is the whole workspace's, and
 # `bun install --filter` installs only what the API and the packages it
-# builds need from it (no pruneWorkspace.js, which a frozen bun.lock refuses)
+# builds need from it
 FROM base AS manifests
 COPY package.json bun.lock bunfig.toml ./
 COPY backend/package.json backend/

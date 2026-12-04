@@ -36,10 +36,18 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
+      # Bun installs the workspace and runs the API and its specs; Node runs
+      # the Angular CLI (the frontend and the kit's Angular packages)
+      - name: Use Bun from package.json's packageManager
+        id: bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
 
       # The workspace's node_modules (the root's, and what's nested in the
       # apps and the contracts) as the lockfile and the exact Node version
-      # left them (their native parts are built for that version): the
+      # and the exact Node and Bun versions
+      # left them (their native parts are built for those versions): the
       # install is skipped while neither changes. Both jobs install the same
       # workspace, so they share it
       - name: Restore node_modules
@@ -56,13 +64,13 @@ jobs:
             packages/kitAngular/node_modules
             packages/kitAngularTesting/node_modules
             packages/contracts/node_modules
-          key: modules-${{ runner.os }}-node${{ steps.node.outputs.node-version }}-${{ hashFiles('yarn.lock') }}
+          key: modules-${{ runner.os }}-node${{ steps.node.outputs.node-version }}-bun${{ steps.bun.outputs.bun-version }}-${{ hashFiles('bun.lock') }}
       - name: Install dependencies
         if: steps.modules.outputs.cache-hit != 'true'
-        run: yarn install --frozen-lockfile
+        run: bun install --frozen-lockfile
       # Out of Git, and a hit skips the install that builds it
       - name: Build the kit and the contracts
-        run: yarn kit:build && yarn contracts:build
+        run: bun run kit:build && bun run contracts:build
       # ESLint keeps its cache in node_modules: a restored copy may hold one,
       # and CI lints without it
       - name: Drop the lint caches
@@ -88,36 +96,36 @@ jobs:
       # once this workflow passes on main (packages/README.md)
       - name: Kit
         run: |
-          yarn kit:format:check
+          bun run kit:format:check
           # TypeScript 7 over the sources and the specs (the build is 6's)
-          yarn kit:typecheck
-          yarn kit:test
+          bun run kit:typecheck
+          bun run kit:test
 
       - name: Contracts
         working-directory: packages/contracts
         run: |
-          yarn format:check
-          yarn test
+          bun run format:check
+          bun run test
 
-      - name: run yarn commands
+      - name: Backend
         working-directory: backend
         run: |
-          yarn generate
-          yarn test:migrate
+          bun run generate
+          bun run test:migrate
           # Fails when prisma/schema has changes no migration creates
-          yarn migrate:check
-          yarn build
-          # SWC strips the types when the tests run, so check them here
-          yarn typecheck
+          bun run migrate:check
+          # Bun and Vite only strip the types, so check them here
+          bun run typecheck
           # Without a cache here, so it catches what a stale local one missed
-          yarn lint:check
-          yarn test:cov
+          bun run lint:check
+          bun run test:cov
 
-      # The tests never run the build output, so check that it starts
-      - name: Start the built app
+      # The tests never run main.ts, so check that the API starts as the
+      # image runs it
+      - name: Start the app
         working-directory: backend
         run: |
-          npx env-cmd -f .env.test env LOG_LEVEL=info node dist/src/main.js &
+          LOG_LEVEL=info bun --env-file=.env.test src/main.ts &
           for i in $(seq 1 30); do
             curl -fs localhost:3000/check/status && exit 0
             sleep 1
@@ -140,6 +148,13 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
+      # Bun installs the workspace and runs the API and its specs; Node runs
+      # the Angular CLI (the frontend and the kit's Angular packages)
+      - name: Use Bun from package.json's packageManager
+        id: bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
 
       # As in the backend job. The install's scripts (the contracts' build, the
       # Git hook) aren't needed here, so skipping them on a hit loses nothing
@@ -157,13 +172,13 @@ jobs:
             packages/kitAngular/node_modules
             packages/kitAngularTesting/node_modules
             packages/contracts/node_modules
-          key: modules-${{ runner.os }}-node${{ steps.node.outputs.node-version }}-${{ hashFiles('yarn.lock') }}
+          key: modules-${{ runner.os }}-node${{ steps.node.outputs.node-version }}-bun${{ steps.bun.outputs.bun-version }}-${{ hashFiles('bun.lock') }}
       - name: Install dependencies
         if: steps.modules.outputs.cache-hit != 'true'
-        run: yarn install --frozen-lockfile
+        run: bun install --frozen-lockfile
       # Out of Git, and a hit skips the install that builds it
       - name: Build the kit and the contracts
-        run: yarn kit:build && yarn contracts:build
+        run: bun run kit:build && bun run contracts:build
       # ESLint keeps its cache in node_modules: a restored copy may hold one,
       # and CI lints without it
       - name: Drop the lint caches
@@ -176,18 +191,17 @@ jobs:
         uses: actions/cache@v6
         with:
           path: frontend/.angular/cache
-          key: angular-${{ runner.os }}-${{ hashFiles('yarn.lock') }}-${{ github.sha }}
-          restore-keys: angular-${{ runner.os }}-${{ hashFiles('yarn.lock') }}-
+          key: angular-${{ runner.os }}-${{ hashFiles('bun.lock') }}-${{ github.sha }}
+          restore-keys: angular-${{ runner.os }}-${{ hashFiles('bun.lock') }}-
 
       - name: Lint, test and build
         working-directory: frontend
         run: |
-          yarn lint:check
-          yarn lint:styles
+          bun run lint:check
+          bun run lint:styles
           # ng test doesn't check the specs' types
-          yarn typecheck
-          yarn test --watch=false
-          yarn build
+          bun run typecheck
+          bun run test --watch=false
 
       - name: Upload coverage summary
         uses: actions/upload-artifact@v7

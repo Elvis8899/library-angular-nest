@@ -11,7 +11,7 @@
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "typecheck": "tsc -p tsconfig.spec.json --noEmit",
-    "test:module": "sh -c 'ng test --watch=false --include \"src/app/pages/${1:?usage: yarn test:module <page>}/**/*.spec.ts\" --include src/app/pages/pages.routes.spec.ts --coverage-include \"src/app/pages/$1/**/*.(ts|html)\"' --",
+    "test:module": "sh -c 'ng test --watch=false --include \"src/app/pages/${1:?usage: bun run test:module <page>}/**/*.spec.ts\" --include src/app/pages/pages.routes.spec.ts --coverage-include \"src/app/pages/$1/**/*.(ts|html)\"' --",
     "lint": "ng lint --fix",
     "lint:check": "ng lint",
     "lint:changed": "sh -c 'files=$({ git diff --name-only --relative --diff-filter=d HEAD -- \"*.ts\" \"*.html\"; git ls-files --others --exclude-standard -- \"*.ts\" \"*.html\"; } | sort -u); if [ -n \"$files\" ]; then eslint --cache --cache-location node_modules/.cache/eslint/ $files; else echo No changed files.; fi'",

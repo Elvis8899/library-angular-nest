@@ -11,8 +11,8 @@ Node 26 (Angular 22 takes 22.22.3+, 24.15+ or 26). Run `nvm use` to pick the ver
 ## Development
 
 ```bash
-yarn install        # at the repository root (a Yarn workspace)
-yarn start          # http://localhost:4200
+bun install        # at the repository root (a Bun workspace)
+bun run start          # http://localhost:4200
 ```
 
 The dev server proxies `/v1` requests to the backend at `http://localhost:3000` (`proxy.conf.json`), so start the backend first.
@@ -21,11 +21,11 @@ The dev server proxies `/v1` requests to the backend at `http://localhost:3000` 
 
 | Command                         | Description                                            |
 | ------------------------------- | ------------------------------------------------------ |
-| `yarn start`                    | Dev server with live reload                            |
-| `yarn build`                    | Production build in `dist/frontend/browser`            |
-| `yarn build:serve`              | Serve the production build on port 8080                |
-| `yarn lint` / `yarn lint:check` | ESLint (Angular rules), fixing / only reporting        |
-| `yarn test`                     | Unit tests with Vitest and coverage (fails below 100%) |
+| `bun run start`                    | Dev server with live reload                            |
+| `bun run build`                    | Production build in `dist/frontend/browser`            |
+| `bun run build:serve`              | Serve the production build on port 8080                |
+| `bun run lint` / `bun run lint:check` | ESLint (Angular rules), fixing / only reporting        |
+| `bun run test`                     | Unit tests with Vitest and coverage (fails below 100%) |
 
 To run a single spec file:
 

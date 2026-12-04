@@ -8,8 +8,8 @@
 
 # Node
 /node_modules
-# Yarn cache of the Docker dev container
-/.yarn-cache
+# Bun cache of the Docker dev container
+/.bun-cache
 npm-debug.log
 yarn-error.log
 

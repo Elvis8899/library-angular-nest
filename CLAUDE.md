@@ -4,14 +4,14 @@ Guidance for Claude Code working in this repository.
 
 ## Overview
 
-A library (book lending) app for Brazilian users: UI text, Swagger docs and error messages are in Portuguese. A Yarn 1 workspace (one root `package.json` and `yarn.lock`):
+A library (book lending) app for Brazilian users: UI text, Swagger docs and error messages are in Portuguese. A Bun workspace (one root `package.json` and `bun.lock`; `bunfig.toml` keeps Yarn 1's hoisted layout):
 
 - `backend/`: `@elvis8899/kit-server` on Fastify (no NestJS), Prisma 7 + PostgreSQL, Zod, fp-ts, JWT auth.
 - `frontend/`: Angular 22 (standalone, zoneless), Angular Material, ngx-translate (pt-BR, en-US), Vitest on happy-dom.
 - `packages/contracts/`: `@library/contracts`, what travels over HTTP (Zod schemas, enums) and the rules both apps apply.
 - `packages/kit*/`: the `@elvis8899/kit-*` packages, published to npm for the apps built from this seed (`packages/README.md`): `kitRoutes` (`@elvis8899/kit-routes`, the generic part of the contracts: route tables, the named contracts' registry and OpenAPI pieces, the wire's helpers, the error body), `kitServer` (`@elvis8899/kit-server`, the generic server the backend runs on: the container, use cases and their run hooks, domain events and errors, Fastify serving the route tables), `kitEslintConfig` (`@elvis8899/kit-eslint-config`, the lint rules both apps share), `kitAngular` (`@elvis8899/kit-angular`, the frontend's typed API client, `ApiService` over the contracts' `ApiRoutes`, its interceptors and the screens' small building blocks), `kitAngularTesting` (`@elvis8899/kit-angular-testing`, the frontend's specs: Spectator's API on TestBed, DOM matchers, `apiTesting()` and `apiCall()`).
 
-TypeScript 6.0 (Angular and typescript-eslint don't support 7 yet); Node 26 (the root `.nvmrc`; run `source ~/.nvm/nvm.sh && nvm use` first).
+TypeScript 6.0 (Angular and typescript-eslint don't support 7 yet). Bun 1.4.5 (the root `package.json`'s `packageManager`) installs the workspace, runs its scripts and runs the backend: the API, its seed and scaffold, and its specs (`bun --bun vitest`), straight from the TypeScript, with no build. Node 26 (the root `.nvmrc`; run `source ~/.nvm/nvm.sh && nvm use` first) still runs the Angular CLI, the frontend's and the kit's tooling: `bun run` starts a package's bin with Node unless the script says `bun --bun`.
 
 The repository is also a seed. `shared`, `auth`, `user`, `audit` and `liveUpdates` (backend) and the `auth`, `home`, `users` and `audit` pages are the **core**; `book` and `rental` (`books`, `rentals` pages) are the **lending example**. The example lives in its own folders; the few lines it needs in core files carry a `Lending example` comment (`git grep -i "lending example"` lists them). Keep it that way: no unmarked example code in core files, and core code and specs never use the example. The example follows the core's patterns, so it can be copied.
 
@@ -19,33 +19,33 @@ The repository is also a seed. `shared`, `auth`, `user`, `audit` and `liveUpdate
 
 ```bash
 # Repo root
-yarn install                  # everything; builds the kit and the contracts, installs the pre-commit hook (Prettier on the staged files of both apps and the contracts)
-yarn contracts:watch          # rebuild the contracts while editing them (the apps import the build)
-yarn kit:build | yarn kit:test | yarn kit:typecheck   # the kit's packages (packages/README.md); a kit change goes with a changeset (yarn changeset)
-yarn build | yarn lint | yarn lint:check | yarn typecheck | yarn test   # all packages (lint: the contracts' Prettier too; typecheck: the backend and the frontend specs, which ng test doesn't check)
+bun install                  # everything; builds the kit and the contracts, installs the pre-commit hook (Prettier on the staged files of both apps and the contracts)
+bun run contracts:watch          # rebuild the contracts while editing them (the apps import the build)
+bun run kit:build | bun run kit:test | bun run kit:typecheck   # the kit's packages (packages/README.md); a kit change goes with a changeset (bun run changeset)
+bun run build | bun run lint | bun run lint:check | bun run typecheck | bun run test   # all packages (lint: the contracts' Prettier too; typecheck: the backend and the frontend specs, which ng test doesn't check)
 
 # backend/ — tests need Postgres and SeaweedFS: docker compose -f ../.docker/docker-compose-dev.yml up postgres storage -d
-yarn test:migrate             # migrate the library-test database (yarn test:docker:up also resets and reseeds it)
-yarn start:dev                # :3000, Swagger at /swagger/ (document at /swagger/json)
-yarn test:cov                 # every suite, 100% coverage required (CI)
-yarn test:module <module>     # one module's specs and coverage (quick loop)
-npx env-cmd -f .env.test vitest run <file> [-t "name"]   # single file/test, no coverage
-yarn lint:changed             # lint:check of files changed since the last commit
-yarn migrate --name <change>  # new migration; then yarn generate (Prisma 7 doesn't generate on migrate)
-yarn migrate:check            # schema vs migrated test database (CI)
-yarn scaffold <module> <useCase> command|query [--route r] [--fields "name:string,qty?:int"] [--method m] [--check roles|auth] [--spec unit|e2e|none]
+bun run test:migrate             # migrate the library-test database (bun run test:docker:up also resets and reseeds it)
+bun run start:dev                # :3000, Swagger at /swagger/ (document at /swagger/json)
+bun run test:cov                 # every suite, 100% coverage required (CI)
+bun run test:module <module>     # one module's specs and coverage (quick loop)
+bun --env-file=.env.test --bun vitest run <file> [-t "name"]   # single file/test, no coverage
+bun run lint:changed             # lint:check of files changed since the last commit
+bun run migrate --name <change>  # new migration; then bun run generate (Prisma 7 doesn't generate on migrate)
+bun run migrate:check            # schema vs migrated test database (CI)
+bun run scaffold <module> <useCase> command|query [--route r] [--fields "name:string,qty?:int"] [--method m] [--check roles|auth] [--spec unit|e2e|none]
                               # the use case, its binding, its contract and route, its spec; registered in <module>.module.ts (a new module started and joined to app.modules.ts)
 
 # frontend/
-yarn start                    # :4200, proxies /v1 to :3000
-yarn test                     # 100% coverage required
-yarn test:module <page>       # one pages/<page> folder
-yarn lint:changed | yarn lint:styles
+bun run start                    # :4200, proxies /v1 to :3000
+bun run test                     # 100% coverage required
+bun run test:module <page>       # one pages/<page> folder
+bun run lint:changed | bun run lint:styles
 ```
 
 `make dockerDev` runs the whole dev stack behind nginx on `localhost:3000`. The API won't start without `JWT_SECRET_KEY`/`JWT_REFRESH_SECRET` (32+ characters) and the `S3_*` settings of a reachable storage; `.env.test` has test values.
 
-While working, check with `lint:changed` and `test:module` (they only report); leave their `prettier/prettier` errors alone, since the pre-commit hook formats what's committed. Once at the end: `yarn lint` (fixes), `yarn typecheck`, then the full suites, since a module's run misses what other modules' specs cover.
+While working, check with `lint:changed` and `test:module` (they only report); leave their `prettier/prettier` errors alone, since the pre-commit hook formats what's committed. Once at the end: `bun run lint` (fixes), `bun run typecheck`, then the full suites, since a module's run misses what other modules' specs cover.
 
 ## Conventions (lint enforces them)
 
@@ -108,14 +108,14 @@ Every route needs a token except `POST /v1/login`, `POST /v1/refresh` and `GET /
 
 ### Tests
 
-- Vitest with globals, compiled by SWC with `.swcrc` (the build's); files in `test/modules/<module>/`: `*.unit-spec.ts` (use cases with fakes), `*.inte-spec.ts` (Prisma), `*.e2e-spec.ts` (`createApp` + supertest). Files aren't isolated: never leave `vi.mock`, timers or `process.env` changed.
+- Vitest with globals, run on Bun (`bun --bun vitest`; Vite strips the types with `tsconfig.json`'s settings and resolves its aliases, as Bun does for the API); `backend/bunfig.toml` turns off Bun's own `.env` loading, so the settings come from the environment, the scripts' `--env-file` and `dotenv.ts` as before. Bun's coverage counts a default value that never applies (`= {}`, a destructuring's `= 0`) as an untaken branch; files in `test/modules/<module>/`: `*.unit-spec.ts` (use cases with fakes), `*.inte-spec.ts` (Prisma), `*.e2e-spec.ts` (`createApp` + supertest). Files aren't isolated: never leave `vi.mock`, timers or `process.env` changed.
 - Unit: `const ctx = useHandlerModule({ providers: [CreateUser] }, (get) => ({ handler: get(CreateUser), users: get(UserRepository) }))`, then `ctx.handler.execute({ user })` (a container with the app's run providers and the fakes; `init: true` runs the providers' `onInit`, `subscriptions` subscribes those given). Repositories are fakes, the clock is `FakeClock` (2026-10-21 12:00 UTC), files and the audit are in memory (`get(FakeFileStorage)`, `get(FakeAuditLog)`).
 - E2E: `const e2e = useE2eApp({ authCheck, resetEachTest: true })` with `MockAuthCheckBuilder` (it replaces `AuthCheck`; an admin; `.withRole(…)`); `resetEachTest` empties the database and resets the check before each test. `contractRoutes.e2e-spec.ts` checks the app serves and documents every route of the contracts' tables and provides every use case. Then `e2e.http()`, `e2e.prisma`, `e2e.get(…)`. Bodies are read with the route's contract (`await bodyOf(AuditEntryPage, e2e.http().get(url))`, so a spec checks the API sends what it promises), a status alone with supertest's `.expect(HttpStatus.OK)`; `test/util/responseBodies.ts` holds what no contract describes (`ErrorBody`, `errorOf`).
 - Each port has one contract (`<x>Repository.contract.ts`), run on the fake by `fake<X>.repository.unit-spec.ts` and on Prisma by `real<X>.repository.inte-spec.ts`. Cases seed through ports and state what the port promises.
 - Builders in `test/dataBuilders/` and next to each module's specs; ids from `createTestId(TableNameEnum.X, n)`; `resetDatabase(prisma)` in `beforeEach` outside e2e specs. A rule's `Either` is read with `leftOf(result)` (`test/util/either.ts`).
 - Reads that don't depend on each other run at once: one `expect(await Promise.all([…])).toEqual([…])` when every check compares whole values, otherwise `const [stock, lines] = await executeTasks(ctx.x.findStock(id), ctx.x.findLines(id))` with an expect per value; rows of one table seed with `executeTasks(save(a), save(b))`. Writes stay one after another.
 - `domainErrors.unit-spec.ts` checks every module's `*.errors.ts` against its declaration (status, code, a readable message, factories), so a new error needs no case of its own.
-- Each worker gets its own database and bucket. A `DATABASE_URL` already set wins over `.env.test`, so a worktree can test on its own `library-test-<name>` template (`yarn test:migrate` first); names without `test` are refused.
+- Each worker gets its own database and bucket. A `DATABASE_URL` already set wins over `.env.test`, so a worktree can test on its own `library-test-<name>` template (`bun run test:migrate` first); names without `test` are refused.
 
 ## Frontend
 
@@ -128,11 +128,11 @@ Every route needs a token except `POST /v1/login`, `POST /v1/refresh` and `GET /
 
 ## Contracts
 
-Only Zod (no server code, fp-ts or Prisma). Moments are `Timestamp` (ISO on the wire, `Date` in the backend). A domain is `values.ts` (enums as `as const` objects and shared rules, no Zod, since the frontend bundles them), `schemas.ts` (requests and responses, named with `contract(schema, { id })`; exported types are `z.input`) and `routes.ts` (its module's routes, kit-routes' `route.get("users/:id", { answers: UserResponse, errors: ["user.notFound"] })`, every table in `apiRouteTables` and `ApiRoutes` in `apiRoutes.ts`). The wire's building blocks are `@elvis8899/kit-routes`'s, which `index.ts` exports with the app's (`contract`, `Timestamp`, `page`, `PageQuery`, `optionalParam`, `QueryString`, `Sent`, `ApiErrorBody`; an error code's `details` are its `ErrorDetailsOf`, which `errors.ts` extends by declaration merging). Shared: `common.ts` (`Id`, `BusinessDate`, `YearMonth`, `Created`), `dates.ts` (business days: `businessDateOf`, `addDays`), `errors.ts`, `files.ts`, `liveUpdates.ts`, `text.ts`. There are no DTO classes: a shape is written once, here, and a backend view's type is its contract's (`toBookRentalResponse(…): Sent<typeof BookRentalContract>`), never a copy of its fields. 100% coverage (`yarn test` in the package).
+Only Zod (no server code, fp-ts or Prisma). Moments are `Timestamp` (ISO on the wire, `Date` in the backend). A domain is `values.ts` (enums as `as const` objects and shared rules, no Zod, since the frontend bundles them), `schemas.ts` (requests and responses, named with `contract(schema, { id })`; exported types are `z.input`) and `routes.ts` (its module's routes, kit-routes' `route.get("users/:id", { answers: UserResponse, errors: ["user.notFound"] })`, every table in `apiRouteTables` and `ApiRoutes` in `apiRoutes.ts`). The wire's building blocks are `@elvis8899/kit-routes`'s, which `index.ts` exports with the app's (`contract`, `Timestamp`, `page`, `PageQuery`, `optionalParam`, `QueryString`, `Sent`, `ApiErrorBody`; an error code's `details` are its `ErrorDetailsOf`, which `errors.ts` extends by declaration merging). Shared: `common.ts` (`Id`, `BusinessDate`, `YearMonth`, `Created`), `dates.ts` (business days: `businessDateOf`, `addDays`), `errors.ts`, `files.ts`, `liveUpdates.ts`, `text.ts`. There are no DTO classes: a shape is written once, here, and a backend view's type is its contract's (`toBookRentalResponse(…): Sent<typeof BookRentalContract>`), never a copy of its fields. 100% coverage (`bun run test` in the package).
 
 ## Adding a feature
 
-Copy `user` (plain CRUD) or the lending example (`book` for files, `rental` for atomic writes). Backend: the Prisma schema and migration, a `TableNameEnum` entry; entity, rules, errors (with codes and spec cases) and events; port, Prisma repository and fake, bound in the module and in `test/util/handlerModule.ts`; contracts (schemas and the domain's `routes.ts`, joined in `apiRouteTables`) with their spec; use cases and their bindings (`yarn scaffold`); the module in `app.modules.ts`; specs at 100%. Frontend: model and http service (over `ApiService`) with spec, routes with `data: { roles }` and `pages.routes.spec.ts` cases, the sidebar entry, texts in both languages.
+Copy `user` (plain CRUD) or the lending example (`book` for files, `rental` for atomic writes). Backend: the Prisma schema and migration, a `TableNameEnum` entry; entity, rules, errors (with codes and spec cases) and events; port, Prisma repository and fake, bound in the module and in `test/util/handlerModule.ts`; contracts (schemas and the domain's `routes.ts`, joined in `apiRouteTables`) with their spec; use cases and their bindings (`bun run scaffold`); the module in `app.modules.ts`; specs at 100%. Frontend: model and http service (over `ApiService`) with spec, routes with `data: { roles }` and `pages.routes.spec.ts` cases, the sidebar entry, texts in both languages.
 
 ## CI and deployment
 

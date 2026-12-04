@@ -10,33 +10,40 @@
 
 FROM nginx:1.31.8 AS web
 
+FROM oven/bun:1.4.5-debian AS bun
+
+# Node runs the Angular CLI; Bun (the root package.json's packageManager
+# version) installs the workspace and runs its scripts
 FROM node:26-slim AS builder
-# Node 26's images come without Yarn (or Corepack): install the root
-# package.json's packageManager version
-RUN npm install -g yarn@1.22.22
+COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
 WORKDIR /app
-# The workspace's manifests with only the web app and the contracts in it
-COPY package.json yarn.lock .docker/pruneWorkspace.js ./
+# Every workspace's manifest: bun.lock is the whole workspace's, and
+# `bun install --filter` installs only what the web app and the packages it
+# builds need from it
+COPY package.json bun.lock bunfig.toml ./
+COPY backend/package.json backend/
 COPY frontend/package.json frontend/
 COPY packages/kitRoutes/package.json packages/kitRoutes/
+COPY packages/kitServer/package.json packages/kitServer/
 COPY packages/kitEslintConfig/package.json packages/kitEslintConfig/
 COPY packages/kitAngular/package.json packages/kitAngular/
 COPY packages/kitAngularTesting/package.json packages/kitAngularTesting/
 COPY packages/contracts/package.json packages/contracts/
-# --ignore-scripts skips the root's postinstall, which builds the contracts
-# before their sources are copied. A slow registry can wait past yarn's 30 s timeout: allow 10 minutes
-RUN node pruneWorkspace.js frontend \
-  && yarn install --frozen-lockfile --ignore-scripts --network-timeout 600000
+# --ignore-scripts skips the root's postinstall, which builds the whole kit
+# before its sources are copied
+RUN bun install --frozen-lockfile --ignore-scripts --filter frontend \
+  --filter ./packages/kitRoutes --filter ./packages/kitAngular \
+  --filter ./packages/contracts
 COPY packages/kitRoutes packages/kitRoutes
 COPY packages/kitAngular packages/kitAngular
 COPY packages/contracts packages/contracts
 COPY frontend frontend
-RUN yarn workspace @elvis8899/kit-routes build \
-  && yarn workspace @elvis8899/kit-angular build \
-  && yarn workspace @library/contracts build
+RUN bun run --cwd packages/kitRoutes build \
+  && bun run --cwd packages/kitAngular build \
+  && bun run --cwd packages/contracts build
 WORKDIR /app/frontend
 # No type or template checks: they're CI's, which deploys only its own image
-RUN yarn build:unchecked
+RUN bun run build:unchecked
 
 # CI's: the context is a build made beforehand (frontend/dist/frontend/browser)
 FROM web AS prebuilt

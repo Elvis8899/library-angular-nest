@@ -19,7 +19,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 
-const usage = `Uso: yarn scaffold <module> <useCase> command|query [opções]
+const usage = `Uso: bun run scaffold <module> <useCase> command|query [opções]
 
   --route <rota>      depois de v1/, com :params (padrão: <module>)
   --method <m>        get, post, put ou delete (padrão: post num command, get numa query)
@@ -30,7 +30,7 @@ const usage = `Uso: yarn scaffold <module> <useCase> command|query [opções]
   --spec <s>          unit, e2e ou none (padrão: unit)
   --tag <tag>         a tag do Swagger (padrão: a da tabela de rotas do módulo)
 
-Ex.: yarn scaffold user renameUser command --route "users/:id/name" --method put --fields "name:string" --check roles`;
+Ex.: bun run scaffold user renameUser command --route "users/:id/name" --method put --fields "name:string" --check roles`;
 
 const camelCase = /^[a-z][a-zA-Z0-9]*$/;
 const root = join(__dirname, "..", "..");
@@ -217,7 +217,7 @@ const main = () => {
       ...written.map((file) => `  ${relative(root, file)}`),
       "",
       "Falta: as regras (domain/), o repositório e as respostas de erro no Swagger;",
-      "o teste gerado é só o começo. Rode yarn contracts:build (na raiz) para os apps verem o contrato.",
+      "o teste gerado é só o começo. Rode bun run contracts:build (na raiz) para os apps verem o contrato.",
       ...notes,
     ].join("\n"),
   );

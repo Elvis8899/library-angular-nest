@@ -1,4 +1,4 @@
-// The files `yarn scaffold` writes for one use case, as text. Pure, so the
+// The files `bun run scaffold` writes for one use case, as text. Pure, so the
 // spec can check them without touching the disk; cli.ts writes them
 
 export type UseCaseKind = "command" | "query";

@@ -43,7 +43,7 @@ export async function seed(
   return "seeded";
 }
 
-// Run by `yarn seed` (prisma db seed), not when a test imports seed()
+// Run by `bun run seed` (prisma db seed), not when a test imports seed()
 /* istanbul ignore next */
 if (require.main === module) {
   const prisma = new PrismaClient({ adapter: createPrismaAdapter() });

@@ -62,7 +62,7 @@ const deleteBuckets = async (
 
 /**
  * Copies the migrated test database (DATABASE_URL, migrated by
- * `yarn test:migrate`) to one database per Vitest worker, so the suites can
+ * `bun run test:migrate`) to one database per Vitest worker, so the suites can
  * run in parallel. The copies and the workers' buckets (S3_BUCKET-<run>-
  * <worker>, created by the app) carry this run's id, so runs at the same time
  * don't meet, and are removed when the run ends; a run also removes what a

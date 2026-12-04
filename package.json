@@ -28,6 +28,7 @@
     "kit:format": "bun run --cwd packages/kitRoutes format && bun run --cwd packages/kitServer format && bun run --cwd packages/kitEslintConfig format && bun run --cwd packages/kitAngular format && bun run --cwd packages/kitAngularTesting format",
     "kit:format:check": "bun run --cwd packages/kitRoutes format:check && bun run --cwd packages/kitServer format:check && bun run --cwd packages/kitEslintConfig format:check && bun run --cwd packages/kitAngular format:check && bun run --cwd packages/kitAngularTesting format:check",
     "changeset": "changeset",
+    "kit:version": "changeset version && bun install --lockfile-only",
     "kit:release": "bun run kit:build && changeset publish"
   },
   "devDependencies": {

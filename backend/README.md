@@ -8,11 +8,11 @@ See the [root README](../README.md) for setup, demo accounts and the Docker dev 
 
 | Command                                           | Description                                                                     |
 | ------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `yarn start:dev`                                  | Watch mode on port 3000                                                         |
-| `yarn build`                                      | Type-check, then compile to `dist/` with SWC (entry point: `dist/src/main.js`)  |
-| `yarn scaffold <module> <useCase> command\|query` | A use case's files: the use case, its binding, its contract and route, its spec |
-| `yarn lint`                                       | ESLint                                                                          |
-| `yarn migrate`                                    | Create and apply a migration (`prisma migrate dev`)                             |
+| `bun run start:dev`                                  | Watch mode on port 3000                                                         |
+| `bun run build`                                      | Type-check only: Bun runs `src/main.ts` itself, with no compiled output          |
+| `bun run scaffold <module> <useCase> command\|query` | A use case's files: the use case, its binding, its contract and route, its spec |
+| `bun run lint`                                       | ESLint                                                                          |
+| `bun run migrate`                                    | Create and apply a migration (`prisma migrate dev`)                             |
 | `npx prisma db seed`                              | Seed demo users and books                                                       |
 | `make dockerDev`                                  | Start the full dev stack with Docker Compose (run it from the repo root)        |
 
@@ -28,26 +28,26 @@ Tests run against a real PostgreSQL database (`library-test`):
 
 ```bash
 docker compose -f ../.docker/docker-compose-dev.yml up postgres -d
-yarn test:migrate
+bun run test:migrate
 ```
 
 | Command          | Runs                                                                     |
 | ---------------- | ------------------------------------------------------------------------ |
-| `yarn test:unit` | `*.unit-spec.ts`: command and query handlers with in-memory repositories |
-| `yarn test:inte` | `*.inte-spec.ts`: Prisma repositories against PostgreSQL                 |
-| `yarn test:e2e`  | `*.e2e-spec.ts`: the whole app (`createApp`) over HTTP with supertest    |
-| `yarn test:cov`  | All of the above. Fails below 100% coverage. This is what CI runs.       |
+| `bun run test:unit` | `*.unit-spec.ts`: command and query handlers with in-memory repositories |
+| `bun run test:inte` | `*.inte-spec.ts`: Prisma repositories against PostgreSQL                 |
+| `bun run test:e2e`  | `*.e2e-spec.ts`: the whole app (`createApp`) over HTTP with supertest    |
+| `bun run test:cov`  | All of the above. Fails below 100% coverage. This is what CI runs.       |
 
-The tests run on [Vitest](https://vitest.dev) (`vitest.config.mts`), which compiles them with SWC and doesn't check their types; `yarn typecheck` does, and CI runs it.
+The tests run on [Vitest](https://vitest.dev) (`vitest.config.mts`), run on Bun (`bun --bun vitest`), which strips their types without checking them; `bun run typecheck` does, and CI runs it.
 
 The suites run in parallel, on half the CPUs. Before the integration and e2e suites start, `test/globalSetup.ts` copies `library-test` to one database per Vitest worker (`library-test-1`, `library-test-2`…), so `library-test` itself must be migrated and have no other connections. The copies are made again on every run.
 
 To run a single file or test, call Vitest without `--coverage`. The scripts check coverage thresholds, which fail on partial runs:
 
 ```bash
-npx env-cmd -f .env.test vitest run test/modules/user/document.unit-spec.ts
-npx env-cmd -f .env.test vitest run -t "test name" <file>
-yarn test:watch               # reruns the suites a change affects
+bun --env-file=.env.test --bun vitest run test/modules/user/document.unit-spec.ts
+bun --env-file=.env.test --bun vitest run -t "test name" <file>
+bun run test:watch               # reruns the suites a change affects
 ```
 
 ## Code organisation

@@ -1,6 +1,6 @@
 # Coding Style
 
-Conventions for `frontend`. Most of them are enforced by tooling. Run `yarn lint` and `yarn prettier` before committing.
+Conventions for `frontend`. Most of them are enforced by tooling. Run `bun run lint` and `bun run prettier` before committing.
 
 ## Formatting
 

@@ -1,5 +1,5 @@
 // Writes src/oxlintBase.ts, kitConfig's rules in Oxlint's names, which
-// kitOxlintConfig starts from: `yarn oxlint:base` after a change to
+// kitOxlintConfig starts from: `bun run oxlint:base` after a change to
 // kitConfig or a typescript-eslint or Oxlint update (oxlint.spec.ts fails
 // until then)
 import migrate from "@oxlint/migrate";

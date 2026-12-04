@@ -30,8 +30,8 @@ How a backend command or query is written, fp-ts in one page: [`docs/handlerPipe
 ### Requirements
 
 - Docker with Compose, for PostgreSQL (or the full dev stack)
-- Node 26 for both apps (the root `.nvmrc`)
-- Yarn 1.22
+- Bun 1.4.5 (the root `package.json`'s `packageManager`): the package manager, and the backend's runtime
+- Node 26 for the frontend's Angular CLI (the root `.nvmrc`)
 
 ### Option A: Docker dev stack
 
@@ -58,13 +58,13 @@ Grafana (`admin`/`admin`) opens with the Prometheus data source and two dashboar
 ### Option B: run the backend on the host
 
 ```bash
-yarn install            # at the repository root, once: both apps and packages/contracts
+bun install            # at the repository root, once: both apps and packages/contracts
 cd backend
 docker compose -f ../.docker/docker-compose-dev.yml up postgres -d
 cp .env.example .env    # then set DATABASE_URL to localhost, see the comment in the file
-yarn migrate            # apply migrations
+bun run migrate            # apply migrations
 npx prisma db seed      # demo users and books (runs automatically when migrate creates the database)
-yarn start:dev          # http://localhost:3000, Swagger at /swagger
+bun run start:dev          # http://localhost:3000, Swagger at /swagger
 ```
 
 `JWT_SECRET_KEY` and `JWT_REFRESH_SECRET` are required, and each must be at least 32 characters. The values in `.env.example` are for local development only. Generate real ones with `openssl rand -base64 48`.
@@ -73,9 +73,9 @@ yarn start:dev          # http://localhost:3000, Swagger at /swagger
 
 ```bash
 nvm use                 # Node 26
-yarn install            # at the repository root, if not done yet
+bun install            # at the repository root, if not done yet
 cd frontend
-yarn start              # http://localhost:4200, proxies /v1 to localhost:3000
+bun run start              # http://localhost:4200, proxies /v1 to localhost:3000
 ```
 
 ### Demo accounts
@@ -92,14 +92,14 @@ The seed creates two users and a few books:
 ```bash
 # Backend: needs the PostgreSQL container running
 cd backend
-yarn test:migrate       # apply migrations to the library-test database
-yarn test:cov           # unit + integration + e2e, requires 100% coverage
+bun run test:migrate       # apply migrations to the library-test database
+bun run test:cov           # unit + integration + e2e, requires 100% coverage
 
 # Frontend
 cd frontend
-yarn test               # Vitest, requires 100% coverage
-yarn lint
-yarn lint:styles        # Stylelint
+bun run test               # Vitest, requires 100% coverage
+bun run lint
+bun run lint:styles        # Stylelint
 ```
 
 The backend suites run in parallel: before they start, each test worker gets its own copy of `library-test` (`library-test-1`, `library-test-2`…), so nothing else may be connected to `library-test` while they run (close pgAdmin's connection to it, for example). See each app's README for running a single suite or test.
@@ -182,7 +182,7 @@ The project's name is in a few places:
      frontend/src/app/pages/{books,rentals}
    ```
 2. `git grep -n -i "lending example"` lists what's left in the core, each marked with a `Lending example` comment: the module registrations, events and test fakes, the test ids, the seed, the `User` relation in the schema, the menu, routes and their spec, the translations and the `user.hasActiveRentals` error. Delete each marked line or block. `RealUserRepository.deleteById` becomes a plain delete, as its comment says.
-3. In `backend/`: `yarn migrate --name remove_lending_example` (drops the tables) and `yarn generate`. Then `yarn lint --fix`, `yarn test:cov`, and `yarn lint` and `yarn test` in `frontend/`. Both pass without the example, at full coverage.
+3. In `backend/`: `bun run migrate --name remove_lending_example` (drops the tables) and `bun run generate`. Then `bun run lint --fix`, `bun run test:cov`, and `bun run lint` and `bun run test` in `frontend/`. Both pass without the example, at full coverage.
 
 Then add your own modules: [`CLAUDE.md`](CLAUDE.md) has an "Adding a feature" checklist.
 

@@ -109,7 +109,7 @@ describe("kitOxlintConfig", () => {
     expect(config.overrides?.at(-1)).toBe(scripts);
   });
 
-  it("Should start from kitConfig's rules (yarn oxlint:base when this fails)", async () => {
+  it("Should start from kitConfig's rules (bun run oxlint:base when this fails)", async () => {
     expect(oxlintBase).toEqual(await generatedBase());
   });
 });
