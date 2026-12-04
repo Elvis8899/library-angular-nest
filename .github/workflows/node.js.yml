@@ -188,8 +188,9 @@ jobs:
 
   badges:
     needs: [build, frontend]
-    # Pull requests would replace the badges with their own coverage
-    if: github.event_name == 'push'
+    # Only main's coverage: a pull request or another branch would replace
+    # the badges with its own
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
 
     steps:
@@ -219,7 +220,7 @@ jobs:
       - name: ⚙️ Generating coverage badges
         uses: jpb06/coverage-badges-action@6bebba3f008cb03c2be0ff9b148c663df30cde4b # v1.4.11
         with:
-          branches: "*"
+          branches: main
           target-branch: badges
           # The part of the path matched by ** names each badge folder:
           # badges/backend and badges/frontend
