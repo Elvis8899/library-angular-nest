@@ -70,9 +70,9 @@ describe("[Unit] Metrics server", () => {
     const { server, url } = await listen(new Registry());
     try {
       const port = Number(new URL(url).port);
+      // The code, not the message, which is Node's and not Bun's
       await expect(
         startMetricsServer(new Registry(), port, "127.0.0.1"),
-      // The code, not the message, which is Node's and not Bun's
       ).rejects.toMatchObject({ code: "EADDRINUSE" });
     } finally {
       server.close();

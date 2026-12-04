@@ -202,6 +202,7 @@ jobs:
           # ng test doesn't check the specs' types
           bun run typecheck
           bun run test --watch=false
+          bun run build
 
       - name: Upload coverage summary
         uses: actions/upload-artifact@v7
