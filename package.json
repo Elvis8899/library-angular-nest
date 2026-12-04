@@ -32,7 +32,7 @@
     "kit:release": "bun run kit:build && changeset publish"
   },
   "devDependencies": {
-    "@changesets/cli": "^2.31.1",
+    "@changesets/cli": "^3.1.0",
     "husky": "^9.1.7",
     "prettier": "^3.10.2",
     "prettier-plugin-organize-imports": "^4.3.0",
