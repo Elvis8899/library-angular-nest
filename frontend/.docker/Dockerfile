@@ -1,7 +1,14 @@
 # Production image for the web app: nginx serving the Angular build, and
 # proxying the API (its config is mounted from the root .docker/nginx.conf).
-# Build context: the repository root. CI builds it and pushes it to GHCR (the
-# frontend-image job); the server only pulls it.
+# Two ways to build it, the same image either way:
+# - CI (the frontend-image job) copies the frontend job's checked build into
+#   nginx, the build itself as the context, and pushes it to GHCR, which the
+#   server only pulls:
+#     docker build --target prebuilt -f frontend/.docker/Dockerfile frontend/dist/frontend/browser
+# - by default, from the sources, the context being the repository root:
+#     docker build -f frontend/.docker/Dockerfile .
+
+FROM nginx:1.31.0 AS web
 
 FROM node:26-slim AS builder
 # Node 26's images come without Yarn (or Corepack): install the root
@@ -28,9 +35,13 @@ RUN yarn workspace @elvis8899/kit-routes build \
   && yarn workspace @elvis8899/kit-angular build \
   && yarn workspace @library/contracts build
 WORKDIR /app/frontend
-# No type or template checks: CI's `yarn build` runs them beside it, and a
-# commit that fails them is never deployed
+# No type or template checks: they're CI's, which deploys only its own image
 RUN yarn build:unchecked
 
-FROM nginx:1.31.0
+# CI's: the context is a build made beforehand (frontend/dist/frontend/browser)
+FROM web AS prebuilt
+COPY . /usr/share/nginx/html
+
+# The default: built from the sources above
+FROM web
 COPY --from=builder /app/frontend/dist/frontend/browser /usr/share/nginx/html

@@ -186,6 +186,16 @@ jobs:
           name: frontend-coverage
           path: frontend/coverage/frontend/coverage-summary.json
 
+      # The checked build, which the frontend-image job puts into nginx
+      - name: Upload the build
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@v7
+        with:
+          name: frontend-build
+          path: frontend/dist/frontend/browser
+          include-hidden-files: true
+          retention-days: 7
+
   badges:
     needs: [build, frontend]
     # Only main's coverage: a pull request or another branch would replace
@@ -231,14 +241,13 @@ jobs:
       - name: ⬆️ Push badges branch
         run: git push origin badges
 
-  # The production frontend image (nginx with the build), pushed to GHCR as
-  # ghcr.io/<owner>/<repository>/frontend:<commit> for the server to pull:
-  # the server never builds the frontend. Public, so the server pulls it
-  # without logging in (README, "Deploying", for making it private). Runs
-  # beside the tests, so deploy waits for no extra minutes; an image of a
-  # commit that fails them is never deployed. The build cache is the
-  # :buildcache tag, beside the image
+  # The production frontend image: nginx with the frontend job's build,
+  # pushed to GHCR as ghcr.io/<owner>/<repository>/frontend:<commit> for the
+  # server to pull: the server never builds the frontend. Public, so the
+  # server pulls it without logging in (README, "Deploying", for making it
+  # private). An image of a commit that fails the tests is never deployed
   frontend-image:
+    needs: frontend
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     permissions:
@@ -248,21 +257,26 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Download the build
+        uses: actions/download-artifact@v8
+        with:
+          name: frontend-build
+          path: frontend/dist/frontend/browser
+
+      # The Dockerfile's prebuilt stage, the build as its context
       - name: Build and push the frontend image
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           image="ghcr.io/${GITHUB_REPOSITORY,,}/frontend"
           echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          # The docker-container driver, which can export the cache
-          docker buildx create --use
-          docker buildx build \
+          docker build \
             --file frontend/.docker/Dockerfile \
+            --target prebuilt \
             --tag "$image:$GITHUB_SHA" \
             --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
-            --cache-from "type=registry,ref=$image:buildcache" \
-            --cache-to "type=registry,ref=$image:buildcache,mode=max" \
-            --push .
+            frontend/dist/frontend/browser
+          docker push "$image:$GITHUB_SHA"
 
   # Starts deploying the tested commit and ends once the server has taken it:
   # the server's deploy hook (make serverHook) runs make dockerDeploy in the
