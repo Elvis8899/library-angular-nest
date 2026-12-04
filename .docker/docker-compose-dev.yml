@@ -2,7 +2,7 @@ name: "library-dev"
 
 services:
   nginx:
-    image: nginx:1.31.8
+    image: nginx:1.31.10
     # restart: always
     ports:
       - "3000:80"
@@ -132,16 +132,18 @@ services:
 
   # The machine's disk, memory, CPU and network
   node-exporter:
-    image: prom/node-exporter:v1.12.1
+    image: prom/node-exporter:v1.13.1
     command: ["--path.rootfs=/host"]
     pid: host
     volumes:
       - /:/host:ro,rslave
 
   postgres-exporter:
-    image: prometheuscommunity/postgres-exporter:v0.20.1
+    image: prometheuscommunity/postgres-exporter:v0.21.1
+    # The address as a flag (its DATA_SOURCE_URI variable goes in v0.22);
+    # the credentials stay variables, which /proc doesn't show
+    command: ["--datasource.uri=postgres:5432/library?sslmode=disable"]
     environment:
-      DATA_SOURCE_URI: postgres:5432/library?sslmode=disable
       DATA_SOURCE_USER: user
       DATA_SOURCE_PASS: password
     depends_on:
