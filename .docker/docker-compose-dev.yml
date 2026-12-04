@@ -2,7 +2,7 @@ name: "library-dev"
 
 services:
   nginx:
-    image: nginx:1.31.8
+    image: nginx:1.31.10
     # restart: always
     ports:
       - "3000:80"
