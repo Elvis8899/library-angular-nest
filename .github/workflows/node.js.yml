@@ -211,6 +211,8 @@ jobs:
     # the badges with its own
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    # One push to the branch at a time
+    concurrency: badges
 
     steps:
       - uses: actions/checkout@v7
@@ -219,36 +221,39 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           name: backend-coverage
-          path: backend/coverage
+          path: ${{ runner.temp }}/coverage/backend
 
       - name: Download frontend coverage summary
         uses: actions/download-artifact@v8
         with:
           name: frontend-coverage
-          path: frontend/coverage/frontend
+          path: ${{ runner.temp }}/coverage/frontend
 
-      - name: 🔴 Delete remote badges branch
-        # The branch does not exist on the first run
-        run: git push origin --delete badges || true
+      # shields.io endpoint files, which the README's badges read
+      - name: Write the badges
+        run: |
+          for app in backend frontend; do
+            node .github/coverageBadges.js "$RUNNER_TEMP/coverage/$app/coverage-summary.json" "$RUNNER_TEMP/badges/$app"
+          done
 
-      - name: ➕ Create badges branch
-        run: git checkout -b badges
-
-      # Pinned to a commit: a third-party action runs with this job's push
-      # access, and Dependabot updates the hash together with the comment
-      - name: ⚙️ Generating coverage badges
-        uses: jpb06/coverage-badges-action@6bebba3f008cb03c2be0ff9b148c663df30cde4b # v1.4.11
-        with:
-          branches: main
-          target-branch: badges
-          # The part of the path matched by ** names each badge folder:
-          # badges/backend and badges/frontend
-          coverage-summary-path: |
-            ./**/coverage/coverage-summary.json
-            ./**/coverage/frontend/coverage-summary.json
-
-      - name: ⬆️ Push badges branch
-        run: git push origin badges
+      # The branch holds only the badges, one commit per change
+      - name: Commit them to the badges branch
+        env:
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+        run: |
+          export GIT_INDEX_FILE="$RUNNER_TEMP/badges.index"
+          (cd "$RUNNER_TEMP/badges" && git --git-dir="$GITHUB_WORKSPACE/.git" --work-tree=. add --all)
+          tree=$(git write-tree)
+          parent=()
+          if git fetch --depth=1 origin badges 2>/dev/null; then
+            [ "$(git rev-parse 'FETCH_HEAD^{tree}')" = "$tree" ] && { echo "No change"; exit 0; }
+            parent=(-p FETCH_HEAD)
+          fi
+          commit=$(git commit-tree "$tree" "${parent[@]}" -m "Coverage badges of $GITHUB_SHA")
+          git push origin "$commit:refs/heads/badges"
 
   # The production frontend image: nginx with the frontend job's build,
   # pushed to GHCR as ghcr.io/<owner>/<repository>/frontend:<commit> for the
