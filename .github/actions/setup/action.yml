@@ -1,0 +1,46 @@
+name: Set up the workspace
+description: >-
+  Node (the Angular CLI) and Bun (everything else), the workspace installed
+  from Bun's cached package store, with the kit and the contracts built (the
+  install's postinstall). With version-patch, the release's new versions
+  (the version job's patch) are applied first, so the jobs check the tree
+  that will be published
+
+inputs:
+  version-patch:
+    description: "'true' to apply the version job's patch before installing"
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    - name: Apply the new versions
+      if: inputs.version-patch == 'true'
+      uses: actions/download-artifact@v8
+      with:
+        name: version-patch
+        path: ${{ runner.temp }}/version
+    - if: inputs.version-patch == 'true'
+      shell: bash
+      run: git apply "$RUNNER_TEMP/version/version.patch"
+
+    - name: Use Node.js from .nvmrc
+      uses: actions/setup-node@v7
+      with:
+        node-version-file: .nvmrc
+    - name: Use Bun from package.json's packageManager
+      uses: oven-sh/setup-bun@v2
+      with:
+        bun-version-file: package.json
+
+    # Bun's package store, not node_modules: from it, an install takes a
+    # second or two, and node_modules starts clean in every job
+    - name: Restore Bun's package store
+      uses: actions/cache@v6
+      with:
+        path: ~/.bun/install/cache
+        key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+        restore-keys: bun-${{ runner.os }}-
+    - name: Install, building the kit and the contracts
+      shell: bash
+      run: bun install --frozen-lockfile

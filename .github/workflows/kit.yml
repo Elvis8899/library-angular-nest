@@ -1,72 +1,362 @@
-name: Kit
+# The repository's one workflow: it checks every push and pull request to
+# main and, on main, writes the coverage badges, builds the frontend's
+# image, deploys and releases the kit. Named kit.yml because npm trusts
+# this file, by name, to publish the @elvis8899/kit-* packages
+# (packages/README.md): renaming it means changing each package's trusted
+# publisher on npmjs.com first
+name: CI
 
-# Releases the @elvis8899/kit-* packages (packages/kit*) to npmjs.com from
-# main (packages/README.md), once Node.js CI, which checks them, has passed
-# on a push to main. Stays in this file: npm trusts kit.yml, by name, to
-# publish them
 on:
-  workflow_run:
-    workflows: ["Node.js CI"]
-    types: [completed]
+  push:
     branches: ["main"]
-  # By hand, from Actions → Kit → Run workflow: a release whose run didn't
-  # start it (the release job publishes only versions npm doesn't have)
+  pull_request:
+    branches: ["main"]
+  # By hand, from Actions → CI → Run workflow, on main: what a push to main
+  # does, e.g. to publish versions a failed release left unpublished
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  # Changesets: while changesets are pending on main, opens (or updates) the
-  # "Version the kit" pull request that applies them (versions, changelogs);
-  # once it's merged, publishes every kit package whose version isn't on
-  # npm yet. npm trusted publishing: no token, npm trusts this workflow
-  # (GitHub's OIDC identity, id-token) for each package whose settings name
-  # it, so a new package's first version is published by hand once
-  # (packages/README.md)
-  release:
-    # After a passing run of a push to main, while its commit is still main's
-    # head (github.sha, for a workflow_run: main's head when the run ended).
-    # Changesets' action bases the pull request's branch and the tags on
-    # github.sha, so the release is of the tested commit; a newer commit's
-    # own run releases it instead
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.event == 'push' &&
-      github.event.workflow_run.head_sha == github.sha)
+  # On main, pending changesets (.changeset/*.md) are released: this job
+  # applies them (changeset version: versions, changelogs, bun.lock)
+  # without committing and hands the change to the other jobs as a patch,
+  # so they check the tree the release job then commits and publishes.
+  # Otherwise (a pull request, or none pending) it finds nothing, and the
+  # jobs check the commit as it is
+  version:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      pull-requests: write
-      # The OIDC identity npm trusts, which also signs the provenance
-      id-token: write
+    outputs:
+      pending: ${{ steps.pending.outputs.pending }}
     steps:
-      # main at github.sha: the tested commit, on its branch
       - uses: actions/checkout@v7
-      - name: Check it's the tested commit
-        if: github.event_name == 'workflow_run'
-        env:
-          TESTED: ${{ github.event.workflow_run.head_sha }}
-        run: test "$(git rev-parse HEAD)" = "$TESTED"
-      - name: Use Node.js from .nvmrc
-        uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
+      - name: Look for pending changesets
+        id: pending
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: |
+          for file in .changeset/*.md; do
+            if [ "$file" != .changeset/README.md ]; then
+              echo "pending=true" >> "$GITHUB_OUTPUT"
+              break
+            fi
+          done
       - name: Use Bun from package.json's packageManager
+        if: steps.pending.outputs.pending == 'true'
         uses: oven-sh/setup-bun@v2
         with:
           bun-version-file: package.json
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
-      - name: Version or publish
+      # Changesets' CLI is all it needs: no build, so no install scripts
+      - name: Apply them
+        if: steps.pending.outputs.pending == 'true'
+        run: |
+          bun install --frozen-lockfile --ignore-scripts
+          bun run kit:version
+          git add --all
+          git diff --cached --binary > "$RUNNER_TEMP/version.patch"
+          git diff --cached --stat
+      - name: Upload the patch
+        if: steps.pending.outputs.pending == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: version-patch
+          path: ${{ runner.temp }}/version.patch
+          if-no-files-found: error
+
+  # The kit, the contracts and the backend
+  backend:
+    needs: version
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        # Production's major (docker-compose.yml)
+        image: postgres:18
+        env:
+          POSTGRES_USER: user
+          POSTGRES_PASSWORD: password
+          POSTGRES_DB: library-test
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          version-patch: ${{ needs.version.outputs.pending }}
+
+      # S3-compatible storage for the files (as in the dev compose file).
+      # A service container can't be given SeaweedFS's command, so it
+      # starts here; the API creates its buckets
+      - name: Start the file storage
+        run: |
+          docker run -d --name storage -p 8333:8333 \
+            -e AWS_ACCESS_KEY_ID=storage -e AWS_SECRET_ACCESS_KEY=storage-password \
+            chrislusf/seaweedfs:4.56 mini -dir=/data
+          for i in $(seq 1 60); do
+            # Any answer (403 without credentials) means it's up
+            curl -s -o /dev/null localhost:8333 && exit 0
+            sleep 1
+          done
+          docker logs storage
+          exit 1
+
+      # The @elvis8899/kit-* packages (packages/kit*), which the release job
+      # publishes
+      - name: Kit
+        run: |
+          bun run kit:format:check
+          # TypeScript 7 over the sources and the specs (the build is 6's)
+          bun run kit:typecheck
+          bun run kit:test
+
+      - name: Contracts
+        working-directory: packages/contracts
+        run: |
+          bun run format:check
+          bun run test
+
+      - name: Backend
+        working-directory: backend
+        run: |
+          bun run generate
+          bun run test:migrate
+          # Fails when prisma/schema has changes no migration creates
+          bun run migrate:check
+          # Bun and Vite only strip the types, so check them here
+          bun run typecheck
+          bun run lint:check
+          bun run test:cov
+
+      # The tests never run main.ts, so check that the API starts as the
+      # image runs it
+      - name: Start the app
+        working-directory: backend
+        run: |
+          LOG_LEVEL=info bun --env-file=.env.test src/main.ts &
+          for i in $(seq 1 30); do
+            curl -fs localhost:3000/check/status && exit 0
+            sleep 1
+          done
+          exit 1
+
+      - name: Upload coverage summary
+        uses: actions/upload-artifact@v7
+        with:
+          name: backend-coverage
+          path: backend/coverage/coverage-summary.json
+          if-no-files-found: error
+
+  frontend:
+    needs: version
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          version-patch: ${{ needs.version.outputs.pending }}
+
+      # Angular's build cache (on in CI too, angular.json), saved by every run
+      # and restored from the latest one with the same dependencies; GitHub
+      # drops the least recently used past its 10 GB
+      - name: Restore Angular's build cache
+        uses: actions/cache@v6
+        with:
+          path: frontend/.angular/cache
+          key: angular-${{ runner.os }}-${{ hashFiles('bun.lock') }}-${{ github.sha }}
+          restore-keys: angular-${{ runner.os }}-${{ hashFiles('bun.lock') }}-
+
+      - name: Lint, test and build
+        working-directory: frontend
+        run: |
+          bun run lint:check
+          bun run lint:styles
+          # ng test doesn't check the specs' types
+          bun run typecheck
+          bun run test --watch=false
+          bun run build
+
+      - name: Upload coverage summary
+        uses: actions/upload-artifact@v7
+        with:
+          name: frontend-coverage
+          path: frontend/coverage/frontend/coverage-summary.json
+          if-no-files-found: error
+
+      # The checked build, which the frontend-image job puts into nginx
+      - name: Upload the build
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v7
+        with:
+          name: frontend-build
+          path: frontend/dist/frontend/browser
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+
+  # Releases the kit once everything passed: commits the version job's
+  # patch to main as "Version the kit" (refused when main has moved on
+  # since this run's commit: the newer commit's run releases instead, so
+  # npm never gets a version main doesn't record), then publishes every kit
+  # package whose version npm doesn't have, with its tag and GitHub release.
+  # Without pending changesets it only publishes what npm lacks, usually
+  # nothing. npm trusted publishing: no token, npm trusts this file
+  # (GitHub's OIDC identity, id-token) for each package whose settings name
+  # it, so a new package's first version is published by hand once
+  # (packages/README.md). The commit, pushed with the workflow's token,
+  # starts no run: its content is what this run checked
+  release:
+    needs: [version, backend, frontend]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    # One release at a time
+    concurrency: release
+    permissions:
+      contents: write
+      # The OIDC identity npm trusts, which also signs the provenance
+      id-token: write
+
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          version-patch: ${{ needs.version.outputs.pending }}
+
+      - name: Commit the new versions to main
+        if: needs.version.outputs.pending == 'true'
+        env:
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+        run: |
+          git add --all
+          git commit -m "Version the kit"
+          git push origin HEAD:main
+
+      # With no changeset left, Changesets' action only publishes: the
+      # script builds the kit and runs changeset publish, then the action
+      # pushes the new tags and writes their GitHub releases
+      - name: Publish what npm doesn't have
         uses: changesets/action@v2
         with:
-          # The new versions, then bun.lock, which lists the workspaces' versions
-          version-script: bun run kit:version
-          # Builds the kit, then publishes what npm doesn't have
           publish-script: bun run kit:release
-          pr-title: Version the kit
-          commit-message: Version the kit
         env:
           NPM_CONFIG_PROVENANCE: "true"
+
+  badges:
+    needs: [backend, frontend]
+    # Only main's coverage: a pull request would replace the badges with
+    # its own
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    # One push to the branch at a time
+    concurrency: badges
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Download backend coverage summary
+        uses: actions/download-artifact@v8
+        with:
+          name: backend-coverage
+          path: ${{ runner.temp }}/coverage/backend
+
+      - name: Download frontend coverage summary
+        uses: actions/download-artifact@v8
+        with:
+          name: frontend-coverage
+          path: ${{ runner.temp }}/coverage/frontend
+
+      # shields.io endpoint files, which the README's badges read
+      - name: Write the badges
+        run: |
+          for app in backend frontend; do
+            node .github/coverageBadges.js "$RUNNER_TEMP/coverage/$app/coverage-summary.json" "$RUNNER_TEMP/badges/$app"
+          done
+
+      # The branch holds only the badges, one commit per change
+      - name: Commit them to the badges branch
+        env:
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+        run: |
+          export GIT_INDEX_FILE="$RUNNER_TEMP/badges.index"
+          (cd "$RUNNER_TEMP/badges" && git --git-dir="$GITHUB_WORKSPACE/.git" --work-tree=. add --all)
+          tree=$(git write-tree)
+          parent=()
+          if git fetch --depth=1 origin badges 2>/dev/null; then
+            [ "$(git rev-parse 'FETCH_HEAD^{tree}')" = "$tree" ] && { echo "No change"; exit 0; }
+            parent=(-p FETCH_HEAD)
+          fi
+          commit=$(git commit-tree "$tree" "${parent[@]}" -m "Coverage badges of $GITHUB_SHA")
+          git push origin "$commit:refs/heads/badges"
+
+  # The production frontend image: nginx with the frontend job's build,
+  # pushed to GHCR as ghcr.io/<owner>/<repository>/frontend:<commit> for the
+  # server to pull: the server never builds the frontend. Public, so the
+  # server pulls it without logging in (README, "Deploying", for making it
+  # private). An image of a commit that fails the tests is never deployed
+  frontend-image:
+    needs: [backend, frontend]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Download the build
+        uses: actions/download-artifact@v8
+        with:
+          name: frontend-build
+          path: frontend/dist/frontend/browser
+
+      # The Dockerfile's prebuilt stage, the build as its context
+      - name: Build and push the frontend image
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}/frontend"
+          echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker build \
+            --file frontend/.docker/Dockerfile \
+            --target prebuilt \
+            --tag "$image:$GITHUB_SHA" \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            frontend/dist/frontend/browser
+          docker push "$image:$GITHUB_SHA"
+
+  # Starts deploying the tested commit and ends once the server has taken it:
+  # the server's deploy hook (make serverHook) runs make dockerDeploy in the
+  # background, one at a time, queueing a newer commit behind the running
+  # one. How it ended is at /hooks/deploy/status and in .docker/deploy.log.
+  # Skipped until the repository's DEPLOY_URL variable is set
+  deploy:
+    needs: frontend-image
+    if: vars.DEPLOY_URL != ''
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 5
+    permissions: {}
+
+    steps:
+      - name: 🚀 Deploy
+        env:
+          URL: ${{ vars.DEPLOY_URL }}
+          TOKEN: ${{ secrets.DEPLOY_TOKEN }}
+        run: |
+          curl -fsS -X POST -H "Authorization: Bearer $TOKEN" "$URL/hooks/deploy?ref=$GITHUB_SHA"
+          echo

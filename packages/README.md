@@ -26,16 +26,15 @@ Every change that should reach the apps goes with a changeset (`bun run changese
 
 ## Releasing
 
-Node.js CI (`.github/workflows/node.js.yml`) checks the kit on every pull request and push, in its `build` job: `bun run kit:format:check`, `bun run kit:typecheck` and `bun run kit:test`, beside the apps' suites. `.github/workflows/kit.yml` only releases: its `release` job starts when a Node.js CI run of a push to main passes (`workflow_run`), checks out that commit (main's head; when main has moved on since, it skips, and the newer commit's run releases), and with Changesets' action does one of two things:
+A push to main releases the changesets it carries, in the repository's one workflow, CI (`.github/workflows/kit.yml`), which also checks the kit on every pull request and push, in its `backend` job (`bun run kit:format:check`, `bun run kit:typecheck`, `bun run kit:test`, beside the apps' suites):
 
-- with changesets pending, it opens or updates a pull request, "Version the kit", that applies them: the new version in each `package.json`, the changelogs, the changesets deleted. Merging it is the release.
-- with none pending, it publishes to npm each kit package whose version isn't there yet (`bun run kit:release`: the build, then `changeset publish`), with a provenance statement, and tags the commit (`@elvis8899/kit-routes@0.1.0`…).
+1. Its `version` job applies the pending changesets (`bun run kit:version`: the new version in each `package.json`, the changelogs, `bun.lock`, the changesets deleted) without committing, and hands the change to the other jobs as a patch.
+2. The `backend` and `frontend` jobs check that versioned tree. If any fails, nothing is committed or published, and the changesets stay pending for the next push.
+3. Once both pass, the `release` job commits the change to main as "Version the kit" and pushes it (refused when main has moved on since the run's commit: the newer push's run releases instead, so npm never gets a version main doesn't record), then publishes each kit package whose version npm doesn't have (`bun run kit:release`: the build, then `changeset publish`), with a provenance statement, a tag (`@elvis8899/kit-routes@0.1.0`…) and a GitHub release.
 
-Without the pull request: `bun run kit:version` locally, commit, push to main; the push publishes once its Node.js CI run passes. A failed run releases nothing: the next passing one does, or Actions → Kit → Run workflow, on main.
+So after a push with changesets, main has one more commit than yours: pull before the next push. That commit is pushed with the workflow's own token, which starts no run; its content is what the run checked. A push without changesets publishes only what npm lacks, usually nothing, so a release whose publish failed goes out with the next push, or from Actions → CI → Run workflow, on main. Versioning by hand still works: `bun run kit:version` locally, commit, push, and the run publishes.
 
-The "Version the kit" pull request is pushed with the workflow's own token, which starts no workflow, so no checks run on it; merging it is a push to main like any other, whose Node.js CI run then starts the publish.
-
-npm authenticates the job by trusted publishing: no token or secret, npm trusts this repository's `kit.yml` for each package whose settings name it. npm only lets a package that exists name a trusted publisher, so **a new package's first version is published by hand**, then given its trusted publisher.
+npm authenticates the job by trusted publishing: no token or secret, npm trusts this repository's `kit.yml` for each package whose settings name it; that's why the whole CI is in a file of that name, and renaming it means changing each package's trusted publisher first. npm only lets a package that exists name a trusted publisher, so **a new package's first version is published by hand**, then given its trusted publisher.
 
 ### A new package's first publish
 
@@ -52,7 +51,6 @@ npm authenticates the job by trusted publishing: no token or secret, npm trusts 
    ```
 
 3. **Its trusted publisher.** On npmjs.com, the package → Settings → Trusted Publisher → GitHub Actions: owner `Elvis8899`, repository `library-angular-nest`, workflow `kit.yml`, no environment. From then on the `release` job publishes its versions.
-4. **Pull requests from Actions** (once). Settings → Actions → General → Workflow permissions: allow GitHub Actions to create and approve pull requests, so the job can open "Version the kit".
 
 To try a publish without the CI: `npm login`, then `npm publish --dry-run` in a package's folder lists what would go up (`dist/`, `src/` without specs, the README, the changelog, `package.json`); kit-angular publishes its `dist/` folder, the Angular Package Format ng-packagr writes (`publishConfig.directory`), so its dry run is `npm publish --dry-run` in `packages/kitAngular/dist` after `bun run build`; kit-angular-testing's the same, in `packages/kitAngularTesting/dist`.
 
