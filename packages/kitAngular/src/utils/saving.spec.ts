@@ -3,7 +3,7 @@ import { Logger, LogLevel } from "./logger";
 import {
   createInjectionContextFactory,
   SpectatorInjectionContext,
-} from "@openng/spectator/vitest";
+} from "@elvis8899/kit-angular-testing";
 import { EMPTY, of, Subject, throwError } from "rxjs";
 import {
   ErrorNotifier,

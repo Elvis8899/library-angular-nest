@@ -22,6 +22,7 @@
           "options": {
             "tsConfig": "tsconfig.spec.json",
             "include": ["src/**/*.spec.ts", "material/**/*.spec.ts"],
+            "setupFiles": ["src/testing/testSetup.ts"],
             "coverage": true,
             "coverageReporters": ["text-summary", "lcov"],
             "coverageInclude": ["src/**/*.ts", "material/src/**/*.ts"],

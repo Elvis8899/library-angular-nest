@@ -2,7 +2,7 @@ import { BreakpointObserver, BreakpointState } from "@angular/cdk/layout";
 import {
   createInjectionContextFactory,
   SpectatorInjectionContext,
-} from "@openng/spectator/vitest";
+} from "@elvis8899/kit-angular-testing";
 import { Subject } from "rxjs";
 import { injectIsSmallScreen, smallScreenQuery } from "./smallScreen";
 

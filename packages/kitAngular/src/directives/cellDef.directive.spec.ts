@@ -1,5 +1,5 @@
 import { Component, viewChild } from "@angular/core";
-import { createComponentFactory } from "@openng/spectator/vitest";
+import { createComponentFactory } from "@elvis8899/kit-angular-testing";
 import { CellDefDirective } from "./cellDef.directive";
 
 @Component({

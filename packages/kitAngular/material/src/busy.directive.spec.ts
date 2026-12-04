@@ -3,7 +3,7 @@ import { MatButton } from "@angular/material/button";
 import {
   createDirectiveFactory,
   SpectatorDirective,
-} from "@openng/spectator/vitest";
+} from "@elvis8899/kit-angular-testing";
 import { BusyDirective } from "./busy.directive";
 
 describe("BusyDirective", () => {

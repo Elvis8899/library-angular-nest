@@ -1,4 +1,4 @@
-import { createInjectionContextFactory } from "@openng/spectator/vitest";
+import { createInjectionContextFactory } from "@elvis8899/kit-angular-testing";
 import { injectListLimit, provideListLimit } from "./listLimit";
 
 describe("injectListLimit", () => {

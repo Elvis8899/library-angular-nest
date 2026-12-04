@@ -1,6 +1,6 @@
 import { signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
-import { createInjectionContextFactory } from "@openng/spectator/vitest";
+import { createInjectionContextFactory } from "@elvis8899/kit-angular-testing";
 import { objectUrlOf } from "./objectUrl";
 
 describe("objectUrlOf", () => {

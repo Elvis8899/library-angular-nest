@@ -1,6 +1,6 @@
 import { NgTemplateOutlet } from "@angular/common";
 import { Component } from "@angular/core";
-import { createComponentFactory } from "@openng/spectator/vitest";
+import { createComponentFactory } from "@elvis8899/kit-angular-testing";
 import {
   templateContext,
   TemplateContextDirective,

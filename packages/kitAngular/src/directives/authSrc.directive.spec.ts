@@ -4,7 +4,10 @@ import {
   provideHttpClientTesting,
 } from "@angular/common/http/testing";
 import { Component, signal } from "@angular/core";
-import { createComponentFactory, Spectator } from "@openng/spectator/vitest";
+import {
+  createComponentFactory,
+  Spectator,
+} from "@elvis8899/kit-angular-testing";
 import { AuthSrcDirective } from "./authSrc.directive";
 
 @Component({
