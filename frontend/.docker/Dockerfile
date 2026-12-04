@@ -8,7 +8,7 @@
 # - by default, from the sources, the context being the repository root:
 #     docker build -f frontend/.docker/Dockerfile .
 
-FROM nginx:1.31.8 AS web
+FROM nginx:1.31.10 AS web
 
 FROM oven/bun:1.4.5-debian AS bun
 
