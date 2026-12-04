@@ -8,7 +8,7 @@
 # - by default, from the sources, the context being the repository root:
 #     docker build -f frontend/.docker/Dockerfile .
 
-FROM nginx:1.31.0 AS web
+FROM nginx:1.31.8 AS web
 
 FROM node:26-slim AS builder
 # Node 26's images come without Yarn (or Corepack): install the root

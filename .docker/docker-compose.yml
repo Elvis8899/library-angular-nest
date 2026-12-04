@@ -27,7 +27,7 @@ services:
   # Renews the certificate twice a day when it's close to expiring. The first
   # one is issued by `make dockerCertificate`
   certbot:
-    image: certbot/certbot:v5.9.0
+    image: certbot/certbot:v5.10.0
     restart: always
     environment:
       DOMAIN: ${DOMAIN:?Set DOMAIN in .docker/.env}
@@ -76,7 +76,7 @@ services:
   # books' covers). Only the app reaches it, on the Docker network; back its
   # volume up with the database's
   storage:
-    image: chrislusf/seaweedfs:4.50
+    image: chrislusf/seaweedfs:4.56
     restart: always
     # Its Prometheus metrics on 9327, for the Docker network only
     command: mini -dir=/data -metricsPort=9327
@@ -132,7 +132,7 @@ services:
   # Scrapes the API's metrics server (app:9464) on the Docker network. Not
   # published: only Grafana reads it
   prometheus:
-    image: prom/prometheus:v3.15.1
+    image: prom/prometheus:v3.16.0
     restart: always
     volumes:
       - ./prometheus/prometheus.prod.yml:/etc/prometheus/prometheus.prod.yml:ro
@@ -193,7 +193,7 @@ services:
   # At https://<DOMAIN>/grafana/, with the Prometheus data source and the
   # dashboards in grafana/ (the same as the dev stack's)
   grafana:
-    image: grafana/grafana:13.2.4
+    image: grafana/grafana:13.3.2
     restart: always
     volumes:
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
