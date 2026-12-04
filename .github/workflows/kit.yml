@@ -64,7 +64,7 @@ jobs:
       - name: npm registry
         run: echo "registry=https://registry.npmjs.org/" > ~/.npmrc
       - name: Version or publish
-        uses: changesets/action@v1
+        uses: changesets/action@v2
         with:
           # The new versions, then bun.lock, which lists the workspaces' versions
           version: bun run kit:version
