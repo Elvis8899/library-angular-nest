@@ -1,0 +1,73 @@
+{
+  "name": "@elvis8899/kit-angular-testing",
+  "version": "0.1.0",
+  "description": "Angular specs on Vitest: a TestBed wrapper with Spectator's API, DOM matchers, and a stand-in for kit-angular's ApiService typed by an app's routes",
+  "keywords": [
+    "angular",
+    "testing",
+    "vitest",
+    "spectator",
+    "typescript"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Elvis8899/library-angular-nest.git",
+    "directory": "packages/kitAngularTesting"
+  },
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/types/elvis8899-kit-angular-testing.d.ts",
+      "default": "./dist/fesm2022/elvis8899-kit-angular-testing.mjs"
+    }
+  },
+  "publishConfig": {
+    "access": "public",
+    "directory": "dist"
+  },
+  "scripts": {
+    "build": "ng build",
+    "watch": "ng build --watch",
+    "typecheck": "tsc -p tsconfig.spec.json --noEmit",
+    "test": "ng test",
+    "format": "prettier --write src README.md",
+    "format:check": "prettier --check src README.md",
+    "prepack": "ng build"
+  },
+  "peerDependencies": {
+    "@angular/common": "^22.2.0",
+    "@angular/core": "^22.2.0",
+    "@angular/platform-browser": "^22.2.0",
+    "@elvis8899/kit-angular": "^0.1.0",
+    "@elvis8899/kit-routes": "^0.1.0",
+    "rxjs": "^7.8.0",
+    "vitest": "^5.0.0"
+  },
+  "dependencies": {
+    "tslib": "^2.8.1"
+  },
+  "devDependencies": {
+    "@angular/build": "^22.2.4",
+    "@angular/cdk": "^22.2.4",
+    "@angular/cli": "^22.2.4",
+    "@angular/common": "^22.2.3",
+    "@angular/compiler": "^22.2.3",
+    "@angular/compiler-cli": "^22.2.3",
+    "@angular/core": "^22.2.3",
+    "@angular/material": "^22.2.4",
+    "@angular/platform-browser": "^22.2.3",
+    "@angular/router": "^22.2.3",
+    "@elvis8899/kit-angular": "^0.1.0",
+    "@elvis8899/kit-routes": "^0.1.0",
+    "@vitest/coverage-v8": "^5.0.5",
+    "happy-dom": "^21.0.4",
+    "ng-packagr": "^22.2.0",
+    "prettier": "^3.9.10",
+    "prettier-plugin-organize-imports": "^4.3.0",
+    "rxjs": "^7.8.2",
+    "typescript": "~6.0.3",
+    "vitest": "^5.0.5",
+    "zod": "^4.6.7"
+  }
+}
