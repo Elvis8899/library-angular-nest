@@ -20,6 +20,7 @@
         "@elvis8899/kit-server": "^0.2.1",
         "@fastify/rate-limit": "^10.3.0",
         "@fastify/request-context": "^7.0.6",
+        "@library/contracts": "workspace:*",
         "@prisma/adapter-pg": "^7.10.1",
         "@prisma/client": "^7.10.1",
         "bcrypt": "^6.0.0",

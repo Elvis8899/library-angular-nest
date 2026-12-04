@@ -1,52 +1,55 @@
 # Production image for the API. Build context: the repository root.
 # Targets: `migrate` applies migrations and exits; the default (last) stage runs the API.
+# Bun runs the TypeScript itself (src/main.ts): there's no compiled API, only
+# the kit's and the contracts' builds, which the apps import.
 
-# Shared base: Prisma's engines need OpenSSL at build time and at runtime
-FROM node:26-slim AS base
+# Shared base: Prisma's schema engine (migrations) needs OpenSSL. The Bun
+# version is the root package.json's packageManager's
+FROM oven/bun:1.4.5-debian AS base
 RUN apt-get update -y \
   && apt-get install -y --no-install-recommends openssl dumb-init \
   && rm -rf /var/lib/apt/lists/*
-# Node 26's images come without Yarn (or Corepack): install the root
-# package.json's packageManager version
-RUN npm install -g yarn@1.22.22
 WORKDIR /app
 
-# The workspace's manifests with only the API and the contracts in it
+# Every workspace's manifest: bun.lock is the whole workspace's, and
+# `bun install --filter` installs only what the API and the packages it
+# builds need from it (no pruneWorkspace.js, which a frozen bun.lock refuses)
 FROM base AS manifests
-COPY package.json yarn.lock .docker/pruneWorkspace.js ./
+COPY package.json bun.lock bunfig.toml ./
 COPY backend/package.json backend/
+COPY frontend/package.json frontend/
 COPY packages/kitRoutes/package.json packages/kitRoutes/
 COPY packages/kitServer/package.json packages/kitServer/
 COPY packages/kitEslintConfig/package.json packages/kitEslintConfig/
+COPY packages/kitAngular/package.json packages/kitAngular/
+COPY packages/kitAngularTesting/package.json packages/kitAngularTesting/
 COPY packages/contracts/package.json packages/contracts/
-RUN node pruneWorkspace.js backend && rm pruneWorkspace.js
 
-# Build the kit and the contracts, generate the Prisma client into prisma/generated, then
-# compile it with the app into backend/dist/ with SWC, which skips the type
-# check: CI's typecheck has run before any deploy, and tsc's build needed
-# more memory than the server could spare from the running stack
+# Build the kit and the contracts and generate the Prisma client into
+# prisma/generated. No type check: CI's typecheck has run before any deploy.
+# --ignore-scripts skips the root's postinstall, which builds the whole kit
+# before its sources are copied
 FROM manifests AS builder
-# The build runs at a low CPU weight (make dockerBuilder), so on a busy server a
-# download can wait well past yarn's 30 s timeout: allow 10 minutes
-RUN yarn install --frozen-lockfile --network-timeout 600000
+RUN bun install --frozen-lockfile --ignore-scripts --filter backend \
+  --filter ./packages/kitRoutes --filter ./packages/kitServer \
+  --filter ./packages/contracts
 COPY packages/kitRoutes packages/kitRoutes
 COPY packages/kitServer packages/kitServer
 COPY packages/contracts packages/contracts
 COPY backend backend
-RUN yarn workspace @elvis8899/kit-routes build \
-  && yarn workspace @elvis8899/kit-server build \
-  && yarn workspace @library/contracts build
+RUN bun run --cwd packages/kitRoutes build \
+  && bun run --cwd packages/kitServer build \
+  && bun run --cwd packages/contracts build
 WORKDIR /app/backend
-RUN npx prisma generate && yarn build:unchecked
+RUN bun run generate
 
 # One-shot migration runner (docker-compose service `migrate-deploy`)
 FROM builder AS migrate
-ENTRYPOINT ["yarn", "migrate:deploy"]
+ENTRYPOINT ["bun", "run", "migrate:deploy"]
 
 # Runtime dependencies only, plus the Prisma CLI
 FROM manifests AS prod-deps
-RUN yarn install --frozen-lockfile --production=true --network-timeout 600000 \
-  && yarn cache clean
+RUN bun install --frozen-lockfile --ignore-scripts --production --filter backend
 COPY --from=builder /app/node_modules/prisma ./node_modules/prisma
 
 FROM base AS runtime
@@ -55,19 +58,21 @@ ENV NODE_ENV=production \
     TZ=America/Sao_Paulo \
     VERSION=${VERSION}
 # The manifests and node_modules (node_modules/@library/contracts links to
-# packages/contracts, the @elvis8899/kit-* packages to packages/kit*), then
-# what was built
-COPY --chown=node:node --from=prod-deps /app ./
-COPY --chown=node:node --from=builder /app/packages/kitRoutes/dist ./packages/kitRoutes/dist
-COPY --chown=node:node --from=builder /app/packages/kitServer/dist ./packages/kitServer/dist
-COPY --chown=node:node --from=builder /app/packages/contracts/dist ./packages/contracts/dist
-COPY --chown=node:node --from=builder /app/backend/dist ./backend/dist
-COPY --chown=node:node backend/prisma ./backend/prisma
+# packages/contracts, the @elvis8899/kit-* packages to packages/kit*), what
+# was built, then the API's sources with tsconfig.json (its path aliases and
+# useDefineForClassFields, which Bun reads) and bunfig.toml (no .env loading)
+COPY --chown=bun:bun --from=prod-deps /app ./
+COPY --chown=bun:bun --from=builder /app/packages/kitRoutes/dist ./packages/kitRoutes/dist
+COPY --chown=bun:bun --from=builder /app/packages/kitServer/dist ./packages/kitServer/dist
+COPY --chown=bun:bun --from=builder /app/packages/contracts/dist ./packages/contracts/dist
+COPY --chown=bun:bun --from=builder /app/backend/prisma ./backend/prisma
+COPY --chown=bun:bun backend/src ./backend/src
+COPY --chown=bun:bun backend/tsconfig.json backend/bunfig.toml backend/prisma.config.ts ./backend/
 WORKDIR /app/backend
 # No .env in the image: Compose passes the settings in when the container
 # starts (env_file in .docker/docker-compose.yml), so the secrets stay out of
 # the image and any registry it's pushed to
-USER node
+USER bun
 EXPOSE 3000
 ENTRYPOINT ["dumb-init", "--"]
-CMD ["node", "dist/src/main.js"]
+CMD ["bun", "src/main.ts"]

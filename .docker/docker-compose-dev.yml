@@ -19,21 +19,22 @@ services:
     environment:
       UPLOAD_FILE_SIZE_LIMIT: 20
 
-  # Installs the mounted workspace (both apps and the contracts' build) once,
-  # then exits; app and frontend start after it succeeds. Two installs taking
-  # turns through yarn's --mutex failed when the lock's refresh fell behind
+  # Installs the mounted workspace (both apps, the kit and the contracts'
+  # builds) once, then exits; app and frontend start after it succeeds. Node's
+  # image, since the kit's Angular packages build with the Angular CLI on Node;
+  # npx fetches Bun at the root package.json's packageManager version
   install:
     image: node:26-slim
     working_dir: /usr/src/app
     user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
     environment:
-      YARN_CACHE_FOLDER: /usr/src/app/.yarn-cache
+      BUN_INSTALL_CACHE_DIR: /usr/src/app/.bun-cache
+      NPM_CONFIG_UPDATE_NOTIFIER: "false"
       # No Git in the image to install the hook with
       HUSKY: "0"
     volumes:
       - ..:/usr/src/app
-    # Node 26's image comes without Yarn: npx fetches the packageManager version
-    command: npx --yes yarn@1.22.22 install --frozen-lockfile
+    command: npx --yes bun@1.4.5 install --frozen-lockfile
 
   # Angular dev server, served by nginx at /. The browser calls /v1 on the
   # same origin, so nginx sends those to the API and proxy.conf.json is unused

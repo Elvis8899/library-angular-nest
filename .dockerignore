@@ -3,7 +3,7 @@
 **/dist
 **/coverage
 **/.angular
-**/.yarn-cache
+**/.bun-cache
 # Settings are passed in at runtime, never built into an image
 **/.env*
 backend/prisma/generated

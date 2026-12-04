@@ -1,12 +1,9 @@
 # The dev API: the workspace is mounted at /usr/src/app (docker-compose-dev.yml)
-# and the entrypoint installs it, so the image only has the system packages.
-# Build context: the repository root.
-FROM node:26-slim
+# and the compose file's install service installs it, so the image only has
+# the system packages. Build context: the repository root.
+FROM oven/bun:1.4.5-debian
 
 RUN apt-get update -y && apt-get install -y openssl procps
-# Node 26's images come without Yarn (or Corepack): install the root
-# package.json's packageManager version
-RUN npm install -g yarn@1.22.22
 
 WORKDIR /usr/src/app/backend
 
