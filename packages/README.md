@@ -26,12 +26,14 @@ Every change that should reach the apps goes with a changeset (`yarn changeset`:
 
 ## Releasing
 
-`.github/workflows/kit.yml` builds and tests the kit on every pull request and push that touches it. On main, its `release` job (Changesets' action) does one of two things:
+Node.js CI (`.github/workflows/node.js.yml`) checks the kit on every pull request and push, in its `build` job: `yarn kit:format:check`, `yarn kit:typecheck` and `yarn kit:test`, beside the apps' suites. `.github/workflows/kit.yml` only releases: its `release` job starts when a Node.js CI run of a push to main passes (`workflow_run`), checks out that commit (main's head; when main has moved on since, it skips, and the newer commit's run releases), and with Changesets' action does one of two things:
 
 - with changesets pending, it opens or updates a pull request, "Version the kit", that applies them: the new version in each `package.json`, the changelogs, the changesets deleted. Merging it is the release.
 - with none pending, it publishes to npm each kit package whose version isn't there yet (`yarn kit:release`: the build, then `changeset publish`), with a provenance statement, and tags the commit (`@elvis8899/kit-routes@0.1.0`…).
 
-Without the pull request: `yarn changeset version` locally, commit, push to main; the push publishes.
+Without the pull request: `yarn changeset version` locally, commit, push to main; the push publishes once its Node.js CI run passes. A failed run releases nothing: the next passing one does, or Actions → Kit → Run workflow, on main.
+
+The "Version the kit" pull request is pushed with the workflow's own token, which starts no workflow, so no checks run on it; merging it is a push to main like any other, whose Node.js CI run then starts the publish.
 
 npm authenticates the job by trusted publishing: no token or secret, npm trusts this repository's `kit.yml` for each package whose settings name it. npm only lets a package that exists name a trusted publisher, so **a new package's first version is published by hand**, then given its trusted publisher.
 

@@ -1,51 +1,22 @@
 name: Kit
 
-# The @elvis8899/kit-* packages (packages/kit*): built and tested on every
-# change to them, and released to npmjs.com from main (packages/README.md)
+# Releases the @elvis8899/kit-* packages (packages/kit*) to npmjs.com from
+# main (packages/README.md), once Node.js CI, which checks them, has passed
+# on a push to main. Stays in this file: npm trusts kit.yml, by name, to
+# publish them
 on:
-  push:
+  workflow_run:
+    workflows: ["Node.js CI"]
+    types: [completed]
     branches: ["main"]
-    paths:
-      - "packages/kit*/**"
-      - ".changeset/**"
-      - "package.json"
-      - "yarn.lock"
-      - ".github/workflows/kit.yml"
-  # By hand, from Actions → Kit → Run workflow: a release whose push didn't
+  # By hand, from Actions → Kit → Run workflow: a release whose run didn't
   # start it (the release job publishes only versions npm doesn't have)
   workflow_dispatch:
-  pull_request:
-    branches: ["main"]
-    paths:
-      - "packages/kit*/**"
-      - ".changeset/**"
-      - "package.json"
-      - "yarn.lock"
-      - ".github/workflows/kit.yml"
 
 permissions:
   contents: read
 
 jobs:
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - name: Use Node.js from .nvmrc
-        uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-      # The install's postinstall builds the kit and the contracts
-      - name: Install dependencies
-        run: yarn install --frozen-lockfile
-      - name: Format
-        run: yarn kit:format:check
-      # TypeScript 7 over the sources and the specs (the build is 6's)
-      - name: Type check
-        run: yarn kit:typecheck
-      - name: Test
-        run: yarn kit:test
-
   # Changesets: while changesets are pending on main, opens (or updates) the
   # "Version the kit" pull request that applies them (versions, changelogs);
   # once it's merged, publishes every kit package whose version isn't on
@@ -54,8 +25,16 @@ jobs:
   # it, so a new package's first version is published by hand once
   # (packages/README.md)
   release:
-    needs: test
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    # After a passing run of a push to main, while its commit is still main's
+    # head (github.sha, for a workflow_run: main's head when the run ended).
+    # Changesets' action bases the pull request's branch and the tags on
+    # github.sha, so the release is of the tested commit; a newer commit's
+    # own run releases it instead
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_sha == github.sha)
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -63,7 +42,13 @@ jobs:
       # The OIDC identity npm trusts, which also signs the provenance
       id-token: write
     steps:
+      # main at github.sha: the tested commit, on its branch
       - uses: actions/checkout@v7
+      - name: Check it's the tested commit
+        if: github.event_name == 'workflow_run'
+        env:
+          TESTED: ${{ github.event.workflow_run.head_sha }}
+        run: test "$(git rev-parse HEAD)" = "$TESTED"
       - name: Use Node.js from .nvmrc
         uses: actions/setup-node@v7
         with:

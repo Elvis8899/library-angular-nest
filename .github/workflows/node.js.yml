@@ -84,6 +84,15 @@ jobs:
           docker logs storage
           exit 1
 
+      # The @elvis8899/kit-* packages (packages/kit*); kit.yml releases them
+      # once this workflow passes on main (packages/README.md)
+      - name: Kit
+        run: |
+          yarn kit:format:check
+          # TypeScript 7 over the sources and the specs (the build is 6's)
+          yarn kit:typecheck
+          yarn kit:test
+
       - name: Contracts
         working-directory: packages/contracts
         run: |
