@@ -64,6 +64,10 @@ export default defineConfig(
       // Angular's validators (Validators.required) are static functions meant
       // to be passed around, and specs pass spied methods to expect()
       "@typescript-eslint/unbound-method": "off",
+      // Angular's options are classes passed as literals (MatDialogConfig),
+      // and specs build the router's snapshots and stand-ins as plain values
+      // of their shape
+      "@typescript-eslint/no-unsafe-class-instance-assignment": "off",
       // Specs reach private members with obj["member"], which TypeScript allows
       "@typescript-eslint/dot-notation": [
         "error",

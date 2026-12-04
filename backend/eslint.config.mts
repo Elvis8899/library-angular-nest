@@ -48,6 +48,9 @@ export default defineConfig(
         },
       ],
       "@typescript-eslint/no-extraneous-class": "off",
+      // Ports are abstract classes that factories and specs' fakes provide as
+      // plain values of their shape: the types are structural on purpose
+      "@typescript-eslint/no-unsafe-class-instance-assignment": "off",
     },
   }),
   {

@@ -1,4 +1,3 @@
-import { FPF } from "@elvis8899/kit-server";
 import { createBook } from "@test/modules/book/createBook";
 import { useE2eApp } from "@test/util/e2eApp";
 import { HttpStatus } from "@test/util/httpStatus";
@@ -23,7 +22,7 @@ describe("[e2e] POST /v1/bookInfos/item", () => {
   });
 
   it("Should respond 422 for invalid book item", async () => {
-    const response = await e2e.http().post(v1Route).send(FPF.unsafeCoerce({}));
+    const response = await e2e.http().post(v1Route).send({});
     expect(response.status).toBe(HttpStatus.UNPROCESSABLE_ENTITY);
   });
 });
