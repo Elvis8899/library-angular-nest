@@ -8,5 +8,5 @@
 
 # The workspace's dependencies (each app's own .gitignore covers its folder)
 /node_modules
-/.yarn-cache
-/.yarn-mutex
+/.bun-cache
+

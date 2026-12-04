@@ -1,0 +1,5 @@
+[install]
+# Hoisted, as Yarn 1 laid the workspace out: the apps resolve the kit and the
+# contracts through the root node_modules (bun install defaults new workspaces
+# to the isolated linker)
+linker = "hoisted"
