@@ -9,7 +9,7 @@ export default defineConfig({
   schema: "prisma/schema",
   migrations: {
     path: "prisma/migrations",
-    seed: "ts-node -r tsconfig-paths/register --transpile-only prisma/seed.ts",
+    seed: "bun prisma/seed.ts",
   },
   datasource: {
     // Not env("DATABASE_URL"), which throws when it's unset: prisma generate

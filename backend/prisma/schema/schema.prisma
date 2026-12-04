@@ -3,8 +3,8 @@ generator client {
   provider            = "prisma-client"
   output              = "../generated"
   moduleFormat        = "cjs"
-  // Extensionless imports: ts-node (the seed) can't resolve "./x.js" to the
-  // generated .ts files
+  // Extensionless imports, which Bun and Vite resolve to the generated .ts
+  // files (Bun runs them as they are: there's no build)
   importFileExtension = ""
 }
 

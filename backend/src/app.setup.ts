@@ -42,7 +42,7 @@ export const createApp = ({
   modules = appModules,
   trustProxy = envConfig.trustProxy,
   override,
-}: AppOptions = {}): Promise<App> =>
+}: AppOptions): Promise<App> =>
   serveApi({
     modules,
     prepare: appPreparations,

@@ -1,41 +1,10 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
-import swc from "unplugin-swc";
 import { defineConfig } from "vitest/config";
-import { z } from "zod";
 
-const root = import.meta.dirname;
-
-// .swcrc is the build's (the image and the dev stack compile with it), so
-// the tests compile as the API runs: its transform, and its path aliases,
-// which pathAliases.unit-spec.ts checks against tsconfig.json's
-const SwcConfig = z.object({
-  jsc: z.looseObject({
-    paths: z.record(z.string(), z.tuple([z.string()])),
-  }),
-});
-const { paths, ...jsc } = SwcConfig.parse(
-  JSON.parse(readFileSync(`${root}/.swcrc`, "utf8")),
-).jsc;
-const withoutStar = (path: string) => path.replace(/\/\*$/, "");
-
+// The specs run as the API does, on Bun (`bun --bun vitest`): Vite strips the
+// types with the settings of tsconfig.json, which Bun reads too
+// (useDefineForClassFields among them), and resolves its path aliases
 export default defineConfig({
-  // SWC, as the build compiles: it only strips the types (`yarn typecheck`
-  // checks them). Vite resolves the aliases, so SWC leaves the imports alone
-  plugins: [
-    swc.vite({
-      module: { type: "es6" },
-      jsc: { ...jsc, baseUrl: undefined },
-    }),
-  ],
-  resolve: {
-    alias: Object.fromEntries(
-      Object.entries(paths).map(([alias, [path]]) => [
-        withoutStar(alias),
-        resolve(root, withoutStar(path)),
-      ]),
-    ),
-  },
+  resolve: { tsconfigPaths: true },
   test: {
     globals: true,
     clearMocks: true,

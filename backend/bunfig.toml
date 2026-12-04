@@ -1,0 +1,4 @@
+# Settings come from the environment (Compose's env_file, the test scripts'
+# --env-file) and dotenv.ts, as on Node: Bun would otherwise load .env and
+# .env.<NODE_ENV> by itself, and a dev .env's DATABASE_URL would reach the tests
+env = false

@@ -18,7 +18,10 @@ export const fromDbDate = (date: Date): BusinessDate =>
 export const monthDays = (
   month: YearMonth,
 ): { first: BusinessDate; last: BusinessDate } => {
-  const [year = 0, monthNumber = 0] = month.split("-").map(Number);
+  // YYYY-MM. Not a destructuring with defaults: Bun's coverage counts a
+  // default that never applies as a branch never taken
+  const year = Number(month.slice(0, 4));
+  const monthNumber = Number(month.slice(5, 7));
   // Day 0 of the next month is this month's last day
   const last = new Date(Date.UTC(year, monthNumber, 0));
   return { first: `${month}-01`, last: fromDbDate(last) };

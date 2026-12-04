@@ -7,7 +7,7 @@ import { collectDefaultMetrics } from "prom-client";
 
 // Everything except listening lives in app.setup.ts, which the e2e tests use
 async function bootstrap() {
-  const app = await createApp();
+  const app = await createApp({});
   const logger = app.container.get(Logger);
 
   const host = process.env.HOST || "0.0.0.0";
