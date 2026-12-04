@@ -4,8 +4,11 @@ import {
   RowActionsComponent,
 } from "@app/shared/components/rowActions/rowActions.component";
 import { t } from "@app/shared/i18n/translations/translationKey";
+import {
+  createHostFactory,
+  SpectatorHost,
+} from "@elvis8899/kit-angular-testing";
 import { provideTranslateService } from "@ngx-translate/core";
-import { createHostFactory, SpectatorHost } from "@openng/spectator/vitest";
 
 interface Row {
   id: string;
@@ -66,7 +69,7 @@ describe("RowActionsComponent", () => {
       "edit",
       "remove",
     ]);
-    expect(items[1]).toHaveText("common.cancel");
+    expect(items[1]).toContainText("common.cancel");
     // Act
     spectator.click(items[1]);
     // Assert

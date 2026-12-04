@@ -8,8 +8,11 @@ import { ROLE } from "@app/models/credentials.entity";
 import { CredentialsService } from "@app/services/credentials.service";
 import { ptBR } from "@app/shared/i18n/translations/pt-BR";
 import { MockComponent } from "@app/shared/utils/test/mockComponent";
+import {
+  createComponentFactory,
+  Spectator,
+} from "@elvis8899/kit-angular-testing";
 import { provideTranslateService, TranslateService } from "@ngx-translate/core";
-import { createComponentFactory, Spectator } from "@openng/spectator/vitest";
 
 describe("SidebarComponent", () => {
   let spectator: Spectator<SidebarComponent>;
@@ -57,7 +60,7 @@ describe("SidebarComponent", () => {
     });
 
     it("Should link each item to its page", () => {
-      spectator.click(adminGroup()!);
+      spectator.click(adminGroup());
       const links = spectator
         .queryAll("a.menu-link")
         .map((link) => link.getAttribute("href"));
@@ -72,7 +75,7 @@ describe("SidebarComponent", () => {
     it("Should open and close a group", () => {
       expect(adminGroup()).toHaveAttribute("aria-expanded", "false");
 
-      spectator.click(adminGroup()!);
+      spectator.click(adminGroup());
 
       expect(adminGroup()).toHaveAttribute("aria-expanded", "true");
       expect(adminGroup()).toHaveClass("open");
@@ -82,7 +85,7 @@ describe("SidebarComponent", () => {
           .map((label) => label.textContent?.trim()),
       ).toEqual(["nav.users", "nav.audit"]);
 
-      spectator.click(adminGroup()!);
+      spectator.click(adminGroup());
 
       expect(adminGroup()).toHaveAttribute("aria-expanded", "false");
       expect(spectator.query(".menu-group-items")).toBeNull();
@@ -99,7 +102,7 @@ describe("SidebarComponent", () => {
       );
       expect(adminGroup()).not.toHaveClass("active");
 
-      spectator.click(adminGroup()!);
+      spectator.click(adminGroup());
 
       expect(adminGroup()).toHaveClass("active");
 
@@ -116,7 +119,7 @@ describe("SidebarComponent", () => {
       spectator.click("button.toggle");
       expect(adminGroup()).toHaveAttribute("title", "nav.groups.admin");
 
-      spectator.click(adminGroup()!);
+      spectator.click(adminGroup());
       spectator.detectChanges();
 
       expect(spectator.query("nav")).not.toHaveClass("collapsed");

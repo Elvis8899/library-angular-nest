@@ -1,8 +1,11 @@
 import { signal } from "@angular/core";
 import { MatDialogRef } from "@angular/material/dialog";
 import { DialogActionsComponent } from "@app/shared/components/dialogActions/dialogActions.component";
+import {
+  createHostFactory,
+  SpectatorHost,
+} from "@elvis8899/kit-angular-testing";
 import { provideTranslateService } from "@ngx-translate/core";
-import { createHostFactory, SpectatorHost } from "@openng/spectator/vitest";
 
 describe("DialogActionsComponent", () => {
   let spectator: SpectatorHost<DialogActionsComponent>;
@@ -34,7 +37,7 @@ describe("DialogActionsComponent", () => {
     expect(primary()).toHaveAttribute("type", "button");
     expect(primary()).not.toHaveClass("destructive");
     // Act
-    spectator.click(primary()!);
+    spectator.click(primary());
     spectator.click("button[name='cancel']");
     // Assert
     expect(accept).toHaveBeenCalledTimes(1);

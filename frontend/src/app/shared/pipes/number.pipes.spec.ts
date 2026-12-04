@@ -1,6 +1,9 @@
 import { MoneyPipe, QtyPipe } from "@app/shared/pipes/number.pipes";
+import {
+  createPipeFactory,
+  SpectatorPipe,
+} from "@elvis8899/kit-angular-testing";
 import { provideTranslateService, TranslateService } from "@ngx-translate/core";
-import { createPipeFactory, SpectatorPipe } from "@openng/spectator/vitest";
 
 describe("Number pipes", () => {
   let spectator: SpectatorPipe<MoneyPipe>;

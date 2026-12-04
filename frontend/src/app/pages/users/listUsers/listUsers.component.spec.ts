@@ -18,15 +18,15 @@ import {
 import { NotificationService } from "@app/services/notification.service";
 import { UserService } from "@app/services/user.http.service";
 import { ConfirmDialog } from "@app/shared/components/confirmDialog/confirm.dialog.component";
-import { apiCall } from "@app/shared/utils/test/apiCall";
 import { MockComponent } from "@app/shared/utils/test/mockComponent";
 import { Logger, LogLevel } from "@elvis8899/kit-angular";
-import { provideTranslateService } from "@ngx-translate/core";
 import {
+  apiCall,
   createComponentFactory,
   createSpyObject,
   Spectator,
-} from "@openng/spectator/vitest";
+} from "@elvis8899/kit-angular-testing";
+import { provideTranslateService } from "@ngx-translate/core";
 import { BehaviorSubject, of, Subject, throwError } from "rxjs";
 
 Logger.level = LogLevel.Off;

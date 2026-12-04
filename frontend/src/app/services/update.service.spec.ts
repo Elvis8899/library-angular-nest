@@ -4,13 +4,13 @@ import { NotificationService } from "@app/services/notification.service";
 import { AppUpdateService } from "@app/services/update.service";
 import { ptBR } from "@app/shared/i18n/translations/pt-BR";
 import { Logger, LogLevel } from "@elvis8899/kit-angular";
-import { provideTranslateService, TranslateService } from "@ngx-translate/core";
 import {
   createServiceFactory,
   createSpyObject,
   SpectatorService,
   SpyObject,
-} from "@openng/spectator/vitest";
+} from "@elvis8899/kit-angular-testing";
+import { provideTranslateService, TranslateService } from "@ngx-translate/core";
 import { Subject } from "rxjs";
 
 Logger.level = LogLevel.Off;

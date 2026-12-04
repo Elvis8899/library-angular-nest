@@ -12,7 +12,7 @@ import { FakeSocket } from "@app/shared/utils/test/fakeSocket";
 import {
   createServiceFactory,
   SpectatorService,
-} from "@openng/spectator/vitest";
+} from "@elvis8899/kit-angular-testing";
 import { of, throwError } from "rxjs";
 import { Socket } from "socket.io-client";
 

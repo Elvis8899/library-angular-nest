@@ -4,8 +4,11 @@ import { PaginatedResponse } from "@app/models/utils/paginatedResponse.entity";
 import { CustomizedTableComponent } from "@app/shared/components/customizedTable/customizedTable.component";
 import { PaginatedDataSource } from "@app/shared/components/customizedTable/paginatedDataSource";
 import { Logger, LogLevel } from "@elvis8899/kit-angular";
+import {
+  createHostFactory,
+  SpectatorHost,
+} from "@elvis8899/kit-angular-testing";
 import { provideTranslateService } from "@ngx-translate/core";
-import { createHostFactory, SpectatorHost } from "@openng/spectator/vitest";
 import { Observable, of } from "rxjs";
 
 const log = new Logger("CustomizedTableComponent");

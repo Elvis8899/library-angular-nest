@@ -7,8 +7,11 @@ import {
 import { AuditService } from "@app/pages/audit/audit.http.service";
 import { AuditLogComponent } from "@app/pages/audit/auditLog/auditLog.component";
 import { UserService } from "@app/services/user.http.service";
+import {
+  createComponentFactory,
+  Spectator,
+} from "@elvis8899/kit-angular-testing";
 import { provideTranslateService } from "@ngx-translate/core";
-import { createComponentFactory, Spectator } from "@openng/spectator/vitest";
 import { BehaviorSubject, of, throwError } from "rxjs";
 
 const entry = (
@@ -95,7 +98,7 @@ describe("AuditLogComponent", () => {
     expect(text(first)).toContain("Ana");
     expect(text(first)).toContain("UpdateUser");
     expect(text(first)).toContain("u2");
-    expect(first.querySelector("pre")).toHaveText('"id": "u2"');
+    expect(first.querySelector("pre")).toContainText('"id": "u2"');
     expect(text(second)).toContain("audit.noAccount");
     expect(second.querySelector("details")).toBeNull();
     expect(spectator.component.users()).toEqual([{ id: "u1", name: "Ana" }]);

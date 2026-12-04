@@ -14,12 +14,12 @@ import { AuthenticationService } from "@app/services/authentication.service";
 import { CredentialsService } from "@app/services/credentials.service";
 import { apiInterceptors } from "@app/shared/interceptors/apiInterceptors";
 import { Logger, LogLevel } from "@elvis8899/kit-angular";
-import { environment } from "@env/environment";
-import { TranslateService } from "@ngx-translate/core";
 import {
   createInjectionContextFactory,
   SpectatorInjectionContext,
-} from "@openng/spectator/vitest";
+} from "@elvis8899/kit-angular-testing";
+import { environment } from "@env/environment";
+import { TranslateService } from "@ngx-translate/core";
 import { of } from "rxjs";
 
 Logger.level = LogLevel.Off;

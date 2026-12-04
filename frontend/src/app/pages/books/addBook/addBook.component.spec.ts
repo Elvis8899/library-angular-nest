@@ -7,15 +7,15 @@ import { Router, RouterModule } from "@angular/router";
 import { AddBooksComponent } from "@app/pages/books/addBook/addBook.component";
 import { BookService } from "@app/pages/books/book.http.service";
 import { NotificationService } from "@app/services/notification.service";
-import { apiCall } from "@app/shared/utils/test/apiCall";
 import { MockComponent } from "@app/shared/utils/test/mockComponent";
 import { Logger, LogLevel } from "@elvis8899/kit-angular";
-import { provideTranslateService } from "@ngx-translate/core";
 import {
+  apiCall,
   createComponentFactory,
   Spectator,
   SpyObject,
-} from "@openng/spectator/vitest";
+} from "@elvis8899/kit-angular-testing";
+import { provideTranslateService } from "@ngx-translate/core";
 import { defer, of, Subject, throwError } from "rxjs";
 
 Logger.level = LogLevel.Off;
@@ -135,7 +135,7 @@ describe("AddBooksComponent", () => {
     vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:capa");
     const revoked = vi.spyOn(URL, "revokeObjectURL").mockReturnValue();
     expect(cover().getAttribute("src")).toBe("images/no-image.png");
-    expect(spectator.query("button[name='pickCover']")).toHaveText(
+    expect(spectator.query("button[name='pickCover']")).toContainText(
       "books.form.pickCover",
     );
     // Act
@@ -143,7 +143,7 @@ describe("AddBooksComponent", () => {
     spectator.detectChanges();
     // Assert
     expect(cover().getAttribute("src")).toBe("blob:capa");
-    expect(spectator.query("button[name='pickCover']")).toHaveText(
+    expect(spectator.query("button[name='pickCover']")).toContainText(
       "books.cover.change",
     );
     // Act

@@ -7,15 +7,15 @@ import { ROLE } from "@app/models/credentials.entity";
 import { AddUsersComponent } from "@app/pages/users/addUser/addUser.component";
 import { NotificationService } from "@app/services/notification.service";
 import { UserService } from "@app/services/user.http.service";
-import { apiCall } from "@app/shared/utils/test/apiCall";
 import { MockComponent } from "@app/shared/utils/test/mockComponent";
 import { Logger, LogLevel } from "@elvis8899/kit-angular";
-import { provideTranslateService } from "@ngx-translate/core";
 import {
+  apiCall,
   createComponentFactory,
   Spectator,
   SpyObject,
-} from "@openng/spectator/vitest";
+} from "@elvis8899/kit-angular-testing";
+import { provideTranslateService } from "@ngx-translate/core";
 import { defer, of, Subject, throwError } from "rxjs";
 
 Logger.level = LogLevel.Off;

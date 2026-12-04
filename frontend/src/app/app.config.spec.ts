@@ -15,8 +15,8 @@ import {
   Logger,
   LogLevel,
 } from "@elvis8899/kit-angular";
+import { createInjectionContextFactory } from "@elvis8899/kit-angular-testing";
 import { environment } from "@env/environment";
-import { createInjectionContextFactory } from "@openng/spectator/vitest";
 
 describe("appConfig", () => {
   const createContext = createInjectionContextFactory({

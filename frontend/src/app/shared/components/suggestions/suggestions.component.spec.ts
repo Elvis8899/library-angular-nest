@@ -2,7 +2,10 @@ import { FormControl, ReactiveFormsModule } from "@angular/forms";
 import { MatAutocompleteTrigger } from "@angular/material/autocomplete";
 import { MatInput } from "@angular/material/input";
 import { SuggestionsComponent } from "@app/shared/components/suggestions/suggestions.component";
-import { createHostFactory, SpectatorHost } from "@openng/spectator/vitest";
+import {
+  createHostFactory,
+  SpectatorHost,
+} from "@elvis8899/kit-angular-testing";
 
 describe("SuggestionsComponent", () => {
   let spectator: SpectatorHost<

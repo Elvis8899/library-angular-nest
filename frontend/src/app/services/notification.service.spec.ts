@@ -2,11 +2,11 @@ import { ApplicationRef } from "@angular/core";
 import { MatSnackBar, MatSnackBarDismiss } from "@angular/material/snack-bar";
 import { NotificationService } from "@app/services/notification.service";
 import { usePtBR } from "@app/shared/utils/test/translations";
-import { provideTranslateService, TranslateService } from "@ngx-translate/core";
 import {
   createServiceFactory,
   SpectatorService,
-} from "@openng/spectator/vitest";
+} from "@elvis8899/kit-angular-testing";
+import { provideTranslateService, TranslateService } from "@ngx-translate/core";
 import { firstValueFrom, Subject } from "rxjs";
 
 describe("NotificationService", () => {

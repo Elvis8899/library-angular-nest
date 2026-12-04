@@ -1,7 +1,10 @@
 import { HomeComponent } from "@app/pages/home/home.component";
 import { CredentialsService } from "@app/services/credentials.service";
+import {
+  createComponentFactory,
+  Spectator,
+} from "@elvis8899/kit-angular-testing";
 import { provideTranslateService } from "@ngx-translate/core";
-import { createComponentFactory, Spectator } from "@openng/spectator/vitest";
 
 describe("HomeComponent", () => {
   let spectator: Spectator<HomeComponent>;

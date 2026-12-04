@@ -5,8 +5,11 @@ import { CredentialsService } from "@app/services/credentials.service";
 import { MockComponent } from "@app/shared/utils/test/mockComponent";
 import { usePtBR } from "@app/shared/utils/test/translations";
 import { Logger, LogLevel } from "@elvis8899/kit-angular";
+import {
+  createComponentFactory,
+  Spectator,
+} from "@elvis8899/kit-angular-testing";
 import { provideTranslateService, TranslateService } from "@ngx-translate/core";
-import { createComponentFactory, Spectator } from "@openng/spectator/vitest";
 
 Logger.level = LogLevel.Off;
 

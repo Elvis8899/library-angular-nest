@@ -21,8 +21,11 @@ import { ConfirmDialog } from "@app/shared/components/confirmDialog/confirm.dial
 import { ptBR } from "@app/shared/i18n/translations/pt-BR";
 import { MockComponent } from "@app/shared/utils/test/mockComponent";
 import { Logger, LogLevel } from "@elvis8899/kit-angular";
+import {
+  createComponentFactory,
+  Spectator,
+} from "@elvis8899/kit-angular-testing";
 import { provideTranslateService, TranslateService } from "@ngx-translate/core";
-import { createComponentFactory, Spectator } from "@openng/spectator/vitest";
 import { BehaviorSubject, of, Subject, throwError } from "rxjs";
 
 Logger.level = LogLevel.Off;
@@ -184,7 +187,7 @@ describe("ListRentalsComponent", () => {
     // Act
     create();
     // Assert
-    expect(rows()[0].querySelector(".chip-error")).toHaveText(
+    expect(rows()[0].querySelector(".chip-error")).toContainText(
       "rentals.list.overdue",
     );
     expect(rows()[0].querySelector(".fine")).toHaveText("R$16.00");

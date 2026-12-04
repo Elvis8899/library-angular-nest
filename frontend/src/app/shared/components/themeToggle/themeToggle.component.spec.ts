@@ -1,8 +1,11 @@
 import { ApplicationRef, signal } from "@angular/core";
 import { ThemePreference, ThemeService } from "@app/services/theme.service";
 import { ThemeToggleComponent } from "@app/shared/components/themeToggle/themeToggle.component";
+import {
+  createComponentFactory,
+  Spectator,
+} from "@elvis8899/kit-angular-testing";
 import { provideTranslateService } from "@ngx-translate/core";
-import { createComponentFactory, Spectator } from "@openng/spectator/vitest";
 
 describe("ThemeToggleComponent", () => {
   let spectator: Spectator<ThemeToggleComponent>;
@@ -54,7 +57,7 @@ describe("ThemeToggleComponent", () => {
     openMenu();
     // Act
     spectator.click(
-      spectator.query("button[name='theme-dark']", { root: true })!,
+      spectator.query("button[name='theme-dark']", { root: true }),
     );
     spectator.detectChanges();
     // Assert

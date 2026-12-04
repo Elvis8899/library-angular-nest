@@ -9,7 +9,7 @@ import { UserService } from "@app/services/user.http.service";
 import {
   createServiceFactory,
   SpectatorService,
-} from "@openng/spectator/vitest";
+} from "@elvis8899/kit-angular-testing";
 
 describe("UserService", () => {
   let spectator: SpectatorService<UserService>;

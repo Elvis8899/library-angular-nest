@@ -14,6 +14,7 @@ COPY frontend/package.json frontend/
 COPY packages/kitRoutes/package.json packages/kitRoutes/
 COPY packages/kitEslintConfig/package.json packages/kitEslintConfig/
 COPY packages/kitAngular/package.json packages/kitAngular/
+COPY packages/kitAngularTesting/package.json packages/kitAngularTesting/
 COPY packages/contracts/package.json packages/contracts/
 # --ignore-scripts skips the root's postinstall, which builds the contracts
 # before their sources are copied. A slow registry can wait past yarn's 30 s timeout: allow 10 minutes

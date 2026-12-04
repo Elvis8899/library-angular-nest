@@ -8,7 +8,7 @@ import { Logger, LogLevel } from "@elvis8899/kit-angular";
 import {
   createServiceFactory,
   SpectatorService,
-} from "@openng/spectator/vitest";
+} from "@elvis8899/kit-angular-testing";
 
 Logger.level = LogLevel.Off;
 

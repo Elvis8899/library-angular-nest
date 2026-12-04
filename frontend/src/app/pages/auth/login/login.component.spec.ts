@@ -10,12 +10,12 @@ import { NotificationService } from "@app/services/notification.service";
 import { MockComponent } from "@app/shared/utils/test/mockComponent";
 import { usePtBR } from "@app/shared/utils/test/translations";
 import { Logger, LogLevel } from "@elvis8899/kit-angular";
-import { provideTranslateService, TranslateService } from "@ngx-translate/core";
 import {
   createComponentFactory,
   createSpyObject,
   Spectator,
-} from "@openng/spectator/vitest";
+} from "@elvis8899/kit-angular-testing";
+import { provideTranslateService, TranslateService } from "@ngx-translate/core";
 import { of, Subject, throwError } from "rxjs";
 
 Logger.level = LogLevel.Off;

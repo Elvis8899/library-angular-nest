@@ -8,8 +8,11 @@ import {
 } from "@app/shared/components/reportTable/reportTable.component";
 import { t } from "@app/shared/i18n/translations/translationKey";
 import { usePtBR } from "@app/shared/utils/test/translations";
+import {
+  createHostFactory,
+  SpectatorHost,
+} from "@elvis8899/kit-angular-testing";
 import { provideTranslateService, TranslateService } from "@ngx-translate/core";
-import { createHostFactory, SpectatorHost } from "@openng/spectator/vitest";
 import { BehaviorSubject } from "rxjs";
 
 interface Line {

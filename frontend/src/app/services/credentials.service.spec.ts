@@ -4,7 +4,7 @@ import { CredentialsService } from "@app/services/credentials.service";
 import {
   createServiceFactory,
   SpectatorService,
-} from "@openng/spectator/vitest";
+} from "@elvis8899/kit-angular-testing";
 
 describe("AuthService", () => {
   const credential: Credentials = {

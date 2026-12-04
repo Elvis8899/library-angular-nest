@@ -1,6 +1,9 @@
 import { PageHeaderComponent } from "@app/shared/components/pageHeader/pageHeader.component";
+import {
+  createHostFactory,
+  SpectatorHost,
+} from "@elvis8899/kit-angular-testing";
 import { provideTranslateService } from "@ngx-translate/core";
-import { createHostFactory, SpectatorHost } from "@openng/spectator/vitest";
 
 describe("PageHeaderComponent", () => {
   let spectator: SpectatorHost<PageHeaderComponent>;

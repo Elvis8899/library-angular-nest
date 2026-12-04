@@ -5,12 +5,12 @@ import {
 } from "@app/services/authentication.service";
 import { CredentialsService } from "@app/services/credentials.service";
 import { UserService } from "@app/services/user.http.service";
-import { apiCall } from "@app/shared/utils/test/apiCall";
 import {
+  apiCall,
   createServiceFactory,
   SpectatorService,
   SpyObject,
-} from "@openng/spectator/vitest";
+} from "@elvis8899/kit-angular-testing";
 import { firstValueFrom, of, throwError } from "rxjs";
 
 describe("AuthService", () => {

@@ -6,13 +6,13 @@ import {
 } from "@app/shared/components/confirmDialog/confirm.dialog.component";
 import { usePtBR } from "@app/shared/utils/test/translations";
 import { TypedDialog } from "@app/shared/utils/typedDialog.utility";
-import { provideTranslateService, TranslateService } from "@ngx-translate/core";
 import {
   createComponentFactory,
   createServiceFactory,
   Spectator,
   SpectatorService,
-} from "@openng/spectator/vitest";
+} from "@elvis8899/kit-angular-testing";
+import { provideTranslateService, TranslateService } from "@ngx-translate/core";
 import { of } from "rxjs";
 
 describe("ConfirmDialogComponent", () => {

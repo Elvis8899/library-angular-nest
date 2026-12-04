@@ -1,10 +1,10 @@
 import { formatCurrency, formatDate } from "@angular/common";
 import { injectCurrentLocale } from "@app/shared/i18n/currentLocale";
-import { provideTranslateService, TranslateService } from "@ngx-translate/core";
 import {
   createInjectionContextFactory,
   SpectatorInjectionContext,
-} from "@openng/spectator/vitest";
+} from "@elvis8899/kit-angular-testing";
+import { provideTranslateService, TranslateService } from "@ngx-translate/core";
 
 describe("injectCurrentLocale", () => {
   let spectator: SpectatorInjectionContext;

@@ -1,6 +1,9 @@
 import { FormCardComponent } from "@app/shared/components/formCard/formCard.component";
+import {
+  createHostFactory,
+  SpectatorHost,
+} from "@elvis8899/kit-angular-testing";
 import { provideTranslateService } from "@ngx-translate/core";
-import { createHostFactory, SpectatorHost } from "@openng/spectator/vitest";
 
 describe("FormCardComponent", () => {
   let spectator: SpectatorHost<FormCardComponent>;

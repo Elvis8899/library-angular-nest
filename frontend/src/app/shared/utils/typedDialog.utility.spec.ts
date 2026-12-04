@@ -6,7 +6,7 @@ import {
 import {
   createServiceFactory,
   SpectatorService,
-} from "@openng/spectator/vitest";
+} from "@elvis8899/kit-angular-testing";
 import { firstValueFrom } from "rxjs";
 
 @Component({

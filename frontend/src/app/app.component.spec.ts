@@ -1,8 +1,11 @@
 import { RouterModule } from "@angular/router";
 import { AppComponent } from "@app/app.component";
 import { Logger, LogLevel } from "@elvis8899/kit-angular";
+import {
+  createComponentFactory,
+  Spectator,
+} from "@elvis8899/kit-angular-testing";
 import { provideTranslateService } from "@ngx-translate/core";
-import { createComponentFactory, Spectator } from "@openng/spectator/vitest";
 
 Logger.level = LogLevel.Off;
 

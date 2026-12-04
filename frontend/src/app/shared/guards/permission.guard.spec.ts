@@ -9,7 +9,7 @@ import { permissionGuard } from "@app/shared/guards/permission.guard";
 import {
   createInjectionContextFactory,
   SpectatorInjectionContext,
-} from "@openng/spectator/vitest";
+} from "@elvis8899/kit-angular-testing";
 
 describe("PermissionGuard", () => {
   let spectator: SpectatorInjectionContext;

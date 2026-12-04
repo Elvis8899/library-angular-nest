@@ -12,7 +12,7 @@ import {
 import {
   createInjectionContextFactory,
   SpectatorInjectionContext,
-} from "@openng/spectator/vitest";
+} from "@elvis8899/kit-angular-testing";
 
 describe("AuthenticationGuard", () => {
   let spectator: SpectatorInjectionContext;

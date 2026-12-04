@@ -8,7 +8,7 @@ import {
 import {
   createInjectionContextFactory,
   SpectatorInjectionContext,
-} from "@openng/spectator/vitest";
+} from "@elvis8899/kit-angular-testing";
 import { Observable, of } from "rxjs";
 
 describe("unsavedChangesGuard", () => {

@@ -8,7 +8,7 @@ import { BookService } from "@app/pages/books/book.http.service";
 import {
   createServiceFactory,
   SpectatorService,
-} from "@openng/spectator/vitest";
+} from "@elvis8899/kit-angular-testing";
 
 describe("BookService", () => {
   let spectator: SpectatorService<BookService>;

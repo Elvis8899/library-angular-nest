@@ -6,14 +6,14 @@ import { UserEntity } from "@app/models/user.entity";
 import { PaginatedResponse } from "@app/models/utils/paginatedResponse.entity";
 import { ChooseUserDialogComponent } from "@app/pages/books/listBooks/chooseUserDialog/chooseUser.dialog.component";
 import { UserService } from "@app/services/user.http.service";
-import { apiCall } from "@app/shared/utils/test/apiCall";
 import { Logger, LogLevel } from "@elvis8899/kit-angular";
-import { provideTranslateService } from "@ngx-translate/core";
 import {
+  apiCall,
   createComponentFactory,
   createSpyObject,
   Spectator,
-} from "@openng/spectator/vitest";
+} from "@elvis8899/kit-angular-testing";
+import { provideTranslateService } from "@ngx-translate/core";
 import { noop, of, Subject, throwError } from "rxjs";
 
 Logger.level = LogLevel.Off;

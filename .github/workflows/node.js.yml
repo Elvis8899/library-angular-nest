@@ -54,6 +54,7 @@ jobs:
             packages/kitServer/node_modules
             packages/kitEslintConfig/node_modules
             packages/kitAngular/node_modules
+            packages/kitAngularTesting/node_modules
             packages/contracts/node_modules
           key: modules-${{ runner.os }}-node${{ steps.node.outputs.node-version }}-${{ hashFiles('yarn.lock') }}
       - name: Install dependencies
@@ -145,6 +146,7 @@ jobs:
             packages/kitServer/node_modules
             packages/kitEslintConfig/node_modules
             packages/kitAngular/node_modules
+            packages/kitAngularTesting/node_modules
             packages/contracts/node_modules
           key: modules-${{ runner.os }}-node${{ steps.node.outputs.node-version }}-${{ hashFiles('yarn.lock') }}
       - name: Install dependencies

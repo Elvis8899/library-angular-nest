@@ -1,10 +1,10 @@
 import { signal } from "@angular/core";
 import { LoadedDirective } from "@app/shared/directives/loaded.directive";
-import { provideTranslateService } from "@ngx-translate/core";
 import {
   createDirectiveFactory,
   SpectatorDirective,
-} from "@openng/spectator/vitest";
+} from "@elvis8899/kit-angular-testing";
+import { provideTranslateService } from "@ngx-translate/core";
 
 describe("LoadedDirective", () => {
   let spectator: SpectatorDirective<LoadedDirective<string[]>>;

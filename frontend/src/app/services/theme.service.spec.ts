@@ -4,7 +4,7 @@ import { blockStorage } from "@app/shared/utils/test/storage";
 import {
   createServiceFactory,
   SpectatorService,
-} from "@openng/spectator/vitest";
+} from "@elvis8899/kit-angular-testing";
 
 describe("ThemeService", () => {
   let spectator: SpectatorService<ThemeService>;

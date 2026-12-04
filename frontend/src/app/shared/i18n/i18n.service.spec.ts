@@ -5,14 +5,14 @@ import { enUSPages } from "@app/shared/i18n/translations/pages.en-US";
 import { ptBRPages } from "@app/shared/i18n/translations/pages.pt-BR";
 import { Logger, LogLevel } from "@elvis8899/kit-angular";
 import {
+  createServiceFactory,
+  SpectatorService,
+} from "@elvis8899/kit-angular-testing";
+import {
   LangChangeEvent,
   TranslateService,
   TranslationObject,
 } from "@ngx-translate/core";
-import {
-  createServiceFactory,
-  SpectatorService,
-} from "@openng/spectator/vitest";
 import { noop, Subject } from "rxjs";
 import { vi, type Mock } from "vitest";
 

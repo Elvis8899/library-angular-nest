@@ -34,15 +34,15 @@ import {
 import { NotificationService } from "@app/services/notification.service";
 import { UserService } from "@app/services/user.http.service";
 import { ConfirmDialog } from "@app/shared/components/confirmDialog/confirm.dialog.component";
-import { apiCall } from "@app/shared/utils/test/apiCall";
 import { Logger, LogLevel } from "@elvis8899/kit-angular";
-import { provideTranslateService, TranslateService } from "@ngx-translate/core";
 import {
+  apiCall,
   createComponentFactory,
   createSpyObject,
   Spectator,
   SpyObject,
-} from "@openng/spectator/vitest";
+} from "@elvis8899/kit-angular-testing";
+import { provideTranslateService, TranslateService } from "@ngx-translate/core";
 import { BehaviorSubject, of, Subject, throwError } from "rxjs";
 
 Logger.level = LogLevel.Off;
@@ -414,7 +414,7 @@ describe("ListBooksComponent", () => {
         // Act
         openMenu();
         spectator.click(
-          spectator.query("button[name='changeCover']", { root: true })!,
+          spectator.query("button[name='changeCover']", { root: true }),
         );
         pick(png);
         // Assert
@@ -474,7 +474,7 @@ describe("ListBooksComponent", () => {
         // Act
         openMenu();
         spectator.click(
-          spectator.query("button[name='removeCover']", { root: true })!,
+          spectator.query("button[name='removeCover']", { root: true }),
         );
         // Assert
         expect(confirmDialogMock.confirm).toHaveBeenCalledWith(
@@ -587,7 +587,7 @@ describe("ListBooksComponent", () => {
       spectator.click("button[name='more']");
       spectator.inject(ApplicationRef).tick();
       spectator.click(
-        spectator.query("button[name='addBook']", { root: true })!,
+        spectator.query("button[name='addBook']", { root: true }),
       );
       // Assert
       expect(bookServiceMock.addBookItem).toHaveBeenCalledExactlyOnceWith({
@@ -597,7 +597,7 @@ describe("ListBooksComponent", () => {
       spectator.click("button[name='more']");
       spectator.inject(ApplicationRef).tick();
       spectator.click(
-        spectator.query("button[name='removeBook']", { root: true })!,
+        spectator.query("button[name='removeBook']", { root: true }),
       );
       // Assert
       expect(bookServiceMock.deleteBookItem).toHaveBeenCalledExactlyOnceWith(
