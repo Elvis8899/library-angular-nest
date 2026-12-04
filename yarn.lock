@@ -876,7 +876,7 @@
   resolved "https://registry.yarnpkg.com/@csstools/css-calc/-/css-calc-3.4.4.tgz#05416934945345f6ff69a354a7822faa9e742dea"
   integrity sha512-Jwo1Z8DUsZ8xVOLBdLMfhjJFvWD6pqaUTlBNQZ+qIB2i9g7yG8kd/UBJj2c9J9Twr+u87cjy9BjkmfvMbyOk3Q==
 
-"@csstools/css-parser-algorithms@^4.0.0", "@csstools/css-parser-algorithms@^4.0.2":
+"@csstools/css-parser-algorithms@^4.0.0":
   version "4.0.3"
   resolved "https://registry.yarnpkg.com/@csstools/css-parser-algorithms/-/css-parser-algorithms-4.0.3.tgz#d3f9a5502b828fca49511a66aa274b279e15157d"
   integrity sha512-EpCfUDaJtwohPHC7egoXxPGT/R1/WyyAhw87MKB/7BPPZvZU+IcEqo4er5FpLnby2Gvwt9Lpxy+WNEDyFjoXtA==
@@ -886,7 +886,7 @@
   resolved "https://registry.yarnpkg.com/@csstools/css-syntax-patches-for-csstree/-/css-syntax-patches-for-csstree-1.1.17.tgz#42b82855d0f0711f134619d9ac4a538617f0e3f3"
   integrity sha512-IPx9W33+t0Yt5TVb+Y7oICrThOIry0TY6GuXfSHOatxA0uiHqbzi98Gai905lpBAX1m/LH7iI96e9jcI7Dkvxw==
 
-"@csstools/css-tokenizer@^4.0.0", "@csstools/css-tokenizer@^4.0.2":
+"@csstools/css-tokenizer@^4.0.0":
   version "4.0.3"
   resolved "https://registry.yarnpkg.com/@csstools/css-tokenizer/-/css-tokenizer-4.0.3.tgz#eeab5057075343851c12b5181bd6efb463b0dd11"
   integrity sha512-gdkFe/Z4KU1q8Y5S3GYScXGcOnO56dgWwIs5+97Ij1VIKISItOIUlCXUq4VLbdnRclF+SSQ49sLsn3KeV111AA==
@@ -1834,80 +1834,160 @@
   resolved "https://registry.yarnpkg.com/@oxc-parser/binding-android-arm-eabi/-/binding-android-arm-eabi-0.158.0.tgz#322bafc467fb6676c065d04a6f7e336d755aa6e4"
   integrity sha512-eZ4sHtg/u9mzPaRPWXZ7MmJ3tSFYPDCoDrnAJEXBOIQfdAy0TnzlaJx7nq0HZwE8DkYLQg6GqGZlcjaJrnijKg==
 
+"@oxc-parser/binding-android-arm-eabi@0.160.0":
+  version "0.160.0"
+  resolved "https://registry.yarnpkg.com/@oxc-parser/binding-android-arm-eabi/-/binding-android-arm-eabi-0.160.0.tgz#18f0ebd06c979c9966e8031cb69a7635607e79c9"
+  integrity sha512-IGhHufQ5uRhivrpzCcUJ92Mj4kYyFVhghaWk9hgZP/b+7WxdzdhFqBbH+PwEcfssDdIW10YHXcFvWib3kMX4Zg==
+
 "@oxc-parser/binding-android-arm64@0.158.0":
   version "0.158.0"
   resolved "https://registry.yarnpkg.com/@oxc-parser/binding-android-arm64/-/binding-android-arm64-0.158.0.tgz#75f34e4c5380488df60094249f339de6fcede15c"
   integrity sha512-Jqfn2GRXFkEukYBke/d1Hc9a3gB/qA3YRZ1u0D6HecjoOc3d9QvB7YFWyaLDWc139pfH+fIMIeOQ2SNOe1mnvQ==
+
+"@oxc-parser/binding-android-arm64@0.160.0":
+  version "0.160.0"
+  resolved "https://registry.yarnpkg.com/@oxc-parser/binding-android-arm64/-/binding-android-arm64-0.160.0.tgz#387214c0ae749bca712e00c40e9ca21cce26efbd"
+  integrity sha512-VxqVDFdTJG/QrJJ5pc/JIocKExtxCGcKf9qBsjIMS2VymVnHNdDu58d35pkgxIMFhxJ92YD79+66SBv86GXfCw==
 
 "@oxc-parser/binding-darwin-arm64@0.158.0":
   version "0.158.0"
   resolved "https://registry.yarnpkg.com/@oxc-parser/binding-darwin-arm64/-/binding-darwin-arm64-0.158.0.tgz#e09c602d91466d607693726c50edef52e593a5e1"
   integrity sha512-C3/Sl4HE0DE5r64UWBljMTua5aFh14/Urc6o45gK7J8HWjEttJJP26M0bK2eSWcas2zpJZrJlcvwyIxR7YqSZA==
 
+"@oxc-parser/binding-darwin-arm64@0.160.0":
+  version "0.160.0"
+  resolved "https://registry.yarnpkg.com/@oxc-parser/binding-darwin-arm64/-/binding-darwin-arm64-0.160.0.tgz#20934abaa42fb3069c4aecedcd641b3f7a274252"
+  integrity sha512-W5ULJkX2YAZAi6h2gkWCZCq1Ws5ZTIejBXjQP3tdf/UOeJaNQes4Vo5659/szYrFoBTef+WWcOU4HaY3TT4OYQ==
+
 "@oxc-parser/binding-darwin-x64@0.158.0":
   version "0.158.0"
   resolved "https://registry.yarnpkg.com/@oxc-parser/binding-darwin-x64/-/binding-darwin-x64-0.158.0.tgz#afa1300cec1748d4d3f3e20b03820d786ffc2b04"
   integrity sha512-IlU6PMqlk2pbqiidJ1dU5moOeVtzQf4x1n8fXixupLUixA6Sdd3a5WHclvGEZhJom4SjSan0EIpPQkXl9TnjeA==
+
+"@oxc-parser/binding-darwin-x64@0.160.0":
+  version "0.160.0"
+  resolved "https://registry.yarnpkg.com/@oxc-parser/binding-darwin-x64/-/binding-darwin-x64-0.160.0.tgz#29ad037eb0e9186045efc91dd448d777460b47f5"
+  integrity sha512-NNV6qakT/DX8SLqpe/gJ2ab2yDVJ+y6DKdJrbyTAdkpMjTP1KljiUxtAwoKVlHVPqfGMFPpSHIU9yL3FAWG/3w==
 
 "@oxc-parser/binding-freebsd-x64@0.158.0":
   version "0.158.0"
   resolved "https://registry.yarnpkg.com/@oxc-parser/binding-freebsd-x64/-/binding-freebsd-x64-0.158.0.tgz#71b6303c7c81765338dc4522a2c767c379adfc26"
   integrity sha512-0uQD/66qKMzcz99yudx7yPWdPziXXl4S4bMxyOwXFPQ6F53Vr2DYM8Tfl9gd/32R2FXlAIqK9g8aNfwJEa0/Kg==
 
+"@oxc-parser/binding-freebsd-x64@0.160.0":
+  version "0.160.0"
+  resolved "https://registry.yarnpkg.com/@oxc-parser/binding-freebsd-x64/-/binding-freebsd-x64-0.160.0.tgz#99eac4b4afc0e1a9a239404446a78a8e6f7281d6"
+  integrity sha512-P1Ay7bTnFJarHefoBOOrzZ8ynRluk0w92p/+PwkAYgg38Fh5Z2eQN2slzYqODyNQRDd2YrdecLV038V6KmqfXw==
+
 "@oxc-parser/binding-linux-arm-gnueabihf@0.158.0":
   version "0.158.0"
   resolved "https://registry.yarnpkg.com/@oxc-parser/binding-linux-arm-gnueabihf/-/binding-linux-arm-gnueabihf-0.158.0.tgz#0ec1206e278a9f7d25590021669807446efc9e3b"
   integrity sha512-B5ZAgT/cwKVtGa14Z3PEgim8hBTAK//uX/QpwdO2ZKGMqLFDq8myV3jDU1FAGJ0aPZ24SC8X362kKrpFOYmbHg==
+
+"@oxc-parser/binding-linux-arm-gnueabihf@0.160.0":
+  version "0.160.0"
+  resolved "https://registry.yarnpkg.com/@oxc-parser/binding-linux-arm-gnueabihf/-/binding-linux-arm-gnueabihf-0.160.0.tgz#095cbffde5cb2194749132e45ea42e6651ecbcc8"
+  integrity sha512-jw16rzFMeyaGRTVoHTiKAe5qHa6T5v54GX0TGoAvbEskN+hQcK0pZQ+pi5n3yGZ7b1+vTF2eBuqQP98mgcd6XA==
 
 "@oxc-parser/binding-linux-arm-musleabihf@0.158.0":
   version "0.158.0"
   resolved "https://registry.yarnpkg.com/@oxc-parser/binding-linux-arm-musleabihf/-/binding-linux-arm-musleabihf-0.158.0.tgz#039560e02f11ddf98a7e536af8792a83e08eb74a"
   integrity sha512-ZLuYVsBUejzfdFmOlY9yW+g/iCInw+pirfTu+eMk27wFcpyCG6yfTmS/qzzvKARI/VmoUdaXmEcDNUm9hdq5Cg==
 
+"@oxc-parser/binding-linux-arm-musleabihf@0.160.0":
+  version "0.160.0"
+  resolved "https://registry.yarnpkg.com/@oxc-parser/binding-linux-arm-musleabihf/-/binding-linux-arm-musleabihf-0.160.0.tgz#03b915f462c3cebad94e58995c04bfcf076df065"
+  integrity sha512-B55bnJn8XMC8NDBbEsL6Za2ZuFx6RIG49GMSlHYfpIc2pWQ6sbJRwarP+iKXnPgpJ1N7wfOAotMp58NUYjzQaQ==
+
 "@oxc-parser/binding-linux-arm64-gnu@0.158.0":
   version "0.158.0"
   resolved "https://registry.yarnpkg.com/@oxc-parser/binding-linux-arm64-gnu/-/binding-linux-arm64-gnu-0.158.0.tgz#63a9babe0ffbd048d970218dad75d276c600293a"
   integrity sha512-QHKIX2SW3pnUFfhAKU8P9t36QlkGGfxgodwoKkp+pQNZmA/PF3DbkA8OgUHoeCIE0aFL1t9Sse+2wr6+zohdRA==
+
+"@oxc-parser/binding-linux-arm64-gnu@0.160.0":
+  version "0.160.0"
+  resolved "https://registry.yarnpkg.com/@oxc-parser/binding-linux-arm64-gnu/-/binding-linux-arm64-gnu-0.160.0.tgz#2a6918300aa9801722786d6ed7b7a0bc230395d2"
+  integrity sha512-YKVHxONDpWXTPfilLv2MKvaI7VbYnKHARr5wJ3KKKGk0OkauDc0tVFyZlKFwIy9+br46fh8AjTVCnz6+9gKxVA==
 
 "@oxc-parser/binding-linux-arm64-musl@0.158.0":
   version "0.158.0"
   resolved "https://registry.yarnpkg.com/@oxc-parser/binding-linux-arm64-musl/-/binding-linux-arm64-musl-0.158.0.tgz#06e65f247b71ffe648640a2221ab2ac880d4c980"
   integrity sha512-Z57mkQZMjUHh0KxxjmZLNUpqJUT5lPYYpihAOudh4PnQC79Kq7Ujy8KJsmsbla3rU0xV4aCpUKDCfVx0wnYn+Q==
 
+"@oxc-parser/binding-linux-arm64-musl@0.160.0":
+  version "0.160.0"
+  resolved "https://registry.yarnpkg.com/@oxc-parser/binding-linux-arm64-musl/-/binding-linux-arm64-musl-0.160.0.tgz#0824fa6bce5aad926ec52b20c71c4a255c8033e6"
+  integrity sha512-uiVA0AemCVB3+oZ3JmjQCSEqiGIgl+o3+bLqORIfviJbyYlVUChoRh6cVbyyDG6zm4fW0RtQIdKq3fVYuNTA3Q==
+
 "@oxc-parser/binding-linux-ppc64-gnu@0.158.0":
   version "0.158.0"
   resolved "https://registry.yarnpkg.com/@oxc-parser/binding-linux-ppc64-gnu/-/binding-linux-ppc64-gnu-0.158.0.tgz#9abd8cfd3bc4b853cfe749e2083fd49246769179"
   integrity sha512-jl6537qMp3Tb2D0J1oYzU/xzvYOM7ZDBf4Dhg8WvgkV+wgept/r2rX30PdWTE5gNo6QdHkOTz7le+9yldU1VwQ==
+
+"@oxc-parser/binding-linux-ppc64-gnu@0.160.0":
+  version "0.160.0"
+  resolved "https://registry.yarnpkg.com/@oxc-parser/binding-linux-ppc64-gnu/-/binding-linux-ppc64-gnu-0.160.0.tgz#acaad52c74a6a655b25023dbb6793cb10321f8b7"
+  integrity sha512-h/tr4lWGdRXs4rUktl84Z0CprQhdDlxN4D82/cCcoKr0Kb4TEIJriXZVqHPznp12/uBWcV+BiihUBPbeyZm1KQ==
 
 "@oxc-parser/binding-linux-riscv64-gnu@0.158.0":
   version "0.158.0"
   resolved "https://registry.yarnpkg.com/@oxc-parser/binding-linux-riscv64-gnu/-/binding-linux-riscv64-gnu-0.158.0.tgz#1e17187b00b8d3d308107b3e3b35440dd66959b7"
   integrity sha512-BFwDkCZ2K6VuSfBlKLItXkTYMN/8SAcFpZgBohU6qjlq4HrRKBqOXW/J0ViwZ4BHZuNFxgrhUXcM3hcalZnQaA==
 
+"@oxc-parser/binding-linux-riscv64-gnu@0.160.0":
+  version "0.160.0"
+  resolved "https://registry.yarnpkg.com/@oxc-parser/binding-linux-riscv64-gnu/-/binding-linux-riscv64-gnu-0.160.0.tgz#6cc9899be3183cc157b6615b20e863bcbf7374b9"
+  integrity sha512-bA/Ba24KZYxorIUBHF2NbXM0OVY24xowGu4L0YBzpXhivt+ks1z8BT/c+BYGSfdFFqWrfNkC5TJjQGWdRkUHWQ==
+
 "@oxc-parser/binding-linux-riscv64-musl@0.158.0":
   version "0.158.0"
   resolved "https://registry.yarnpkg.com/@oxc-parser/binding-linux-riscv64-musl/-/binding-linux-riscv64-musl-0.158.0.tgz#f78cfd010b602bf4a691f4a4a9e516e146a6f5ac"
   integrity sha512-3YcZPBhpDhD9BUWQct+70To5wJhY36pvn+gA04ArMCdREd76EIXB14IgYsDsRqIgOXSXT1okMpHA6UEamM/QQg==
+
+"@oxc-parser/binding-linux-riscv64-musl@0.160.0":
+  version "0.160.0"
+  resolved "https://registry.yarnpkg.com/@oxc-parser/binding-linux-riscv64-musl/-/binding-linux-riscv64-musl-0.160.0.tgz#b8a7632b79e278df84c2b3983b70cbf46c75f07d"
+  integrity sha512-1uI9RghjO7/JQzkL9M/EDnG0Egy5z4v3k5TCUbPESZVUawHEmC52MMnCLe7f2CjMtiLjsm879CnO2HkRtsECNA==
 
 "@oxc-parser/binding-linux-s390x-gnu@0.158.0":
   version "0.158.0"
   resolved "https://registry.yarnpkg.com/@oxc-parser/binding-linux-s390x-gnu/-/binding-linux-s390x-gnu-0.158.0.tgz#9f7837a86d307058894c76a2173143cf1c0b64c5"
   integrity sha512-C+HBtM/aauGsp1sRuKHnB6yqrFCfGzGgS/3b/Alwz+bGIgOCm6DiNnFEnA14MOQ1YA63ikjpmTN7LPb505pkCQ==
 
+"@oxc-parser/binding-linux-s390x-gnu@0.160.0":
+  version "0.160.0"
+  resolved "https://registry.yarnpkg.com/@oxc-parser/binding-linux-s390x-gnu/-/binding-linux-s390x-gnu-0.160.0.tgz#2bd734b87866a48774acf62d59846483e5793a28"
+  integrity sha512-1gaVKLXjT+UML8w8ypK93KUJurvUUmegqgQ/7qijDNpGCuogmTOIu0KgsYqL2hH//amY3AtfQhTTMlw9l363wA==
+
 "@oxc-parser/binding-linux-x64-gnu@0.158.0":
   version "0.158.0"
   resolved "https://registry.yarnpkg.com/@oxc-parser/binding-linux-x64-gnu/-/binding-linux-x64-gnu-0.158.0.tgz#dd412f38fdd27a0cb5168f8f50e7e14d4bb559c0"
   integrity sha512-COR5cFRE6DqmxZGE9QCJG1X7uUYxNdSYkMR7J9igRLnZqZ8ki6kJIa5S4czYHeIjdNyYn4vo1CsK3rQsK5sjrA==
+
+"@oxc-parser/binding-linux-x64-gnu@0.160.0":
+  version "0.160.0"
+  resolved "https://registry.yarnpkg.com/@oxc-parser/binding-linux-x64-gnu/-/binding-linux-x64-gnu-0.160.0.tgz#303f14484b803eff2fdf3c191f8c40aab47570d1"
+  integrity sha512-v44/JCrzpIof2jAJwF9W1j9l7mZKEaKihd8vBECBaNyIPcOiO4dtkeGX51MxnGmrJbsltdvTJb60VXLyMyAD2w==
 
 "@oxc-parser/binding-linux-x64-musl@0.158.0":
   version "0.158.0"
   resolved "https://registry.yarnpkg.com/@oxc-parser/binding-linux-x64-musl/-/binding-linux-x64-musl-0.158.0.tgz#3418d03a59340772c339f1c1a296b2149aae978c"
   integrity sha512-lF8YZdySxTjYnHfitZpbFWpyyxDchZj+TIyvDnzH3AGZlUvyrsu7BeORPdf05cLFwiyb+RPqAae4EJ7uu5xAhg==
 
+"@oxc-parser/binding-linux-x64-musl@0.160.0":
+  version "0.160.0"
+  resolved "https://registry.yarnpkg.com/@oxc-parser/binding-linux-x64-musl/-/binding-linux-x64-musl-0.160.0.tgz#07e07170a7eb852f908a3012306de071ee6d5570"
+  integrity sha512-NOT9x+x27Aitn+z6PggidaeHiKOpbglRXwzcHg+3VqbMT7nv/C3fnXKeVESy4o0u3Yb3mEocwPrtzlT5O53JSA==
+
 "@oxc-parser/binding-openharmony-arm64@0.158.0":
   version "0.158.0"
   resolved "https://registry.yarnpkg.com/@oxc-parser/binding-openharmony-arm64/-/binding-openharmony-arm64-0.158.0.tgz#06fabf1ac151064cccaf3b738baf2e4835190beb"
   integrity sha512-m2HMKQgNNatcwOeCDCewrW5gvmHE61WFKl2J4KHiCGNpJb6ZI8n3T/JzwxFkt8kY3E27fJwvHM6t3WIEgtPiAA==
+
+"@oxc-parser/binding-openharmony-arm64@0.160.0":
+  version "0.160.0"
+  resolved "https://registry.yarnpkg.com/@oxc-parser/binding-openharmony-arm64/-/binding-openharmony-arm64-0.160.0.tgz#fa4dff0fb02b3db459fc725e810fb87f2a7dd004"
+  integrity sha512-kXFdUqEkbB1E66dfqu7sk65w0CaDVp+uPeJ4eOacxBuVgKk/poy+b8/XpFfV443UNB8LUUvzgTzyWLxDQte2Dw==
 
 "@oxc-parser/binding-wasm32-wasi@0.158.0":
   version "0.158.0"
@@ -1923,15 +2003,30 @@
   resolved "https://registry.yarnpkg.com/@oxc-parser/binding-win32-arm64-msvc/-/binding-win32-arm64-msvc-0.158.0.tgz#0e84114ea33ef60f25f1d289b0e49af8d9f49d67"
   integrity sha512-Kksc5jIB7cE9vgoePyIQ8sRkXA4kAfO5oDEI6X+JJMGGTRnvtGafQniLXAHur9XU+5hUgMOGoZcyA8L+JvBu6g==
 
+"@oxc-parser/binding-win32-arm64-msvc@0.160.0":
+  version "0.160.0"
+  resolved "https://registry.yarnpkg.com/@oxc-parser/binding-win32-arm64-msvc/-/binding-win32-arm64-msvc-0.160.0.tgz#d48f9267a00422c6eeafe22c1403f099a1826f40"
+  integrity sha512-tzYHz6BOwmKCY2c8txeV06CkMzwEVQhFwug8OR75q2UVRMfksf9yD5UBjAeauPEiFhzNogg1RRyk8UZ0bjMXvg==
+
 "@oxc-parser/binding-win32-ia32-msvc@0.158.0":
   version "0.158.0"
   resolved "https://registry.yarnpkg.com/@oxc-parser/binding-win32-ia32-msvc/-/binding-win32-ia32-msvc-0.158.0.tgz#1602a1539ba3b7cc077f4184aaa6371944fe5dc2"
   integrity sha512-HhxU9z7t6gqSh7UslTwD/wha5U2uD44Ss7GKtrBSJfG061iDrJ1Qk63N0Dzh3clax9pjJgYFnMpQRt72Q1bP8w==
 
+"@oxc-parser/binding-win32-ia32-msvc@0.160.0":
+  version "0.160.0"
+  resolved "https://registry.yarnpkg.com/@oxc-parser/binding-win32-ia32-msvc/-/binding-win32-ia32-msvc-0.160.0.tgz#db1403b93d5e851fce898d3de3b43fd01162cc63"
+  integrity sha512-vyYZ4gcWUPuPANDj66eBnZ7+CFzUU0pzX28a5armxejWxM7onM3awHkM4PB/al8eEZ3MH8l0AprX/1jXrfGh7Q==
+
 "@oxc-parser/binding-win32-x64-msvc@0.158.0":
   version "0.158.0"
   resolved "https://registry.yarnpkg.com/@oxc-parser/binding-win32-x64-msvc/-/binding-win32-x64-msvc-0.158.0.tgz#75bce27deef7c1803c5fe91331b9e896e66ad94c"
   integrity sha512-/SLN0ot62iL6XhmsWyLdU+37vjVCgDP96sOqeCPIFov63odr4DPv9vgq+lIkZMBMOxpWsSMcwDfpERsRAyCl8A==
+
+"@oxc-parser/binding-win32-x64-msvc@0.160.0":
+  version "0.160.0"
+  resolved "https://registry.yarnpkg.com/@oxc-parser/binding-win32-x64-msvc/-/binding-win32-x64-msvc-0.160.0.tgz#666621a582c6e538a50aaac4595accd65b15cbaa"
+  integrity sha512-KvENUAjmLfLBJBTF9yQ2wb5/DH41+FPM45oM7NMTgW0R3kN49NUj314SaDqqqkba+4cNTBt8NA2Ux5dekZB68w==
 
 "@oxc-project/types@0.161.0", "@oxc-project/types@=0.161.0":
   version "0.161.0"
@@ -1952,6 +2047,146 @@
   version "0.158.0"
   resolved "https://registry.yarnpkg.com/@oxc-project/types/-/types-0.158.0.tgz#b679b3726682a92c3a6c95d0d90d46654c0eaeb8"
   integrity sha512-xZ66qA4WmLbTLlxH3mqMd8f9UKbaOzOT0ATwFf4DH/14pMgpUrtqtjyYzOQmgfl2a0iRAAMbQ9G1th/67jRzGw==
+
+"@oxc-project/types@^0.160.0":
+  version "0.160.0"
+  resolved "https://registry.yarnpkg.com/@oxc-project/types/-/types-0.160.0.tgz#2cfb6c348a9c6b34b426da155d037260affb9710"
+  integrity sha512-gw4k9syEmnckbOgw2A2FU1TBDdX9hfwV9jEn/uio65pguPzwWiXQS3OIJDMEhv9m06tj9XiEe6RoD0YA+LgreA==
+
+"@oxlint-tsgolint/darwin-arm64@7.0.2009":
+  version "7.0.2009"
+  resolved "https://registry.yarnpkg.com/@oxlint-tsgolint/darwin-arm64/-/darwin-arm64-7.0.2009.tgz#381c5a8d89774646551e8e712b60795a811ef5f7"
+  integrity sha512-yPUFODKwEHNvSI54M6samyEAkjwe+Tt+MgPy5k6f2tojZ1YIEufwubkY7B8Ry2EJ3uOBGwO+lrHTfd3d3/LNeg==
+
+"@oxlint-tsgolint/darwin-x64@7.0.2009":
+  version "7.0.2009"
+  resolved "https://registry.yarnpkg.com/@oxlint-tsgolint/darwin-x64/-/darwin-x64-7.0.2009.tgz#1a2b25e6fc6cdb67667d4b4b05881bda4cfc910d"
+  integrity sha512-D2LJsW2RaIcG3bi0qL3e1VMIx6xEM6xeYaoXBScOCdxsJNkaGTOMfGOgZcTlm8vk2HnsCU4DPS10MgV1PMhxAw==
+
+"@oxlint-tsgolint/linux-arm64@7.0.2009":
+  version "7.0.2009"
+  resolved "https://registry.yarnpkg.com/@oxlint-tsgolint/linux-arm64/-/linux-arm64-7.0.2009.tgz#0f421afc68609c3f05622c755fe69bfa1753e327"
+  integrity sha512-8rKl7j0naU4pIU7+N5hk3S6TLqQLP46LLnNcj5x5P2eDEjL8CpBsWMmuEB/NdYKV3R8CQ/RZuO8dr8TXXvvLmg==
+
+"@oxlint-tsgolint/linux-x64@7.0.2009":
+  version "7.0.2009"
+  resolved "https://registry.yarnpkg.com/@oxlint-tsgolint/linux-x64/-/linux-x64-7.0.2009.tgz#0aef35c97d8dc6146814ac3b063987acd94284c4"
+  integrity sha512-VHD84yifxfJuaDq51SHWxqBfZ7h2JJ1HCvk8nKTOBtWmkFeBBLgh29gHdHrZVitR39FO07mdSatne6VUyCATfQ==
+
+"@oxlint-tsgolint/win32-arm64@7.0.2009":
+  version "7.0.2009"
+  resolved "https://registry.yarnpkg.com/@oxlint-tsgolint/win32-arm64/-/win32-arm64-7.0.2009.tgz#a1f333a1cf8ac79992841344e3370f66b2b73766"
+  integrity sha512-2P7oJtofm6NJZ62TaEB89sexWDom0kpExL6ILBKN+F1Vwwrog1vrobeNQqCBwMSZw0kN0Uvfb711xUVidLqv0Q==
+
+"@oxlint-tsgolint/win32-x64@7.0.2009":
+  version "7.0.2009"
+  resolved "https://registry.yarnpkg.com/@oxlint-tsgolint/win32-x64/-/win32-x64-7.0.2009.tgz#c068d40ce89e68a9e46a7da17ba35a297018cf64"
+  integrity sha512-DoJefH72ocXA2URCd07or65X0bR0UV1nTaJd6zFL6g3rHW3t4Ob/hsvRFRAPT4N/ufrfGXkcXxOEWUTsh6U5yg==
+
+"@oxlint/binding-android-arm-eabi@1.96.0":
+  version "1.96.0"
+  resolved "https://registry.yarnpkg.com/@oxlint/binding-android-arm-eabi/-/binding-android-arm-eabi-1.96.0.tgz#a29d8f88192d96246eb0ba7acea238bde4f19127"
+  integrity sha512-SCINGNIfxMCeONnTjTQdm27XYY3zWv5olN/RIJmoTbMgphJ8JkZMeivswWqPdjwYpTAuskGNpHbevtECumuIxg==
+
+"@oxlint/binding-android-arm64@1.96.0":
+  version "1.96.0"
+  resolved "https://registry.yarnpkg.com/@oxlint/binding-android-arm64/-/binding-android-arm64-1.96.0.tgz#7c5fb4d4f5957850cb4758e8327ad531fb410913"
+  integrity sha512-jmRRp4pThMoYheXzhDrEMOHMU6X0geGSzJznkF2xhE9l0aViXNBvZrWasR5WLc3FXlc0rQAtV/o9mH1wosXZGQ==
+
+"@oxlint/binding-darwin-arm64@1.96.0":
+  version "1.96.0"
+  resolved "https://registry.yarnpkg.com/@oxlint/binding-darwin-arm64/-/binding-darwin-arm64-1.96.0.tgz#6053199fed41e746be6014d3685fd6183baef72e"
+  integrity sha512-RxRoSJY2xa9/dKRzPv1rLn36OvaCwu7Qg9o+NhrSIP7FkLWackAkfbf+5bcgIC5H1r78sdWUvVAIDJKDdfkXPg==
+
+"@oxlint/binding-darwin-x64@1.96.0":
+  version "1.96.0"
+  resolved "https://registry.yarnpkg.com/@oxlint/binding-darwin-x64/-/binding-darwin-x64-1.96.0.tgz#0e102c051fe8f92ec871ea17e2ef3f42e278c966"
+  integrity sha512-pokl9aeRHG0ke37GooIG/Jjd5bIFx9TDZ9//JkO0KDROJ3MIGz+KD9/hlq6siE40+auswpyaolZ4xNqzaX1VWw==
+
+"@oxlint/binding-freebsd-x64@1.96.0":
+  version "1.96.0"
+  resolved "https://registry.yarnpkg.com/@oxlint/binding-freebsd-x64/-/binding-freebsd-x64-1.96.0.tgz#7827662c324002a4184473e3360b79e3379dde1a"
+  integrity sha512-zV8oqk0kzAFa8hsiBXz431E9DvYZuhIOveTKk7bgKmeYy1KixJ//iwdBMvD6+IGq0HAxxX2eCAbdzecC2Qsrpw==
+
+"@oxlint/binding-linux-arm-gnueabihf@1.96.0":
+  version "1.96.0"
+  resolved "https://registry.yarnpkg.com/@oxlint/binding-linux-arm-gnueabihf/-/binding-linux-arm-gnueabihf-1.96.0.tgz#ad58a64ac2ff8fef53dd8fb649e653e5d3f3a595"
+  integrity sha512-hT4CHT09eiWrwIikLjqiQrcjF1lASaRrJR4rGwXhHQcXC8Z5ohkDOy897tV/+UK/RkDvhtX3YOV3LGultcJTxg==
+
+"@oxlint/binding-linux-arm-musleabihf@1.96.0":
+  version "1.96.0"
+  resolved "https://registry.yarnpkg.com/@oxlint/binding-linux-arm-musleabihf/-/binding-linux-arm-musleabihf-1.96.0.tgz#b062d26abe7eaed51588da669d65fc1ac79d7919"
+  integrity sha512-ro+mX13ijz/Z2IIstN3TnPjoOzMZmvvS6xj/RIkyWZJveU/W5WkuFkISb81M7dxVDywHNUUljs9kGXL+ZpCkAA==
+
+"@oxlint/binding-linux-arm64-gnu@1.96.0":
+  version "1.96.0"
+  resolved "https://registry.yarnpkg.com/@oxlint/binding-linux-arm64-gnu/-/binding-linux-arm64-gnu-1.96.0.tgz#6f0ab3d55ccb72c084d980e0f5ccf4a588071208"
+  integrity sha512-kpJqgwJ4xCzg0HiZr0IqPumqoskk7z9m+epDKC8cxuC6sS5GeX0u8XpuotC7BKto0htzq+AmpZ6/LPIqOJ2J2w==
+
+"@oxlint/binding-linux-arm64-musl@1.96.0":
+  version "1.96.0"
+  resolved "https://registry.yarnpkg.com/@oxlint/binding-linux-arm64-musl/-/binding-linux-arm64-musl-1.96.0.tgz#7056236dce4288a1fea959e55521c4697a2e95f5"
+  integrity sha512-sPqrWFuk8IsDx5ftGQVCaxRfnR95b3aXFQrknHDsb0W6UGYkhmhU6ZcirV/9Etyf44dAYo3ZMyA30bRow1sz5w==
+
+"@oxlint/binding-linux-ppc64-gnu@1.96.0":
+  version "1.96.0"
+  resolved "https://registry.yarnpkg.com/@oxlint/binding-linux-ppc64-gnu/-/binding-linux-ppc64-gnu-1.96.0.tgz#002da172568915a1441b28c6a31f3367b998caf7"
+  integrity sha512-41bcNpgz0TDw2bPseL18MWtiyxrkadp5XVqRPr3TmGSDO2NpXdrHQ3UbXOiSpi5Dko7H22iNg9kcl/q/TZrcWA==
+
+"@oxlint/binding-linux-riscv64-gnu@1.96.0":
+  version "1.96.0"
+  resolved "https://registry.yarnpkg.com/@oxlint/binding-linux-riscv64-gnu/-/binding-linux-riscv64-gnu-1.96.0.tgz#ecaf57dd82083043e572b720e1b5c30d534989f2"
+  integrity sha512-XsuYByplvx4CjLwBTDNiWEB3Igk1NVgg0jqndZA9Op59ssCqO9PYZmg8af+GMOfrOtpdiFiGnogi0PfvCihGrg==
+
+"@oxlint/binding-linux-riscv64-musl@1.96.0":
+  version "1.96.0"
+  resolved "https://registry.yarnpkg.com/@oxlint/binding-linux-riscv64-musl/-/binding-linux-riscv64-musl-1.96.0.tgz#413ad2d2d25543f1fb572b7a4b87a1e36ed30656"
+  integrity sha512-J+JcvoObB6gsi3TxaY8tu0gc2ZEcxYbKz7t0N85RurdEU1ubXHTJqKOe8D5aH3KPSmlT3+8f81UhVI4qF4WoUQ==
+
+"@oxlint/binding-linux-s390x-gnu@1.96.0":
+  version "1.96.0"
+  resolved "https://registry.yarnpkg.com/@oxlint/binding-linux-s390x-gnu/-/binding-linux-s390x-gnu-1.96.0.tgz#7287120bdef5f723c3e4e040ab269e854aa1b919"
+  integrity sha512-wON5n7KlNpVWMhzYt9G3Ew2iuL6hHt0LV69dg51quv78mx7jOWFZp/+2ny2vARWl1542RRSip70hb7DAj2yy+Q==
+
+"@oxlint/binding-linux-x64-gnu@1.96.0":
+  version "1.96.0"
+  resolved "https://registry.yarnpkg.com/@oxlint/binding-linux-x64-gnu/-/binding-linux-x64-gnu-1.96.0.tgz#e8ce49db57a2e6ee25aad2ed824c124d5385ebfc"
+  integrity sha512-AURdLIDjJvUK1XjWtnQI6TJs8F3SAQOFsDeL3QQChNwKAWbCZmT4jjflXMb6hjTY6NS1mnP1Z2sWz/yLI1BvTg==
+
+"@oxlint/binding-linux-x64-musl@1.96.0":
+  version "1.96.0"
+  resolved "https://registry.yarnpkg.com/@oxlint/binding-linux-x64-musl/-/binding-linux-x64-musl-1.96.0.tgz#faf11e8df91e9cbd39699aa63acdf8aeea528df0"
+  integrity sha512-4+qtiKtCov+b8psbs4/O3nOtNh40bZN/QYxjjmOgV7OHmcD8rBwJqV4AeeXGZ/pSUCGNYGm1sQtiy4AAhJ5xqQ==
+
+"@oxlint/binding-openharmony-arm64@1.96.0":
+  version "1.96.0"
+  resolved "https://registry.yarnpkg.com/@oxlint/binding-openharmony-arm64/-/binding-openharmony-arm64-1.96.0.tgz#c71b9d38119817435e3fd98d60789513b6eb07fb"
+  integrity sha512-eYZmZlTFgwz3c0+nLlZc+QdFTJJQ9B98vvLSk8LPJm+edhhiuLOe6jIUiLWwc52s95GKz5US05cAsVd8e5BzOA==
+
+"@oxlint/binding-win32-arm64-msvc@1.96.0":
+  version "1.96.0"
+  resolved "https://registry.yarnpkg.com/@oxlint/binding-win32-arm64-msvc/-/binding-win32-arm64-msvc-1.96.0.tgz#93436de217fcb180cec0adc6b44cb2dfe99429f8"
+  integrity sha512-elsIvBZeDYDO3swjXGBh8kGrsVrlcDNv6X2+ASA7q02UPuAWjH5F8urTa2d32c+f7l9MFohMokdWZ82pV+oZ9Q==
+
+"@oxlint/binding-win32-ia32-msvc@1.96.0":
+  version "1.96.0"
+  resolved "https://registry.yarnpkg.com/@oxlint/binding-win32-ia32-msvc/-/binding-win32-ia32-msvc-1.96.0.tgz#4a5d43fb384452469c966ee48125acbc3c8265ac"
+  integrity sha512-Sl6tX5MdGZ886jSHmeg71ijhtsELauPl4ii4pfAtrQV3W7uj+v5QF1eAZB74KySWt6sdZuNDyjfhaKGaCf6NWA==
+
+"@oxlint/binding-win32-x64-msvc@1.96.0":
+  version "1.96.0"
+  resolved "https://registry.yarnpkg.com/@oxlint/binding-win32-x64-msvc/-/binding-win32-x64-msvc-1.96.0.tgz#57d8e9c1944aaaf70a64c2adf332499f39495d8f"
+  integrity sha512-gLx6y/CsxfNZdfBfSLbVHB75AHDfV2/XdilDqPgh7oNRL6y72s75TCbMt500km+Mk5izFYNYXX8+LYR6U4n/zA==
+
+"@oxlint/migrate@^1.96.0":
+  version "1.96.0"
+  resolved "https://registry.yarnpkg.com/@oxlint/migrate/-/migrate-1.96.0.tgz#f9e6bdd925b10dc06d9fc8cc585a906fcdd28d7a"
+  integrity sha512-oq21IwFsZqMW3oDjXvQmBmJWVUn25sGyxAVNNP9P0n2HC68C1VwpC0AhJLeRn+q4Su75HaUK5xr9hAkmoukGHw==
+  dependencies:
+    commander "^15.0.0"
+    globals "^17.0.0"
+    oxc-parser "^0.160.0"
+    tinyglobby "^0.2.14"
 
 "@paralleldrive/cuid2@^2.2.2":
   version "2.3.1"
@@ -4039,6 +4274,11 @@ commander@^13.1.0:
   resolved "https://registry.yarnpkg.com/commander/-/commander-13.1.0.tgz#776167db68c78f38dcce1f9b8d7b8b9a488abf46"
   integrity sha512-/rFeCpNJQbhSZjGVwO9RFV3xPqbnERS8MmIQzCtD/zl6gpJuV/bMLuN92oG3F7d8oDEHHRrujSXNUr8fpjntKw==
 
+commander@^15.0.0:
+  version "15.1.0"
+  resolved "https://registry.yarnpkg.com/commander/-/commander-15.1.0.tgz#397e6a353fda8e9d4e1eb9e3c0c28644cfd69406"
+  integrity sha512-cgnQ88TRrWcC7pVq46RzJVRMktu3W2RcbnoidnfBsl1bmDCBwJS/udcIZpKoCrbAYYaCqsz1yZCVIgbIaU3ddQ==
+
 commander@^6.0.0:
   version "6.2.1"
   resolved "https://registry.yarnpkg.com/commander/-/commander-6.2.1.tgz#0792eb682dfbc325999bb2b84fddddba110ac73c"
@@ -5326,7 +5566,7 @@ global-prefix@^3.0.0:
     kind-of "^6.0.2"
     which "^1.3.1"
 
-globals@^17.15.0:
+globals@^17.0.0, globals@^17.15.0:
   version "17.15.0"
   resolved "https://registry.yarnpkg.com/globals/-/globals-17.15.0.tgz#7d310b41777bcaa28fd4dfe893d6cf0c9250ca49"
   integrity sha512-OyBOdPnzu9B2lFpums9/4wcyNHx4haAxY2X5PgO9LqCvXJgKYMMr/1y4TU7om/vTy4eYqRsVes1ZTJEJYKap8Q==
@@ -6584,6 +6824,70 @@ oxc-parser@0.158.0:
     "@oxc-parser/binding-win32-arm64-msvc" "0.158.0"
     "@oxc-parser/binding-win32-ia32-msvc" "0.158.0"
     "@oxc-parser/binding-win32-x64-msvc" "0.158.0"
+
+oxc-parser@^0.160.0:
+  version "0.160.0"
+  resolved "https://registry.yarnpkg.com/oxc-parser/-/oxc-parser-0.160.0.tgz#b60815d4b8ddca8eb816e75760e3ed5193115884"
+  integrity sha512-IIc9PydmdnTcH1hucWCHfTUbAuHWPDEs8+WlmW7td3jJnaYrbzvPQgcc99FEJc0gURrVU8EskpAr2VMyJ8VbzA==
+  dependencies:
+    "@oxc-project/types" "^0.160.0"
+  optionalDependencies:
+    "@oxc-parser/binding-android-arm-eabi" "0.160.0"
+    "@oxc-parser/binding-android-arm64" "0.160.0"
+    "@oxc-parser/binding-darwin-arm64" "0.160.0"
+    "@oxc-parser/binding-darwin-x64" "0.160.0"
+    "@oxc-parser/binding-freebsd-x64" "0.160.0"
+    "@oxc-parser/binding-linux-arm-gnueabihf" "0.160.0"
+    "@oxc-parser/binding-linux-arm-musleabihf" "0.160.0"
+    "@oxc-parser/binding-linux-arm64-gnu" "0.160.0"
+    "@oxc-parser/binding-linux-arm64-musl" "0.160.0"
+    "@oxc-parser/binding-linux-ppc64-gnu" "0.160.0"
+    "@oxc-parser/binding-linux-riscv64-gnu" "0.160.0"
+    "@oxc-parser/binding-linux-riscv64-musl" "0.160.0"
+    "@oxc-parser/binding-linux-s390x-gnu" "0.160.0"
+    "@oxc-parser/binding-linux-x64-gnu" "0.160.0"
+    "@oxc-parser/binding-linux-x64-musl" "0.160.0"
+    "@oxc-parser/binding-openharmony-arm64" "0.160.0"
+    "@oxc-parser/binding-win32-arm64-msvc" "0.160.0"
+    "@oxc-parser/binding-win32-ia32-msvc" "0.160.0"
+    "@oxc-parser/binding-win32-x64-msvc" "0.160.0"
+
+oxlint-tsgolint@^7.0.2009:
+  version "7.0.2009"
+  resolved "https://registry.yarnpkg.com/oxlint-tsgolint/-/oxlint-tsgolint-7.0.2009.tgz#3ab6774875d999df0b814a8dba2b66acab6185a8"
+  integrity sha512-KlIxq6cR8+O71Q9iUyFbkFat98FPfKwXMUIYXl91sdD2Cb4vBCDzviB9Yafk9OyUmYMGpqiDegn+aaGwHYCiog==
+  optionalDependencies:
+    "@oxlint-tsgolint/darwin-arm64" "7.0.2009"
+    "@oxlint-tsgolint/darwin-x64" "7.0.2009"
+    "@oxlint-tsgolint/linux-arm64" "7.0.2009"
+    "@oxlint-tsgolint/linux-x64" "7.0.2009"
+    "@oxlint-tsgolint/win32-arm64" "7.0.2009"
+    "@oxlint-tsgolint/win32-x64" "7.0.2009"
+
+oxlint@^1.96.0:
+  version "1.96.0"
+  resolved "https://registry.yarnpkg.com/oxlint/-/oxlint-1.96.0.tgz#c5e893260d8b53d2eec689b425f1041879880bc1"
+  integrity sha512-jyiSvUjzM6GPHNbNQSk9ov63KDusn7FJaIX4LqxJYN/VnRrEgwMplyZaoAfmVclfzxCmVhaIXLixnRJ2IAa0Hw==
+  optionalDependencies:
+    "@oxlint/binding-android-arm-eabi" "1.96.0"
+    "@oxlint/binding-android-arm64" "1.96.0"
+    "@oxlint/binding-darwin-arm64" "1.96.0"
+    "@oxlint/binding-darwin-x64" "1.96.0"
+    "@oxlint/binding-freebsd-x64" "1.96.0"
+    "@oxlint/binding-linux-arm-gnueabihf" "1.96.0"
+    "@oxlint/binding-linux-arm-musleabihf" "1.96.0"
+    "@oxlint/binding-linux-arm64-gnu" "1.96.0"
+    "@oxlint/binding-linux-arm64-musl" "1.96.0"
+    "@oxlint/binding-linux-ppc64-gnu" "1.96.0"
+    "@oxlint/binding-linux-riscv64-gnu" "1.96.0"
+    "@oxlint/binding-linux-riscv64-musl" "1.96.0"
+    "@oxlint/binding-linux-s390x-gnu" "1.96.0"
+    "@oxlint/binding-linux-x64-gnu" "1.96.0"
+    "@oxlint/binding-linux-x64-musl" "1.96.0"
+    "@oxlint/binding-openharmony-arm64" "1.96.0"
+    "@oxlint/binding-win32-arm64-msvc" "1.96.0"
+    "@oxlint/binding-win32-ia32-msvc" "1.96.0"
+    "@oxlint/binding-win32-x64-msvc" "1.96.0"
 
 p-cancelable@^4.0.1:
   version "4.0.1"
@@ -8108,7 +8412,7 @@ tinyexec@^1.3.1:
   resolved "https://registry.yarnpkg.com/tinyexec/-/tinyexec-1.4.0.tgz#00ebfefb08f1d608ccbf433743830dffe56c7dee"
   integrity sha512-PV6lIcJQh57aFeJDwx16JNHmgFRh5xguzallrDW1qe8nAghYgr5MKz2K5k7wEyV/ygZhdnIAP8+HZSarHPBCsg==
 
-tinyglobby@0.2.17, tinyglobby@^0.2.12, tinyglobby@^0.2.13, tinyglobby@^0.2.15, tinyglobby@^0.2.17:
+tinyglobby@0.2.17, tinyglobby@^0.2.12, tinyglobby@^0.2.13, tinyglobby@^0.2.14, tinyglobby@^0.2.15, tinyglobby@^0.2.17:
   version "0.2.17"
   resolved "https://registry.yarnpkg.com/tinyglobby/-/tinyglobby-0.2.17.tgz#562a9a6c9eb2b3b123d39719f9af5bb44fcd7631"
   integrity sha512-wXR/dYpcqKmfWpEdZjiKJOwCNFndD0DMnrW/cYjVGttEkBfVgcLFHoNrlj47mjOVic9yyNu65alsgF4NQyTa2g==
@@ -8316,7 +8620,7 @@ verkit@^0.5.0:
   resolved "https://registry.yarnpkg.com/verkit/-/verkit-0.5.0.tgz#8b7617dda9ad2edb7851c6a4ff5f3ca428482401"
   integrity sha512-u4J1hr6Y+C/hit34GwL3eIcUf3wngT8TlYUjK7tk0jxydKLAq3sYvifjdTDA6U3KCKRcQCQDGf/srjxfZF3l7g==
 
-vite@8.3.8, vite@^8.3.8, vite@~8.3.8:
+vite@8.3.8, vite@^8.3.8:
   version "8.3.8"
   resolved "https://registry.yarnpkg.com/vite/-/vite-8.3.8.tgz#ad713bf2e46c241f344b5e50401297b77a08621d"
   integrity sha512-LzOn3h9rG/0vhLdXrV4yJ4QFA9eEoqCl+Yx+kGJd7aB9w6nfNgVHKSYwLPZUHrz4ZGa+t+kXjV9itvcHDLQouA==

@@ -20,6 +20,14 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./oxlint": {
+      "types": "./dist/oxlint.d.ts",
+      "default": "./dist/oxlint.js"
+    },
+    "./oxlintPlugin": {
+      "types": "./dist/oxlintPlugin.d.ts",
+      "default": "./dist/oxlintPlugin.js"
     }
   },
   "files": [
@@ -38,7 +46,8 @@
     "test": "vitest run --coverage",
     "format": "prettier --write src test",
     "format:check": "prettier --check src test",
-    "prepack": "tsc6 --build"
+    "prepack": "tsc6 --build",
+    "oxlint:base": "tsc6 --build && node test/oxlintBase.ts"
   },
   "peerDependencies": {
     "@eslint/js": "^10.0.1",
@@ -46,11 +55,14 @@
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-check-file": "^3.3.2",
     "eslint-plugin-prettier": "^5.5.7",
+    "oxlint": "^1.96.0",
+    "oxlint-tsgolint": ">=7.0.2009",
     "prettier": "^3.9.10",
     "typescript-eslint": "^8.72.1"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@oxlint/migrate": "^1.96.0",
     "@types/node": "^26.6.11",
     "@typescript/native": "npm:typescript@^7.0.2",
     "@vitest/coverage-v8": "^5.1.2",
@@ -58,10 +70,41 @@
     "eslint-config-prettier": "^10.1.9",
     "eslint-plugin-check-file": "^3.3.2",
     "eslint-plugin-prettier": "^5.5.7",
+    "oxlint": "^1.96.0",
+    "oxlint-tsgolint": "^7.0.2009",
     "prettier": "^3.10.2",
     "prettier-plugin-organize-imports": "^4.3.0",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
     "typescript-eslint": "^8.74.0",
     "vitest": "^5.1.2"
+  },
+  "peerDependenciesMeta": {
+    "@eslint/js": {
+      "optional": true
+    },
+    "eslint": {
+      "optional": true
+    },
+    "eslint-config-prettier": {
+      "optional": true
+    },
+    "eslint-plugin-check-file": {
+      "optional": true
+    },
+    "eslint-plugin-prettier": {
+      "optional": true
+    },
+    "oxlint": {
+      "optional": true
+    },
+    "oxlint-tsgolint": {
+      "optional": true
+    },
+    "prettier": {
+      "optional": true
+    },
+    "typescript-eslint": {
+      "optional": true
+    }
   }
 }

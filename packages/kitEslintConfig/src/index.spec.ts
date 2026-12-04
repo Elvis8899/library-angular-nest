@@ -9,6 +9,8 @@ import {
 } from "./index.js";
 
 const fixtures = join(import.meta.dirname, "..", "test", "fixtures");
+const unusedDirective =
+  "Unused eslint-disable directive (no problems were reported from 'no-console').";
 
 // Each fixture's findings, by file name and rule
 const findings = async (options: KitConfigOptions) => {
@@ -47,28 +49,40 @@ describe("kitConfig", () => {
         naming: { roots: ["src"] },
       }),
     ).toEqual({
+      "src/abusiveDisable.ts": [
+        "Unused eslint-disable directive (no problems were reported).",
+      ],
       "src/BadFolder/inside.ts": ["check-file/folder-naming-convention"],
       "src/BadName.ts": ["check-file/filename-naming-convention"],
       "src/cast.ts": ["@typescript-eslint/consistent-type-assertions"],
       "src/goodName.ts": [],
       "src/logged.ts": ["no-console"],
       "src/matchers.spec.ts": [],
+      "src/nested/parentImport.ts": ["no-restricted-imports"],
       "src/relative.ts": ["no-restricted-imports"],
+      "src/setter.ts": ["no-restricted-syntax"],
       "src/unsafe.ts": ["@typescript-eslint/no-unsafe-member-access"],
+      "src/unusedDisable.ts": [unusedDirective],
       "src/usesZod.ts": ["no-restricted-imports"],
     });
   });
 
   it("Should leave out what isn't asked for", async () => {
     expect(await findings({ tsconfigRootDir: fixtures })).toEqual({
+      "src/abusiveDisable.ts": [
+        "Unused eslint-disable directive (no problems were reported).",
+      ],
       "src/BadFolder/inside.ts": [],
       "src/BadName.ts": [],
       "src/cast.ts": [],
       "src/goodName.ts": [],
       "src/logged.ts": ["no-console"],
       "src/matchers.spec.ts": ["@typescript-eslint/no-unsafe-member-access"],
+      "src/nested/parentImport.ts": ["no-restricted-imports"],
       "src/relative.ts": ["no-restricted-imports"],
+      "src/setter.ts": ["no-restricted-syntax"],
       "src/unsafe.ts": ["@typescript-eslint/no-unsafe-member-access"],
+      "src/unusedDisable.ts": [unusedDirective],
       "src/usesZod.ts": [],
     });
   });

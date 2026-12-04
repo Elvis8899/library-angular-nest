@@ -3,43 +3,24 @@ import checkFile from "eslint-plugin-check-file";
 import prettierRecommended from "eslint-plugin-prettier/recommended";
 import { defineConfig, type Config } from "eslint/config";
 import tseslint from "typescript-eslint";
+import {
+  namingRules,
+  relativeImports,
+  type NamingOptions,
+  type RestrictedImports,
+} from "./shared.js";
+
+export {
+  relativeImports,
+  type NamingOptions,
+  type RestrictedImports,
+  type RestrictedPath,
+  type RestrictedPattern,
+} from "./shared.js";
 
 // A config object that may extend others, as defineConfig takes it
 type Block = Exclude<Parameters<typeof defineConfig>[0], readonly unknown[]>;
 type Rules = NonNullable<Block["rules"]>;
-
-/** An import no file may use: a module by name, some of its exports
- * (`importNames`), and why. */
-export interface RestrictedPath {
-  name: string;
-  importNames?: string[];
-  message?: string;
-}
-
-/** Imports no file may use, by pattern (`group: ["@nestjs/*"]`). */
-export interface RestrictedPattern {
-  group: string[];
-  importNames?: string[];
-  message?: string;
-}
-
-/** Imports the TypeScript files can't use, besides relative ones. */
-export interface RestrictedImports {
-  paths?: RestrictedPath[];
-  patterns?: RestrictedPattern[];
-}
-
-/** Where names must be camelCase (a role suffix such as `.command` or
- * `.unit-spec` aside): each root's files of each extension, and its
- * folders. */
-export interface NamingOptions {
-  /** The folders whose files and subfolders are named so: `["src", "test"]`. */
-  roots: string[];
-  /** The extensions checked: `["ts"]`, `["ts", "html"]`. Default `["ts"]`. */
-  extensions?: string[];
-  /** Files that keep other names (locale files: `src/i18n/*-*.ts`). */
-  ignores?: string[];
-}
 
 export interface KitConfigOptions {
   /** The folder the type-aware rules find the tsconfig from:
@@ -71,11 +52,6 @@ export interface KitConfigOptions {
    * calls spies record are `any`: the `no-unsafe-*` rules are off there. */
   specFiles?: string[];
 }
-
-/** Relative imports, which apps replace with path aliases. */
-export const relativeImports: RestrictedPattern[] = [
-  { group: ["./", "../"], message: "Relative imports are not allowed." },
-];
 
 /**
  * The `no-restricted-imports` rule: relative imports, and the given ones.
@@ -134,32 +110,11 @@ const anyInSpecs: Rules = {
 };
 
 // File and folder names in camelCase, ignoring suffixes such as .command
-const namingConfig = ({
-  roots,
-  extensions = ["ts"],
-  ignores,
-}: NamingOptions): Block => {
-  const extension =
-    extensions.length === 1 ? extensions.join("") : `{${extensions.join(",")}}`;
-  return {
-    files: roots.flatMap((root) =>
-      extensions.map((each) => `${root}/**/*.${each}`),
-    ),
-    ...(ignores && { ignores }),
-    plugins: { "check-file": checkFile },
-    rules: {
-      "check-file/filename-naming-convention": [
-        "error",
-        { [`**/*.${extension}`]: "CAMEL_CASE" },
-        { ignoreMiddleExtensions: true },
-      ],
-      "check-file/folder-naming-convention": [
-        "error",
-        Object.fromEntries(roots.map((root) => [`${root}/**/`, "CAMEL_CASE"])),
-      ],
-    },
-  };
-};
+const namingConfig = (naming: NamingOptions): Block => ({
+  ...namingRules(naming),
+  ...(naming.ignores && { ignores: naming.ignores }),
+  plugins: { "check-file": checkFile },
+});
 
 /**
  * The lint config the kit's apps share, as flat config objects: ESLint's
