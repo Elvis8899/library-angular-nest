@@ -103,10 +103,11 @@ Both files are typed as `AllTranslations`, so the build fails if a language is m
 ## Tests
 
 - Specs sit next to the file they test (`*.spec.ts`) and run on Vitest through `ng test`.
-- Use `@openng/spectator/vitest` (the maintained fork of `@ngneat/spectator`, whose repositories were removed):
+- Use `@elvis8899/kit-angular-testing` (the kit's TestBed wrapper with Spectator's API, its DOM matchers registered in `src/testSetup.ts`):
   - `createComponentFactory` for components
   - `createServiceFactory` for services
   - `createInjectionContextFactory` for guards and interceptors
-- Mock dependencies with `mocks: [...]` and stub them with `spectator.inject(Service).method.mockReturnValue(...)`.
+- Mock dependencies with `mocks: [...]` and stub them with `spectator.inject(Service).method.mockReturnValue(...)`; a method answering an `ApiCall` takes `apiCall(of(x))`.
+- `toHaveText` matches the whole text (spaces collapsed); `toContainText` a part of it.
 - Test HTTP calls with `provideHttpClientTesting()` and `HttpTestingController`, and call `httpMock.verify()` in `afterEach`.
 - Coverage must stay at or above 80% (`angular.json`).

@@ -10,7 +10,7 @@ This app has third-party dependencies (both production and development). These d
 
 ## Dev Dependencies
 
-- [@openng/spectator](https://github.com/openng-org/spectator): Test helpers for Angular, used through its Vitest entry point (`@openng/spectator/vitest`). The maintained fork of `@ngneat/spectator`.
+- [@elvis8899/kit-angular-testing](../../packages/kitAngularTesting/README.md): The kit's test helpers: a TestBed wrapper with Spectator's API, DOM matchers, `apiTesting()` and `apiCall()`.
 - [@eslint/js](https://www.npmjs.com/package/@eslint/js): ESLint’s official JavaScript rules.
 - [eslint](https://www.npmjs.com/package/eslint): JavaScript/TypeScript linter.
 - [eslint-config-prettier](https://github.com/prettier/eslint-config-prettier): Turns off ESLint rules that conflict with Prettier.
