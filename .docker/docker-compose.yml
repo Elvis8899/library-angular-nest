@@ -160,7 +160,7 @@ services:
 
   # The server's disk, memory, CPU and network, read from the host
   node-exporter:
-    image: prom/node-exporter:v1.12.1
+    image: prom/node-exporter:v1.13.1
     restart: always
     command: ["--path.rootfs=/host"]
     pid: host

@@ -132,7 +132,7 @@ services:
 
   # The machine's disk, memory, CPU and network
   node-exporter:
-    image: prom/node-exporter:v1.12.1
+    image: prom/node-exporter:v1.13.1
     command: ["--path.rootfs=/host"]
     pid: host
     volumes:
