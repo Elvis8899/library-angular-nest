@@ -1,5 +1,11 @@
 # @elvis8899/kit-server
 
+## 0.3.0
+
+### Patch Changes
+
+- @elvis8899/kit-routes@0.3.0
+
 ## 0.2.1
 
 ### Patch Changes

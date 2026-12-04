@@ -1,6 +1,6 @@
 {
   "name": "@elvis8899/kit-eslint-config",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "The flat ESLint config the kit's apps share: typescript-eslint's strict and stylistic type-checked rules, Prettier, no relative imports, camelCase names",
   "keywords": [
     "eslint",

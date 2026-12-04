@@ -33,7 +33,7 @@
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1184.0",
-    "@elvis8899/kit-server": "^0.2.1",
+    "@elvis8899/kit-server": "^0.3.0",
     "@fastify/rate-limit": "^10.3.0",
     "@fastify/request-context": "^7.0.6",
     "@library/contracts": "workspace:*",
@@ -53,7 +53,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@elvis8899/kit-eslint-config": "^0.2.1",
+    "@elvis8899/kit-eslint-config": "^0.3.0",
     "@eslint-community/eslint-plugin-eslint-comments": "^4.8.1",
     "@eslint/js": "^10.0.1",
     "@types/bcrypt": "^6.0.0",
