@@ -27,10 +27,14 @@ export const User = z
       .transform((cpf) => cpf ?? ""),
     role: z.enum(UserRoleEnum),
     active: z.boolean().default(true),
-    // Auth's tokens carry it, but it stays on the user: an update that
-    // changes the password, email or role (endsSessions) must revoke them
-    // in the same request (revokeTokens), not later through an event
+    // Auth's refresh tokens carry it, but it stays on the user: an update
+    // that changes the password (endsSessions) must end them in the same
+    // request (endSessions), not later through an event
     tokenVersion: z.number().int().min(0).default(0),
+    // Auth's access tokens carry it: whatever ends the sessions, or changes
+    // the email or role the tokens say (changesAccess), outdates them
+    // (outdateAccess), and AccessVersions is told
+    accessVersion: z.number().int().min(0).default(0),
     // The last login or session refresh, which auth records; null for who
     // never logged in. Saving the user leaves it as stored
     lastAccessAt: z.date().nullable().default(null),
@@ -73,12 +77,13 @@ export const registerUser = (
   active: true,
   password,
   tokenVersion: 0,
+  accessVersion: 0,
   lastAccessAt: null,
   createdAt: now,
   updatedAt: now,
 });
 
-/** Applies an update. The id, token version and creation date stay. */
+/** Applies an update. The id, versions and creation date stay. */
 export const changeUserDetails =
   (
     { name, email, cpf, role }: UserDetails,
@@ -95,14 +100,15 @@ export const changeUserDetails =
     updatedAt: now,
   });
 
-/**
- * Whether a change must end the user's sessions: tokens carry the email and
- * role, and a new password must log everyone else out.
- */
+/** Whether a change must end the user's sessions: a new password logs
+ * everyone out. */
 export const endsSessions = (before: User, after: User): boolean =>
-  before.password !== after.password ||
-  before.email !== after.email ||
-  before.role !== after.role;
+  before.password !== after.password;
+
+/** Whether a change outdates the user's access tokens, which carry the
+ * email and role: its tabs refresh them, staying logged in. */
+export const changesAccess = (before: User, after: User): boolean =>
+  before.email !== after.email || before.role !== after.role;
 
 /**
  * Deactivates an account instead of deleting it, so what it recorded still

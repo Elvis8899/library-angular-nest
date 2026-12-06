@@ -1,7 +1,8 @@
-import { FPF } from "@elvis8899/kit-server";
-import { JwtService } from "@modules/auth/utils/jwtService";
+import { describe, expect, it } from "vitest";
+import { FPF } from "../application/monads.js";
+import { JwtService } from "./jwtService.js";
 
-describe("[Unit] JwtService", () => {
+describe("JwtService", () => {
   const jwt = new JwtService({
     secret: "a-secret-of-at-least-thirty-two-chars",
     signOptions: { issuer: "terra" },

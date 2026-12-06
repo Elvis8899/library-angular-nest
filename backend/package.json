@@ -44,7 +44,6 @@
     "env-var": "^7.5.0",
     "fastify": "^5.12.8",
     "fp-ts": "^2.16.11",
-    "jsonwebtoken": "^9.0.3",
     "pino": "^10.4.0",
     "pino-http": "^11.0.0",
     "pino-pretty": "^13.2.0",
@@ -55,7 +54,6 @@
   "devDependencies": {
     "@elvis8899/kit-eslint-config": "^0.3.1",
     "@types/bcrypt": "^6.0.0",
-    "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^26.6.11",
     "@types/supertest": "^7.2.1",
     "@vitest/coverage-v8": "^5.1.2",

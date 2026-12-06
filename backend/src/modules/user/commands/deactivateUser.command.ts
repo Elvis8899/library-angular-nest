@@ -9,6 +9,7 @@ import {
   RTE,
   UUID,
 } from "@elvis8899/kit-server";
+import { AccessVersions } from "@elvis8899/kit-server/sessions";
 import { Resource } from "@library/contracts";
 import { UserRepository } from "@modules/user/database/user.repository.port";
 import { userDeactivated } from "@modules/user/domain/events/userDeactivated.event";
@@ -27,6 +28,7 @@ type Input = z.output<typeof Input>;
 export class DeactivateUser extends Command(Input) {
   constructor(
     private readonly userRepository: UserRepository,
+    private readonly accessVersions: AccessVersions,
     private readonly clock: Clock,
   ) {
     super();
@@ -45,14 +47,16 @@ export class DeactivateUser extends Command(Input) {
       ),
       RTE.chainEitherK(deactivateUser(command.requesterId, this.clock.now())),
 
-      //Store the state alone, ending the account's tokens in the same
-      //write, so a concurrent edit neither undoes it nor is undone
+      //Store the state alone, ending the account's sessions in the same
+      //write, so a concurrent edit neither undoes it nor is undone; its
+      //access tokens are refused from the next request
       RTE.tap((user) =>
         perform(this.userRepository).deactivate({
           userId: user.id,
           at: user.updatedAt,
         }),
       ),
+      RTE.tap((user) => perform(this.accessVersions).changed([user.id])),
 
       RTE.tap(publishRTE(userDeactivated)),
       RTE.tap((user) => changedRTE({ resource: Resource.Users, key: user.id })),
@@ -60,4 +64,4 @@ export class DeactivateUser extends Command(Input) {
     );
   }
 }
-injectable(DeactivateUser, [UserRepository, Clock]);
+injectable(DeactivateUser, [UserRepository, AccessVersions, Clock]);

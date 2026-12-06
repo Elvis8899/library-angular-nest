@@ -5,9 +5,9 @@ export interface RequestJWTPayload {
   sub: string;
   email: string;
   role: UserRole;
-  // The user's token version when it was issued; absent from tokens issued
-  // before access tokens carried it
-  ver?: number;
+  // The user's access version when it was issued (kit-server's sessions);
+  // absent from tokens issued before they carried one
+  av?: number;
   iat: number;
   exp: number;
   aud: string;
@@ -16,8 +16,8 @@ export interface RequestJWTPayload {
 
 declare module "fastify" {
   interface FastifyRequest {
-    /** Who the access token says sent it: AuthCheck, every route's first
-     * check, sets it before any other check or binding reads it. A public
+    /** Who the access token says sent it: AccessTokenCheck, every route's
+     * first check, sets it before any other check or binding reads it. A public
      * route's request has none, and its binding reads none. */
     user: RequestJWTPayload;
   }

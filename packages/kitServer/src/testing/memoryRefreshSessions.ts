@@ -1,0 +1,45 @@
+import { O, TE } from "../application/monads.js";
+import {
+  RefreshSessionStore,
+  rotatedSession,
+  type RefreshSession,
+  type SessionRotation,
+} from "../sessions/refreshSessions.js";
+
+/**
+ * The refresh sessions in memory, doing what a database's adapter does
+ * (`rotatedSession`'s rule): the specs' `RefreshSessionStore`. `find`
+ * reads a session, which the port doesn't.
+ */
+export class MemoryRefreshSessions extends RefreshSessionStore {
+  private readonly sessions = new Map<string, RefreshSession>();
+
+  /** The session, if it's there. */
+  find = (id: string): O.Option<RefreshSession> =>
+    O.fromNullable(this.sessions.get(id));
+
+  create = (session: RefreshSession): TE.TaskEither<Error, void> => {
+    if (this.sessions.has(session.id))
+      return TE.left(new Error(`Refresh session ${session.id} exists`));
+    this.sessions.set(session.id, { ...session });
+    return TE.right(undefined);
+  };
+
+  rotate = (rotation: SessionRotation): TE.TaskEither<Error, boolean> => {
+    const rotated = O.chain(rotatedSession(rotation))(this.find(rotation.id));
+    if (O.isSome(rotated)) this.sessions.set(rotation.id, rotated.value);
+    return TE.right(O.isSome(rotated));
+  };
+
+  deleteById = (id: string): TE.TaskEither<Error, void> => {
+    this.sessions.delete(id);
+    return TE.right(undefined);
+  };
+
+  deleteExpired = (userId: string, now: Date): TE.TaskEither<Error, void> => {
+    for (const [id, session] of this.sessions)
+      if (session.userId === userId && session.expiresAt < now)
+        this.sessions.delete(id);
+    return TE.right(undefined);
+  };
+}

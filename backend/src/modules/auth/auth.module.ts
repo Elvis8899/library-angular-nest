@@ -1,42 +1,38 @@
-import { defineModule, factory, Provider, Token } from "@elvis8899/kit-server";
+import { defineModule, Provider, Token } from "@elvis8899/kit-server";
+import {
+  AccessVersionStore,
+  RefreshSessionStore,
+} from "@elvis8899/kit-server/sessions";
 import { authBindings } from "@modules/auth/auth.bindings";
-import { jwtOptions } from "@modules/auth/auth.config";
-import { AuthCheck } from "@modules/auth/checks/auth.check";
 import { LoginCommand } from "@modules/auth/commands/login.command";
 import { LogoutCommand } from "@modules/auth/commands/logout.command";
 import { RefreshTokenCommand } from "@modules/auth/commands/refreshToken.command";
 import { RealRefreshSessionRepository } from "@modules/auth/database/realRefreshSession.repository";
-import { RealTokenRevocationRepository } from "@modules/auth/database/realTokenRevocation.repository";
-import { RefreshSessionRepository } from "@modules/auth/database/refreshSession.repository.port";
-import { TokenRevocationRepository } from "@modules/auth/database/tokenRevocation.repository.port";
-import { JwtService } from "@modules/auth/utils/jwtService";
+import { authSessionProviders } from "@modules/auth/utils/sessions";
 import { UserRepository } from "@modules/user/database/user.repository.port";
 import { PasswordHasher } from "@modules/user/domain/passwordHasher.port";
 
 const commands = [LoginCommand, RefreshTokenCommand, LogoutCommand];
-// AuthCheck: every route but a public one checks its token first; the
-// socket's handshake verifies tokens the same way (shared/socket)
-const services = [AuthCheck];
 const repositories = [
-  { provide: RefreshSessionRepository, useClass: RealRefreshSessionRepository },
-  {
-    provide: TokenRevocationRepository,
-    useClass: RealTokenRevocationRepository,
-  },
+  { provide: RefreshSessionStore, useClass: RealRefreshSessionRepository },
 ];
-// Access tokens are signed and verified with the configured secret,
-// audience and issuer (refresh tokens with their own options)
-const tokens = [factory(JwtService, [], () => new JwtService(jwtOptions()))];
 
 const providers: readonly Provider[] = [
   ...commands,
-  ...services,
+  // The kit's sessions: AccessTokenCheck, every route's first check but a
+  // public one's, and Sessions, whose handshake the sockets ask too
+  // (liveUpdates); AccessVersions, which the user module tells of a change
+  ...authSessionProviders,
   ...repositories,
-  ...tokens,
 ];
 
-// What it takes of other modules' providers: the accounts it logs in (user)
-const uses: readonly Token[] = [UserRepository, PasswordHasher];
+// What it takes of other modules' providers: the accounts it logs in and
+// their access versions (user)
+const uses: readonly Token[] = [
+  UserRepository,
+  PasswordHasher,
+  AccessVersionStore,
+];
 
 export const authModule = defineModule({
   name: "auth",

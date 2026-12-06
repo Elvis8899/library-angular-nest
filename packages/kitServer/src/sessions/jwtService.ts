@@ -1,23 +1,35 @@
-import { FPF } from "@elvis8899/kit-server";
-import jsonwebtoken, { SignOptions, VerifyOptions } from "jsonwebtoken";
+import jsonwebtoken from "jsonwebtoken";
+import { FPF } from "../application/monads.js";
 
-/** Signing options; `secret` replaces the default one. */
-export type JwtSignOptions = SignOptions & { secret?: string };
+/** The claims a token is held to: who issued it and for whom. */
+export interface JwtClaimOptions {
+  audience?: string;
+  issuer?: string;
+}
+
+/** Signing options; `secret` replaces the default one. `expiresIn` is in
+ * seconds. */
+export interface JwtSignOptions extends JwtClaimOptions {
+  secret?: string;
+  expiresIn?: number;
+}
 
 /** Verifying options; `secret` replaces the default one. */
-export type JwtVerifyOptions = VerifyOptions & { secret?: string };
+export interface JwtVerifyOptions extends JwtClaimOptions {
+  secret?: string;
+}
 
 /** The secret and options a token is signed and verified with unless a
  * call says otherwise. */
 export interface JwtOptions {
   secret: string;
-  signOptions?: SignOptions;
-  verifyOptions?: VerifyOptions;
+  signOptions?: Omit<JwtSignOptions, "secret">;
+  verifyOptions?: Omit<JwtVerifyOptions, "secret">;
 }
 
 /**
- * Signs and verifies JSON Web Tokens with jsonwebtoken, as @nestjs/jwt did:
- * a call's options over the defaults, its `secret` over the default secret.
+ * Signs and verifies JSON Web Tokens with jsonwebtoken (HS256): a call's
+ * options over the defaults, its `secret` over the default secret.
  */
 export class JwtService {
   constructor(private readonly options: JwtOptions) {}

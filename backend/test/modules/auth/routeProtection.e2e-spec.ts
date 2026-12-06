@@ -9,12 +9,12 @@ import { UserBuilder } from "@test/dataBuilders/userBuilder";
 import { createTestId, TableNameEnum } from "@test/util/defaultIds";
 import { useE2eApp } from "@test/util/e2eApp";
 import { HttpStatus } from "@test/util/httpStatus";
-import { TokensBody } from "@test/util/responseBodies";
+import { errorOf, TokensBody } from "@test/util/responseBodies";
 import { z } from "zod";
 
 const passwordHasher = new BcryptPasswordHasher();
 
-// Unlike the other e2e specs, AuthCheck is not replaced here: requests go
+// Unlike the other e2e specs, AccessTokenCheck is not replaced here: requests go
 // through the real check with real tokens from POST /v1/login
 
 // Every route not listed here must require a token. Adding a public route
@@ -125,15 +125,19 @@ describe("[e2e] Route protection", () => {
     expect(logout.status).toBe(HttpStatus.NO_CONTENT);
   });
 
-  it("Should refuse an access token once revoked, and accept the next login's", async () => {
+  it("Should refuse an access token once its sessions ended, and accept the next login's", async () => {
     const token = await login(admin);
     const listUsers = (bearer: string) =>
       e2e.http().get("/v1/users").set("Authorization", `Bearer ${bearer}`);
 
-    // Logging out revokes the access token too, before it expires
+    // Logging out outdates the access token too, before it expires: a coded
+    // 401, on which the frontend refreshes, which logout refuses
     await e2e.http().post("/v1/logout").set("Authorization", `Bearer ${token}`);
 
-    await listUsers(token).expect(HttpStatus.UNAUTHORIZED);
+    expect(errorOf(await listUsers(token))).toEqual([
+      HttpStatus.UNAUTHORIZED,
+      "auth.accessChanged",
+    ]);
     await listUsers(await login(admin)).expect(HttpStatus.OK);
   });
 

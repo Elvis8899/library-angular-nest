@@ -1,6 +1,6 @@
 import { injectable } from "@elvis8899/kit-server";
+import { Sessions } from "@elvis8899/kit-server/sessions";
 import { LIVE_UPDATES_PATH, LiveUpdateEvents } from "@library/contracts";
-import { SocketAuthService } from "@modules/liveUpdates/socketAuth.service";
 import { roomsFor, roomsOf } from "@modules/liveUpdates/socketRooms";
 import {
   RESOURCE_CHANGED,
@@ -36,7 +36,7 @@ export type AuthenticatedSocket = Socket<
 export class SocketGateway {
   private server!: SocketServer;
 
-  constructor(private readonly socketAuthService: SocketAuthService) {}
+  constructor(private readonly sessions: Sessions) {}
 
   /** Serves the sockets on the API's server, before it listens. */
   attach(httpServer: HttpServer): void {
@@ -56,11 +56,12 @@ export class SocketGateway {
     await this.server.close();
   }
 
-  // A connection without a valid access token is refused in the handshake:
-  // the client gets a connect_error and no events
+  // A connection without a current access token (`auth.token`, checked as
+  // every request's) is refused in the handshake: the client gets a
+  // connect_error and no events
   afterInit(server: SocketServer): void {
     server.use((socket, next) => {
-      this.socketAuthService.authenticate(socket.handshake.auth).then(
+      this.sessions.handshake<RequestJWTPayload>(socket.handshake.auth).then(
         (user) => {
           socket.data.user = user;
           next();
@@ -84,4 +85,4 @@ export class SocketGateway {
     );
   }
 }
-injectable(SocketGateway, [SocketAuthService]);
+injectable(SocketGateway, [Sessions]);

@@ -19,6 +19,7 @@ describe("The package's entry", () => {
         "Logger",
         "Clock",
         "useCaseRuntime",
+        "attemptLimit",
       ]),
     );
   });
@@ -52,6 +53,10 @@ describe("The package's entry", () => {
       "servedPath",
       "runChecks",
       "moduleBoundaries",
+      // A login's, in /sessions
+      "JwtService",
+      "Sessions",
+      "sessionProviders",
     ];
     expect(Object.keys(kit).filter((name) => internals.includes(name))).toEqual(
       [],

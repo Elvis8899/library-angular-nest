@@ -84,6 +84,8 @@ export const enUS: CoreTranslations = {
     auth: {
       wrongCredentials: "The email or password is incorrect.",
       sessionExpired: "Your session expired. Please log in again.",
+      accessChanged:
+        "Your access changed. If your session ended, log in again.",
       accountDeactivated: "This account is deactivated. Ask an administrator.",
     },
     // Lending example

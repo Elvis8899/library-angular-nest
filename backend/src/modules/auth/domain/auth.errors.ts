@@ -20,6 +20,18 @@ export class InvalidRefreshTokenException extends domainError(
 export const invalidRefreshTokenException = () =>
   new InvalidRefreshTokenException();
 
+// An access token from before a change of its user's access (or the end of
+// its sessions): a 401 with a code, on which the frontend refreshes the
+// token and repeats the request, so the user keeps working with the new
+// access (or, sessions ended, the refresh fails and logs out)
+export class AccessChangedException extends domainError(
+  DomainErrorKindEnum.Unauthorized,
+  "auth.accessChanged",
+  "Seu acesso mudou. Se a sessão terminou, entre novamente.",
+) {}
+
+export const accessChangedException = () => new AccessChangedException();
+
 export class AccountDeactivatedException extends domainError(
   DomainErrorKindEnum.Unauthorized,
   "auth.accountDeactivated",

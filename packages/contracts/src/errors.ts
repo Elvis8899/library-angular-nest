@@ -14,6 +14,9 @@ export const errorCodes = [
   // auth
   "auth.wrongCredentials",
   "auth.sessionExpired",
+  // An access token from before its user's access changed: the frontend
+  // refreshes it and tries again (any route's 401)
+  "auth.accessChanged",
   "auth.accountDeactivated",
   // book (Lending example)
   "book.notFound",

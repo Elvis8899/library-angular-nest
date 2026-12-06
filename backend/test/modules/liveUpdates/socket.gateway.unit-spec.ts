@@ -1,9 +1,9 @@
 import { FPF } from "@elvis8899/kit-server";
+import { Sessions } from "@elvis8899/kit-server/sessions";
 import {
   SocketGateway,
   SocketServer,
 } from "@modules/liveUpdates/socket.gateway";
-import { SocketAuthService } from "@modules/liveUpdates/socketAuth.service";
 import { UserRoleEnum } from "@modules/user/domain/user.entity";
 import {
   Resource,
@@ -21,7 +21,7 @@ describe("[Unit] Socket gateway", () => {
     sub: "user-id",
     role: UserRoleEnum.Admin,
   });
-  const authenticate = vi.fn(() => Promise.resolve(user));
+  const sessionHandshake = vi.fn(() => Promise.resolve(user));
   const toRooms = { emit: vi.fn() };
   const server = { use: vi.fn(), emit: vi.fn(), to: vi.fn(() => toRooms) };
   let gateway: SocketGateway;
@@ -29,9 +29,7 @@ describe("[Unit] Socket gateway", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     gateway = new SocketGateway(
-      FPF.unsafeCoerce<Partial<SocketAuthService>, SocketAuthService>({
-        authenticate,
-      }),
+      FPF.unsafeCoerce<object, Sessions>({ handshake: sessionHandshake }),
     );
     Object.assign(gateway, { server });
   });
@@ -49,16 +47,16 @@ describe("[Unit] Socket gateway", () => {
     return { error, socket };
   };
 
-  it("Should accept a handshake that authenticates, keeping its user", async () => {
+  it("Should accept a handshake the sessions accept, keeping its user", async () => {
     const { error, socket } = await handshake({ token: "token" });
 
     expect(error).toBeUndefined();
-    expect(authenticate).toHaveBeenCalledWith({ token: "token" });
+    expect(sessionHandshake).toHaveBeenCalledWith({ token: "token" });
     expect(socket.data).toEqual({ user });
   });
 
-  it("Should refuse a handshake that does not authenticate", async () => {
-    authenticate.mockRejectedValueOnce(new Error("invalid"));
+  it("Should refuse a handshake the sessions refuse", async () => {
+    sessionHandshake.mockRejectedValueOnce(new Error("invalid"));
 
     const { error } = await handshake({});
 

@@ -87,6 +87,7 @@ export const ptBR = {
     auth: {
       wrongCredentials: "O email e/ou senha estão incorretos.",
       sessionExpired: "Sessão expirada. Faça login novamente.",
+      accessChanged: "Seu acesso mudou. Se a sessão terminou, entre novamente.",
       accountDeactivated:
         "Esta conta está desativada. Fale com um administrador.",
     },

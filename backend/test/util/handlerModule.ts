@@ -3,28 +3,28 @@ import {
   Clock,
   Container,
   DomainEventPublisher,
-  factory,
   FPF,
   Provider,
   Subscription,
 } from "@elvis8899/kit-server";
 import {
+  AccessVersionStore,
+  RefreshSessionStore,
+} from "@elvis8899/kit-server/sessions";
+import {
   handlerContainer,
+  MemoryRefreshSessions,
   subscribeAll,
   TypedGet,
 } from "@elvis8899/kit-server/testing";
-import { jwtOptions } from "@modules/auth/auth.config";
-import { FakeRefreshSessionRepository } from "@modules/auth/database/fakeRefreshSession.repository";
-import { FakeTokenRevocationRepository } from "@modules/auth/database/fakeTokenRevocation.repository";
-import { RefreshSessionRepository } from "@modules/auth/database/refreshSession.repository.port";
-import { TokenRevocationRepository } from "@modules/auth/database/tokenRevocation.repository.port";
-import { JwtService } from "@modules/auth/utils/jwtService";
+import { authSessionProviders } from "@modules/auth/utils/sessions";
 import { BookInfoRepository } from "@modules/book/database/bookInfo.repository.port";
 import { FakeBookInfoRepository } from "@modules/book/database/fakeBookInfo.repository";
 import { BookRentalRepository } from "@modules/rental/database/bookRental.repository.port";
 import { FakeBookRentalRepository } from "@modules/rental/database/fakeBookRental.repository";
 import { FakeUserRepository } from "@modules/user/database/fakeUser.repository";
 import { UserRepository } from "@modules/user/database/user.repository.port";
+import { UserAccessVersions } from "@modules/user/database/userAccessVersions";
 import { PasswordHasher } from "@modules/user/domain/passwordHasher.port";
 import { BcryptPasswordHasher } from "@modules/user/utils/bcryptPasswordHasher";
 import { AuditLog } from "@shared/audit/auditLog";
@@ -51,11 +51,12 @@ const defaultProviders: readonly Provider[] = [
   ...fakeRepository(AuditLog, FakeAuditLog),
   ...fakeRepository(Clock, FakeClock),
   { provide: PasswordHasher, useClass: BcryptPasswordHasher },
-  // The app's, signing and verifying with the specs' secrets
-  factory(JwtService, [], () => new JwtService(jwtOptions())),
+  // The app's sessions, signing and verifying with the specs' secrets, over
+  // the kit's sessions in memory and the fake users' access versions
+  ...authSessionProviders,
   ...fakeRepository(UserRepository, FakeUserRepository),
-  ...fakeRepository(RefreshSessionRepository, FakeRefreshSessionRepository),
-  ...fakeRepository(TokenRevocationRepository, FakeTokenRevocationRepository),
+  ...fakeRepository(RefreshSessionStore, MemoryRefreshSessions),
+  { provide: AccessVersionStore, useClass: UserAccessVersions },
   ...fakeRepository(FileStorage, FakeFileStorage),
   // Lending example
   ...fakeRepository(BookInfoRepository, FakeBookInfoRepository),
@@ -64,7 +65,7 @@ const defaultProviders: readonly Provider[] = [
 
 /**
  * A container for command and query handlers: every repository bound to
- * its in-memory fake, the app's logger (silent in the specs), real UUIDs
+ * its in-memory fake (the refresh sessions to the kit's), the app's logger (silent in the specs), real UUIDs
  * and the domain event publisher, bcrypt for passwords, files kept in
  * memory (FakeFileStorage), the audit in memory (FakeAuditLog) and a
  * FakeClock (2026-10-21, 12:00 UTC). Pass the handlers under test; a

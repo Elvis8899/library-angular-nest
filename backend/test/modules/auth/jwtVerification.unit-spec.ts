@@ -1,93 +1,86 @@
-import { FPF, HttpError } from "@elvis8899/kit-server";
-import { authConfig, jwtOptions } from "@modules/auth/auth.config";
-import { AuthCheck } from "@modules/auth/checks/auth.check";
-import { FakeTokenRevocationRepository } from "@modules/auth/database/fakeTokenRevocation.repository";
-import { revokeAccessTokens } from "@modules/auth/domain/tokenRevocation.entity";
-import { JwtService } from "@modules/auth/utils/jwtService";
-import { generateTokens } from "@modules/auth/utils/tokens";
+import { executeTask, HttpError } from "@elvis8899/kit-server";
+import {
+  AccessTokenCheck,
+  AccessVersions,
+  JwtService,
+  Sessions,
+} from "@elvis8899/kit-server/sessions";
+import { checkedRequest } from "@elvis8899/kit-server/testing";
+import { authConfig } from "@modules/auth/auth.config";
+import { AccessChangedException } from "@modules/auth/domain/auth.errors";
+import { sessionAccountOf } from "@modules/auth/utils/sessions";
+import { UserRepository } from "@modules/user/database/user.repository.port";
 import { UserBuilder } from "@test/dataBuilders/userBuilder";
-import { createTestId, TableNameEnum } from "@test/util/defaultIds";
-import { FastifyRequest } from "fastify";
+import { useHandlerModule } from "@test/util/handlerModule";
 
-// Uses the real JwtService configured as the app does, unlike
-// auth.check.unit-spec.ts which mocks token verification
+// The kit's access check with the app's sessions: its secrets, audience,
+// issuer and refusals
 describe("[Unit] JWT verification", () => {
-  const jwtService = new JwtService(jwtOptions());
-  const revocations = new FakeTokenRevocationRepository();
-  const authCheck = new AuthCheck(jwtService, revocations);
+  const ctx = useHandlerModule({ providers: [] }, (get) => ({
+    check: get(AccessTokenCheck),
+    sessions: get(Sessions),
+    jwtService: get(JwtService),
+    users: get(UserRepository),
+    accessVersions: get(AccessVersions),
+  }));
   const user = new UserBuilder().build();
-  const session = {
-    sessionId: createTestId(TableNameEnum.RefreshSession, 1),
-    jti: createTestId(TableNameEnum.None, 1),
-  };
 
-  const contextWithToken = (token: string) =>
-    FPF.unsafeCoerce<unknown, FastifyRequest>({
-      headers: { authorization: `Bearer ${token}` },
-    });
+  beforeEach(async () => {
+    await executeTask(ctx.users.save(user));
+  });
+
+  const withToken = (token: string) =>
+    checkedRequest({ headers: { authorization: `Bearer ${token}` } });
+  const login = () => executeTask(ctx.sessions.start(sessionAccountOf(user)));
 
   const signAccessToken = (options: { audience: string; issuer: string }) =>
-    jwtService.signAsync(
+    ctx.jwtService.signAsync(
       { sub: user.id, email: user.email, role: user.role },
       { secret: authConfig.secret, ...options },
     );
 
-  it("Should accept an access token issued at login", async () => {
-    const { accessToken } = await generateTokens(jwtService)(user, session);
+  it("Should accept an access token issued at login, its claims the request's user", async () => {
+    const { accessToken } = await login();
+    const request = withToken(accessToken);
 
-    await expect(
-      authCheck.check(contextWithToken(accessToken)),
-    ).resolves.toBeUndefined();
-  });
+    await ctx.check.check(request);
 
-  it("Should reject a token with the wrong audience", async () => {
-    const token = await signAccessToken({
-      audience: "another-app",
-      issuer: authConfig.issuer,
+    expect(request.user).toMatchObject({
+      sub: user.id,
+      email: user.email,
+      role: user.role,
+      av: 0,
+      aud: authConfig.audience,
+      iss: authConfig.issuer,
     });
-
-    await expect(
-      authCheck.check(contextWithToken(token)),
-    ).rejects.toBeInstanceOf(HttpError);
   });
 
-  it("Should reject a token with the wrong issuer", async () => {
-    const token = await signAccessToken({
-      audience: authConfig.audience,
-      issuer: "another-issuer",
-    });
+  it.each([
+    ["audience", { audience: "another-app", issuer: authConfig.issuer }],
+    ["issuer", { audience: authConfig.audience, issuer: "another-issuer" }],
+  ])("Should reject a token with the wrong %s", async (_, options) => {
+    const token = await signAccessToken(options);
 
-    await expect(
-      authCheck.check(contextWithToken(token)),
-    ).rejects.toBeInstanceOf(HttpError);
-  });
-
-  it("Should reject an access token a revocation went past, not a newer one", async () => {
-    const at = new Date();
-    const { accessToken: before } = await generateTokens(jwtService)(
-      user,
-      session,
+    await expect(ctx.check.check(withToken(token))).rejects.toBeInstanceOf(
+      HttpError,
     );
-    revocations.revoke(revokeAccessTokens(user.id, 1, at), at);
-    const { accessToken: after } = await generateTokens(jwtService)(
-      { ...user, tokenVersion: 1 },
-      session,
-    );
-
-    await expect(
-      authCheck.check(contextWithToken(before)),
-    ).rejects.toBeInstanceOf(HttpError);
-    await expect(
-      authCheck.check(contextWithToken(after)),
-    ).resolves.toBeUndefined();
-    revocations.removeUser(user.id);
   });
 
   it("Should reject a refresh token used as access token", async () => {
-    const { refreshToken } = await generateTokens(jwtService)(user, session);
+    const { refreshToken } = await login();
 
     await expect(
-      authCheck.check(contextWithToken(refreshToken)),
+      ctx.check.check(withToken(refreshToken)),
     ).rejects.toBeInstanceOf(HttpError);
+  });
+
+  it("Should refuse with auth.accessChanged a token from before the sessions ended", async () => {
+    const { accessToken } = await login();
+    await executeTask(ctx.users.endSessions(user.id));
+    await executeTask(ctx.accessVersions.changed([user.id]));
+
+    await expect(
+      ctx.check.check(withToken(accessToken)),
+    ).rejects.toBeInstanceOf(AccessChangedException);
   });
 });

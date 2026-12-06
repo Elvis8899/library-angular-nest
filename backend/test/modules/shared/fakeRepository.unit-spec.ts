@@ -3,6 +3,7 @@ import {
   executeTasks,
   Ord,
   S,
+  TE,
   validateFromUnknown,
 } from "@elvis8899/kit-server";
 import { FakeRepository } from "@shared/utils/database/fakeRepository.base";
@@ -21,6 +22,9 @@ class FakeRowRepository extends FakeRepository<Row> {
     () => true,
     Ord.contramap((row: Row) => row.name)(S.Ord),
   );
+
+  // Each fake deletes its own way
+  deleteById = (): TE.TaskEither<Error, void> => TE.right(undefined);
 }
 
 describe("[Unit] FakeRepository", () => {

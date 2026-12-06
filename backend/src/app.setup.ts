@@ -1,5 +1,5 @@
 import { Api, AppModule, Container, serveApi } from "@elvis8899/kit-server";
-import { AuthCheck } from "@modules/auth/checks/auth.check";
+import { AccessTokenCheck } from "@elvis8899/kit-server/sessions";
 import { rolesCheck } from "@modules/auth/checks/roles.check";
 import { SocketGateway } from "@modules/liveUpdates/socket.gateway";
 import { keepRequester } from "@shared/audit/requester";
@@ -48,7 +48,7 @@ export const createApp = ({
     override,
     trustProxy,
     prefix: apiPrefix,
-    checks: (container) => [container.get(AuthCheck), rolesCheck],
+    checks: (container) => [container.get(AccessTokenCheck), rolesCheck],
     onChecked: ({ user }) => {
       keepRequester(user);
     },

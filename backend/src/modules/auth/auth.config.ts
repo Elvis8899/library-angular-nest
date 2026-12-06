@@ -1,4 +1,3 @@
-import { JwtOptions } from "@modules/auth/utils/jwtService";
 import "@shared/utils/config/dotenv";
 import { get } from "env-var";
 
@@ -14,6 +13,8 @@ export const getSecret = (name: string): string => {
   return secret;
 };
 
+/** The tokens' secrets, audience, issuer and lifetimes (seconds), as the
+ * kit's sessions take them (`SessionSettings`), and login's attempt limit. */
 export const authConfig = {
   secret: getSecret("JWT_SECRET_KEY"),
   refreshSecret: getSecret("JWT_REFRESH_SECRET"),
@@ -27,19 +28,3 @@ export const authConfig = {
     .default(60)
     .asIntPositive(),
 };
-
-// JwtService's defaults: access tokens are signed and verified with the
-// configured secret, audience and issuer (refresh tokens with their own
-// options)
-export const jwtOptions = (): JwtOptions => ({
-  secret: authConfig.secret,
-  signOptions: {
-    audience: authConfig.audience,
-    issuer: authConfig.issuer,
-    expiresIn: authConfig.accessTokenTtl,
-  },
-  verifyOptions: {
-    audience: authConfig.audience,
-    issuer: authConfig.issuer,
-  },
-});

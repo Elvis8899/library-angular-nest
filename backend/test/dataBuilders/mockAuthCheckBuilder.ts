@@ -4,7 +4,7 @@ import { RequestJWTPayload } from "@shared/utils/http/authenticatedRequest";
 import { createTestId, TableNameEnum } from "@test/util/defaultIds";
 import { FastifyRequest } from "fastify";
 
-/** AuthCheck's stand-in, itself or `build()`: every request is its
+/** AccessTokenCheck's stand-in, itself or `build()`: every request is its
  * account's, an admin unless `withRole` says otherwise. */
 export class MockAuthCheckBuilder implements RouteCheck {
   private sub = createTestId(TableNameEnum.User, 1);

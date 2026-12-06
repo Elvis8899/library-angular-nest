@@ -86,26 +86,34 @@ describe("[e2e] POST /v1/refresh", () => {
     expect(response.body?.refreshToken).toBeTruthy();
   });
 
-  it("Should accept a refresh token only once", async () => {
-    // Given a refresh token that was already exchanged
+  it("Should take the token just replaced again, but end the session on an older one", async () => {
+    // Given a refresh token exchanged twice since
     const login = await e2e
       .http()
       .post("/v1/login")
       .send(new UserBuilder().buildCreateDTO());
     const { refreshToken } = TokensBody.parse(login.body);
-    const rotated = await e2e.http().post(v1Route).send({ refreshToken });
+    const refresh = (token: string) =>
+      e2e.http().post(v1Route).send({ refreshToken: token });
+    const second = TokensBody.parse((await refresh(refreshToken)).body);
+    // Its answer lost: the replaced token, again within the minute
+    const retried = await refresh(refreshToken);
+    const third = TokensBody.parse(
+      (await refresh(TokensBody.parse(retried.body).refreshToken)).body,
+    );
 
-    // When it is used again
-    const reuse = await e2e.http().post(v1Route).send({ refreshToken });
+    // When the first one, no longer the one just replaced, is used again
+    const reuse = await refresh(refreshToken);
 
-    // Then it is rejected, and the session is revoked
-    expect(rotated.status).toBe(HttpStatus.OK);
+    // Then it is rejected, and the session ends
+    expect(retried.status).toBe(HttpStatus.OK);
     expect(reuse.status).toBe(HttpStatus.UNAUTHORIZED);
-    const afterReuse = await e2e
-      .http()
-      .post(v1Route)
-      .send({ refreshToken: TokensBody.parse(rotated.body).refreshToken });
-    expect(afterReuse.status).toBe(HttpStatus.UNAUTHORIZED);
+    expect((await refresh(third.refreshToken)).status).toBe(
+      HttpStatus.UNAUTHORIZED,
+    );
+    expect((await refresh(second.refreshToken)).status).toBe(
+      HttpStatus.UNAUTHORIZED,
+    );
   });
 
   it("Should respond 401 for an invalid refresh token", async () => {

@@ -1,21 +1,29 @@
 import { HttpError } from "@elvis8899/kit-server";
-import {
-  loginAttemptKey,
-  loginRateLimit,
-} from "@modules/auth/checks/loginRateLimit";
+import { authConfig } from "@modules/auth/auth.config";
+import { loginRateLimit } from "@modules/auth/checks/loginRateLimit";
 
 describe("[Unit] Login's rate limit", () => {
+  const keyOf = (request: { ip?: string; body?: unknown }): unknown =>
+    Reflect.apply(loginRateLimit.keyGenerator ?? (() => undefined), undefined, [
+      request,
+    ]);
+
+  it("Should allow the configured attempts in the configured window", () => {
+    expect(loginRateLimit).toMatchObject({
+      max: authConfig.loginRateLimit,
+      timeWindow: authConfig.loginRateWindowSeconds * 1000,
+    });
+  });
+
   it.each([
     [
       "IP and lowercased email",
       { ip: "10.0.0.1", body: { email: "User@Example.com" } },
-      "10.0.0.1:user@example.com",
+      "login:10.0.0.1:user@example.com",
     ],
-    ["missing email", { ip: "10.0.0.1", body: {} }, "10.0.0.1:"],
-    ["non-string email", { ip: "10.0.0.1", body: { email: 42 } }, "10.0.0.1:"],
-    ["missing body and IP", {}, ":"],
+    ["missing email", { ip: "10.0.0.1", body: {} }, "login:10.0.0.1:"],
   ])("Should count attempts by %s", (_: string, request, expected: string) => {
-    expect(loginAttemptKey(request)).toBe(expected);
+    expect(keyOf(request)).toBe(expected);
   });
 
   it("Should refuse the attempt past the limit with a 429", () => {

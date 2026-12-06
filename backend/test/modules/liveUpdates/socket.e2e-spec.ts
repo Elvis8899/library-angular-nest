@@ -1,5 +1,7 @@
 import { DomainEventPublisher, executeTask } from "@elvis8899/kit-server";
-import { JwtService } from "@modules/auth/utils/jwtService";
+import { Sessions } from "@elvis8899/kit-server/sessions";
+import { sessionAccountOf } from "@modules/auth/utils/sessions";
+import { UserRepository } from "@modules/user/database/user.repository.port";
 import { UserRoleEnum } from "@modules/user/domain/user.entity";
 import {
   Resource,
@@ -7,24 +9,29 @@ import {
   ResourceChange,
   resourceChanged,
 } from "@shared/domainEventPublisher/resourceChanged.event";
-import { RequestJWTPayload } from "@shared/utils/http/authenticatedRequest";
-import { createTestId, TableNameEnum } from "@test/util/defaultIds";
+import { UserBuilder } from "@test/dataBuilders/userBuilder";
 import { useE2eApp } from "@test/util/e2eApp";
 import { io, Socket } from "socket.io-client";
 import { z } from "zod";
 
-// Real sockets against the listening app, with access tokens signed by its
-// JwtService
-const e2e = useE2eApp();
+// Real sockets against the listening app, with access tokens of stored
+// users from its sessions
+const e2e = useE2eApp({ resetEachTest: true });
 let url: string;
 const sockets: Socket[] = [];
 
-const tokenFor = (role: UserRoleEnum, index: number) =>
-  e2e.get(JwtService).signAsync({
-    sub: createTestId(TableNameEnum.User, index),
-    email: `user${index.toString()}@example.com`,
-    role,
-  } satisfies Partial<RequestJWTPayload>);
+const tokenFor = async (role: UserRoleEnum, index: number) => {
+  const user = new UserBuilder(index)
+    .withEmail(`user${index.toString()}@example.com`)
+    .withRole(role)
+    .withCPF(role === UserRoleEnum.Admin ? "" : "52998224725")
+    .build();
+  await executeTask(e2e.get(UserRepository).save(user));
+  const { accessToken } = await executeTask(
+    e2e.get(Sessions).start(sessionAccountOf(user)),
+  );
+  return accessToken;
+};
 
 const open = (auth: Record<string, unknown>) => {
   const socket = io(url, {
@@ -90,6 +97,19 @@ describe("[e2e] Socket", () => {
       result: "Unauthorized",
     });
     await expect(connect({ token: "not-a-jwt" })).resolves.toMatchObject({
+      result: "Unauthorized",
+    });
+  });
+
+  it("Should refuse a token from before its user's sessions ended", async () => {
+    const token = await tokenFor(UserRoleEnum.Client, 2);
+    await e2e
+      .http()
+      .post("/v1/logout")
+      .set("Authorization", `Bearer ${token}`)
+      .expect(204);
+
+    await expect(connect({ token })).resolves.toMatchObject({
       result: "Unauthorized",
     });
   });

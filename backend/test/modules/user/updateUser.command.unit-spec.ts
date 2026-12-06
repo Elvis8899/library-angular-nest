@@ -3,6 +3,7 @@ import {
   executeTask,
   HttpError,
 } from "@elvis8899/kit-server";
+import { AccessVersions } from "@elvis8899/kit-server/sessions";
 import { UpdateUser } from "@modules/user/commands/updateUser.command";
 import { UserRepository } from "@modules/user/database/user.repository.port";
 import { UserRoleEnum } from "@modules/user/domain/user.entity";
@@ -28,6 +29,7 @@ describe("[Unit] Update User", () => {
     userRepository: get(UserRepository),
     updateUserHandler: get(UpdateUser),
     eventUser: get(DomainEventPublisher),
+    accessVersions: get(AccessVersions),
   }));
 
   beforeEach(async () => {
@@ -52,8 +54,8 @@ describe("[Unit] Update User", () => {
 
     const users = await executeTask(ctx.userRepository.findAll());
     expect(users.length).toEqual(1);
-    //And revoked the user's existing refresh tokens
-    expect(users[0]?.tokenVersion).toEqual(1);
+    //And, its password new, ended its sessions
+    expect(users[0]).toMatchObject({ tokenVersion: 1, accessVersion: 1 });
   });
 
   it("Should update user without optional keys", async () => {
@@ -193,5 +195,24 @@ describe("[Unit] Update User", () => {
       password: userBuilder.build().password,
       tokenVersion: 0,
     });
+  });
+
+  it("Should outdate the access tokens, keeping the sessions, when the role changes", async () => {
+    // Given a user whose access token is current
+    await executeTask(ctx.accessVersions.isCurrent(originalUserId, 0));
+    const { password: _, ...changes } = userBuilder
+      .withRole(UserRoleEnum.Admin)
+      .withCPF("")
+      .buildCreateDTO();
+
+    // When an admin changes its role
+    await ctx.updateUserHandler.execute({ id: originalUserId, changes });
+
+    // Then its tokens are refreshed: the sessions go on
+    const users = await executeTask(ctx.userRepository.findAll());
+    expect(users[0]).toMatchObject({ tokenVersion: 0, accessVersion: 1 });
+    expect(
+      await executeTask(ctx.accessVersions.isCurrent(originalUserId, 0)),
+    ).toBe(false);
   });
 });

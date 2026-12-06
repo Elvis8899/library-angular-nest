@@ -1,6 +1,8 @@
 import { executeTask, executeTasks, O } from "@elvis8899/kit-server";
+import { JwtService } from "@elvis8899/kit-server/sessions";
+import { MemoryRefreshSessions } from "@elvis8899/kit-server/testing";
+import { authConfig } from "@modules/auth/auth.config";
 import { LoginCommand } from "@modules/auth/commands/login.command";
-import { FakeRefreshSessionRepository } from "@modules/auth/database/fakeRefreshSession.repository";
 import {
   AccountDeactivatedException,
   WrongAuthException,
@@ -19,7 +21,8 @@ const passwordHasher = new BcryptPasswordHasher();
 describe("[Unit] Create User", () => {
   const ctx = useHandlerModule({ providers: [LoginCommand] }, (get) => ({
     userRepository: get(UserRepository),
-    refreshSessionRepository: get(FakeRefreshSessionRepository),
+    sessions: get(MemoryRefreshSessions),
+    jwtService: get(JwtService),
     loginCommand: get(LoginCommand),
   }));
 
@@ -49,7 +52,7 @@ describe("[Unit] Create User", () => {
       await passwordHasher.hash(password),
     );
     await executeTask(ctx.userRepository.save(user.build()));
-    const yesterday = new Date(Date.now() - 86400 * 1000);
+    const yesterday = new Date("2026-10-20T12:00:00Z");
     const otherUserId = createTestId(TableNameEnum.User, 99);
     const expired = (n: number, userId: string) => ({
       id: createTestId(TableNameEnum.RefreshSession, n),
@@ -58,8 +61,8 @@ describe("[Unit] Create User", () => {
       expiresAt: yesterday,
     });
     await executeTasks(
-      ctx.refreshSessionRepository.create(expired(1, user.build().id)),
-      ctx.refreshSessionRepository.create(expired(2, otherUserId)),
+      ctx.sessions.create(expired(1, user.build().id)),
+      ctx.sessions.create(expired(2, otherUserId)),
     );
 
     //When the user logs in
@@ -67,14 +70,27 @@ describe("[Unit] Create User", () => {
       login: user.withPassword(password).buildCreateDTO(),
     });
 
-    //Then only its new session and the other user's session remain
-    const sessions = await executeTask(ctx.refreshSessionRepository.findAll());
-    expect(sessions.map((s) => s.userId).sort()).toEqual(
-      [result.user.id, otherUserId].sort(),
+    //Then only its new session, ending a day from now, and the other
+    //user's session remain
+    const { sid } = await ctx.jwtService.verifyAsync<{ sid: string }>(
+      result.refreshToken,
+      { secret: authConfig.refreshSecret },
     );
     expect(
-      sessions.find((s) => s.userId === result.user.id)?.expiresAt.getTime(),
-    ).toBeGreaterThan(Date.now());
+      [1, 2].map((n) =>
+        O.isSome(
+          ctx.sessions.find(createTestId(TableNameEnum.RefreshSession, n)),
+        ),
+      ),
+    ).toEqual([false, true]);
+    expect(ctx.sessions.find(sid)).toEqual(
+      O.some(
+        expect.objectContaining({
+          userId: result.user.id,
+          expiresAt: new Date("2026-10-22T12:00:00Z"),
+        }),
+      ),
+    );
   });
 
   it("Should not login a user if email is invalid", async () => {

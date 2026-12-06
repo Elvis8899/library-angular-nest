@@ -1,9 +1,7 @@
 import { Class, Container, FPF, Provider } from "@elvis8899/kit-server";
+import { RefreshSessionStore } from "@elvis8899/kit-server/sessions";
 import { typedGet, TypedGet } from "@elvis8899/kit-server/testing";
 import { RealRefreshSessionRepository } from "@modules/auth/database/realRefreshSession.repository";
-import { RealTokenRevocationRepository } from "@modules/auth/database/realTokenRevocation.repository";
-import { RefreshSessionRepository } from "@modules/auth/database/refreshSession.repository.port";
-import { TokenRevocationRepository } from "@modules/auth/database/tokenRevocation.repository.port";
 import { BookInfoRepository } from "@modules/book/database/bookInfo.repository.port";
 import { RealBookInfoRepository } from "@modules/book/database/realBookInfo.repository";
 import { BookRentalRepository } from "@modules/rental/database/bookRental.repository.port";
@@ -25,8 +23,7 @@ const realRepository = <Port>(
 // Each port bound to its Prisma repository, as the modules bind them
 const realRepositories: Provider[] = [
   ...realRepository(UserRepository, RealUserRepository),
-  ...realRepository(RefreshSessionRepository, RealRefreshSessionRepository),
-  ...realRepository(TokenRevocationRepository, RealTokenRevocationRepository),
+  ...realRepository(RefreshSessionStore, RealRefreshSessionRepository),
   // Lending example
   ...realRepository(BookInfoRepository, RealBookInfoRepository),
   ...realRepository(BookRentalRepository, RealBookRentalRepository),

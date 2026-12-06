@@ -4,7 +4,7 @@ import {
   HttpError,
   O,
 } from "@elvis8899/kit-server";
-import { TokenRevocationRepository } from "@modules/auth/database/tokenRevocation.repository.port";
+import { AccessVersions } from "@elvis8899/kit-server/sessions";
 import { DeactivateUser } from "@modules/user/commands/deactivateUser.command";
 import { ReactivateUser } from "@modules/user/commands/reactivateUser.command";
 import { UserRepository } from "@modules/user/database/user.repository.port";
@@ -27,7 +27,7 @@ describe("[Unit] Deactivate and reactivate User", () => {
       deactivate: get(DeactivateUser),
       reactivate: get(ReactivateUser),
       events: get(DomainEventPublisher),
-      revocations: get(TokenRevocationRepository),
+      accessVersions: get(AccessVersions),
     }),
   );
 
@@ -39,19 +39,22 @@ describe("[Unit] Deactivate and reactivate User", () => {
     await executeTask(ctx.users.save(user));
   });
 
-  it("Should deactivate the account, keep it and revoke its tokens", async () => {
+  it("Should deactivate the account, keep it and end its sessions", async () => {
     const spy = vi.spyOn(ctx.events, "publishEvent");
+    // Its access tokens, current until then
+    await executeTask(ctx.accessVersions.isCurrent(user.id, 0));
 
     await ctx.deactivate.execute({ id: user.id, requesterId: adminId });
 
     expect(await stored()).toMatchObject({
       active: false,
       tokenVersion: user.tokenVersion + 1,
+      accessVersion: user.accessVersion + 1,
       updatedAt: new Date("2026-10-21T12:00:00Z"),
     });
-    expect(
-      await executeTask(ctx.revocations.findByUserId(user.id)),
-    ).toMatchObject(O.some({ tokenVersion: user.tokenVersion + 1 }));
+    expect(await executeTask(ctx.accessVersions.isCurrent(user.id, 0))).toBe(
+      false,
+    );
     expect(spy).toHaveBeenCalledWith(
       expect.objectContaining({ eventKey: "user.deactivated" }),
     );

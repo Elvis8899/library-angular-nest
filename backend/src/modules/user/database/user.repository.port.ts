@@ -28,16 +28,16 @@ export abstract class UserRepository implements RepositoryDefaultPort<User> {
     at: Date;
   }) => TE.TaskEither<Error, void>;
   /**
-   * Revokes every token issued to the user until `at`: the refresh tokens
-   * through the user's token version, the access tokens through the
-   * revocation AuthGuard reads (TokenRevocationRepository), in one write.
-   * Nothing for an unknown user.
+   * Ends the user's sessions: a new token version ends its refresh tokens,
+   * a new access version outdates its access tokens, in one write. Nothing
+   * for an unknown user. The caller then tells AccessVersions.
    */
-  revokeTokens!: (revocation: {
-    userId: string;
-    at: Date;
-  }) => TE.TaskEither<Error, void>;
-  /** Deactivates the account and revokes its tokens, in one write; `save`
+  endSessions!: (userId: string) => TE.TaskEither<Error, void>;
+  /** Outdates the user's access tokens (a new access version), which its
+   * tabs refresh. Nothing for an unknown user. The caller then tells
+   * AccessVersions. */
+  outdateAccess!: (userId: string) => TE.TaskEither<Error, void>;
+  /** Deactivates the account and ends its sessions, in one write; `save`
    * leaves `active` as stored, so an edit can't undo it. */
   deactivate!: (change: {
     userId: string;

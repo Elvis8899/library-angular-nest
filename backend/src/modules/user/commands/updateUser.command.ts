@@ -13,11 +13,13 @@ import {
   T,
   UUID,
 } from "@elvis8899/kit-server";
+import { AccessVersions } from "@elvis8899/kit-server/sessions";
 import { Resource } from "@library/contracts";
 import { UserRepository } from "@modules/user/database/user.repository.port";
 import { userUpdated } from "@modules/user/domain/events/userUpdated.event";
 import { PasswordHasher } from "@modules/user/domain/passwordHasher.port";
 import {
+  changesAccess,
   changeUserDetails,
   endsSessions,
   UserChangesInput,
@@ -38,6 +40,7 @@ export class UpdateUser extends Command(Input) {
     private readonly clock: Clock,
     private readonly userRepository: UserRepository,
     private readonly passwordHasher: PasswordHasher,
+    private readonly accessVersions: AccessVersions,
   ) {
     super();
   }
@@ -93,14 +96,18 @@ export class UpdateUser extends Command(Input) {
       //Store entity
       RTE.tap(({ after }) => perform(this.userRepository).save(after)),
 
-      //Revoke existing sessions if the tokens' email or role, or the
-      //password changed
+      //A new password ends the sessions; a change of what the tokens say
+      //(the email, the role) has them refreshed, the user staying logged in
       RTE.tap(({ before, after }) =>
         endsSessions(before, after)
-          ? perform(this.userRepository).revokeTokens({
-              userId: after.id,
-              at: after.updatedAt,
-            })
+          ? perform(this.userRepository).endSessions(after.id)
+          : changesAccess(before, after)
+            ? perform(this.userRepository).outdateAccess(after.id)
+            : RTE.right(undefined),
+      ),
+      RTE.tap(({ before, after }) =>
+        endsSessions(before, after) || changesAccess(before, after)
+          ? perform(this.accessVersions).changed([after.id])
           : RTE.right(undefined),
       ),
 
@@ -111,4 +118,4 @@ export class UpdateUser extends Command(Input) {
     );
   }
 }
-injectable(UpdateUser, [Clock, UserRepository, PasswordHasher]);
+injectable(UpdateUser, [Clock, UserRepository, PasswordHasher, AccessVersions]);

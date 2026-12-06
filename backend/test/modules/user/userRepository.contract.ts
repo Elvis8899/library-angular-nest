@@ -170,20 +170,40 @@ export const userRepositoryContract = (kind: RepositoryKind) =>
       expect([page.count, page.data.length, all.length]).toEqual([0, 0, 0]);
     });
 
-    it("Should revoke the tokens by a new version, which a later save keeps", async () => {
+    it("Should end the sessions by new versions, which a later save keeps", async () => {
       const user = new UserBuilder().build();
       await saveUser(user);
 
-      await executeTask(ctx.users.revokeTokens({ userId: user.id, at }));
-      // A save of what was read before the revocation
+      await executeTask(ctx.users.endSessions(user.id));
+      // A save of what was read before
       await saveUser({ ...user, name: "Renamed" });
 
       expect(await executeTask(ctx.users.findById(user.id))).toMatchObject(
-        O.some({ name: "Renamed", tokenVersion: user.tokenVersion + 1 }),
+        O.some({
+          name: "Renamed",
+          tokenVersion: user.tokenVersion + 1,
+          accessVersion: user.accessVersion + 1,
+        }),
       );
     });
 
-    it("Should deactivate an account, revoking its tokens, which a later save keeps", async () => {
+    it("Should outdate the access tokens alone, which a later save keeps", async () => {
+      const user = new UserBuilder().build();
+      await saveUser(user);
+
+      await executeTask(ctx.users.outdateAccess(user.id));
+      await saveUser({ ...user, name: "Renamed" });
+
+      expect(await executeTask(ctx.users.findById(user.id))).toMatchObject(
+        O.some({
+          name: "Renamed",
+          tokenVersion: user.tokenVersion,
+          accessVersion: user.accessVersion + 1,
+        }),
+      );
+    });
+
+    it("Should deactivate an account, ending its sessions, which a later save keeps", async () => {
       const user = new UserBuilder().build();
       await saveUser(user);
 
@@ -196,6 +216,7 @@ export const userRepositoryContract = (kind: RepositoryKind) =>
           name: "Renamed",
           active: false,
           tokenVersion: user.tokenVersion + 1,
+          accessVersion: user.accessVersion + 1,
         }),
       );
     });
@@ -251,16 +272,14 @@ export const userRepositoryContract = (kind: RepositoryKind) =>
       ).resolves.toBeUndefined();
     });
 
-    it("Should ignore a revocation or a change of state for an unknown user", async () => {
+    it("Should ignore a change of versions or state for an unknown user", async () => {
       const userId = createTestId(TableNameEnum.User, 9);
 
-      for (const write of [
-        ctx.users.revokeTokens,
-        ctx.users.deactivate,
-        ctx.users.reactivate,
-      ])
+      for (const write of [ctx.users.deactivate, ctx.users.reactivate])
         await expect(
           executeTask(write({ userId, at })),
         ).resolves.toBeUndefined();
+      for (const write of [ctx.users.endSessions, ctx.users.outdateAccess])
+        await expect(executeTask(write(userId))).resolves.toBeUndefined();
     });
   });

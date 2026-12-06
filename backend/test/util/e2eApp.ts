@@ -4,8 +4,8 @@ import {
   RouteCheck,
   UseCaseObserver,
 } from "@elvis8899/kit-server";
+import { AccessTokenCheck } from "@elvis8899/kit-server/sessions";
 import { typedGet, TypedGet } from "@elvis8899/kit-server/testing";
-import { AuthCheck } from "@modules/auth/checks/auth.check";
 import { PrismaService } from "@shared/prisma/prisma.service";
 import { App, createApp } from "@src/app.setup";
 import { MockAuthCheckBuilder } from "@test/dataBuilders/mockAuthCheckBuilder";
@@ -14,8 +14,8 @@ import { appRunChecks } from "@test/util/runChecks";
 import request from "supertest";
 
 export interface E2eOptions {
-  /** Replaces AuthCheck, usually a MockAuthCheckBuilder. Without it,
-   * requests need a real token. */
+  /** Replaces AccessTokenCheck, usually a MockAuthCheckBuilder. Without
+   * it, requests need a real token. */
   authCheck?: RouteCheck | MockAuthCheckBuilder;
   trustProxy?: boolean | string[];
   /** Empties the database and resets the MockAuthCheckBuilder before each
@@ -41,7 +41,10 @@ export const buildE2eApp = async (options: E2eOptions): Promise<E2eApp> => {
     override: (container) => {
       container.override(UseCaseObserver, appRunChecks);
       if (options.authCheck)
-        container.override(AuthCheck, FPF.unsafeCoerce(options.authCheck));
+        container.override(
+          AccessTokenCheck,
+          FPF.unsafeCoerce(options.authCheck),
+        );
     },
   });
   return {

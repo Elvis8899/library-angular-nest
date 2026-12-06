@@ -1,5 +1,6 @@
 import { E, O } from "@elvis8899/kit-server";
 import {
+  changesAccess,
   changeUserDetails,
   deactivateUser,
   endsSessions,
@@ -77,6 +78,7 @@ describe("[Unit] User entity", () => {
       active: true,
       password,
       tokenVersion: 0,
+      accessVersion: 0,
       lastAccessAt: null,
       createdAt: now,
       updatedAt: now,
@@ -84,10 +86,10 @@ describe("[Unit] User entity", () => {
   });
 
   describe("changeUserDetails", () => {
-    const stored = { ...user, tokenVersion: 3 };
+    const stored = { ...user, tokenVersion: 3, accessVersion: 4 };
     const changes = UserChangesInput.parse(details);
 
-    it("Should keep the id, token version, creation date and password", () => {
+    it("Should keep the id, versions, creation date and password", () => {
       const changed = changeUserDetails(changes, O.none, now)(stored);
 
       expect(changed).toEqual({
@@ -131,27 +133,42 @@ describe("[Unit] User entity", () => {
     });
   });
 
-  describe("endsSessions", () => {
+  describe("endsSessions and changesAccess", () => {
     const changed = () => new UserBuilder(1);
 
     it.each([
-      { change: "the password", after: () => changed().withPassword("outro") },
+      {
+        change: "the password",
+        after: () => changed().withPassword("outro"),
+        ends: true,
+        access: false,
+      },
       {
         change: "the email",
         after: () => changed().withEmail("o@example.com"),
+        ends: false,
+        access: true,
       },
       {
         change: "the role",
         after: () => changed().withRole(UserRoleEnum.Admin),
+        ends: false,
+        access: true,
       },
-    ])("Should end them when $change changes", ({ after }) => {
-      expect(endsSessions(user, after().build())).toBe(true);
-    });
-
-    it("Should keep them when only the name or document changes", () => {
-      const after = changed().withName("Outro").withCPF("11144477735").build();
-
-      expect(endsSessions(user, after)).toBe(false);
-    });
+      {
+        change: "only the name or document",
+        after: () => changed().withName("Outro").withCPF("11144477735"),
+        ends: false,
+        access: false,
+      },
+    ])(
+      "Should end the sessions ($ends) or outdate the access ($access) when $change changes",
+      ({ after, ends, access }) => {
+        expect([
+          endsSessions(user, after().build()),
+          changesAccess(user, after().build()),
+        ]).toEqual([ends, access]);
+      },
+    );
   });
 });

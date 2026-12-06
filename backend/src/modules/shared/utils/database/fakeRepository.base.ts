@@ -72,8 +72,7 @@ export abstract class FakeRepository<
     return TE.of(undefined);
   };
 
-  deleteById = (id: string): TE.TaskEither<Error, void> => {
-    this.rows.delete(id);
-    return TE.of(undefined);
-  };
+  /** Each fake deletes as its Prisma repository does: what it refuses,
+   * what goes with the row. */
+  abstract deleteById: (id: string) => TE.TaskEither<Error, void>;
 }

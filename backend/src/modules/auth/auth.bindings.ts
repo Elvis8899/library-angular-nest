@@ -28,7 +28,7 @@ export const authBindings = bindRoutes("Login", authRoutes, {
   logout: {
     summary: "Encerrar sessão",
     description:
-      "Revoga todos os tokens de atualização do usuário. Tokens de acesso continuam válidos até expirar.",
+      "Encerra as sessões do usuário em todos os dispositivos: os tokens de atualização deixam de valer, e os de acesso são recusados (auth.accessChanged) na próxima requisição.",
     responses: { 204: "Sessão encerrada.", 401: "Token de acesso inválido." },
     run: bind(LogoutCommand, (_, { user }) => ({ userId: user.sub })),
   },

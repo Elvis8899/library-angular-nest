@@ -1,6 +1,6 @@
 import { Container, executeTask } from "@elvis8899/kit-server";
+import { RefreshSession } from "@elvis8899/kit-server/sessions";
 import { RealRefreshSessionRepository } from "@modules/auth/database/realRefreshSession.repository";
-import { RefreshSession } from "@modules/auth/domain/refreshSession.entity";
 import { PrismaService } from "@shared/prisma/prisma.service";
 import { UserBuilder } from "@test/dataBuilders/userBuilder";
 import { refreshSessionRepositoryContract } from "@test/modules/auth/refreshSessionRepository.contract";

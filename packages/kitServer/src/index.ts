@@ -1,7 +1,8 @@
 // The server's interface, by what an app does with it. The files' other
 // exports (the routes' registration, the OpenAPI document's pieces, the
 // error answers' internals) are the kit's own and may change in any release;
-// what only specs read is in @elvis8899/kit-server/testing.
+// what only specs read is in @elvis8899/kit-server/testing, and a login's
+// sessions in @elvis8899/kit-server/sessions.
 
 // fp-ts, by its modules' usual names
 export * from "./application/monads.js";
@@ -125,6 +126,11 @@ export {
 } from "./http/httpError.js";
 
 // HTTP: the routes bound to use cases, and the API serving them
+export {
+  attemptKey,
+  attemptLimit,
+  type AttemptLimitOptions,
+} from "./http/attemptLimit.js";
 export {
   bind,
   bindBy,

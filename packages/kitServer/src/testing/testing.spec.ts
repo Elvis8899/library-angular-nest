@@ -5,6 +5,7 @@ describe("The package's testing entry", () => {
   it("Should export the specs' checks and harnesses", () => {
     expect(Object.keys(testing).sort()).toEqual(
       [
+        "MemoryRefreshSessions",
         "RunChecks",
         "boundRoute",
         "changeCheck",

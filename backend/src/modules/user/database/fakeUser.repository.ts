@@ -1,14 +1,11 @@
 import {
   D,
   FPF,
-  injectable,
   O,
   Ord,
   TE,
   validateFromUnknown,
 } from "@elvis8899/kit-server";
-import { FakeTokenRevocationRepository } from "@modules/auth/database/fakeTokenRevocation.repository";
-import { revokeAccessTokens } from "@modules/auth/domain/tokenRevocation.entity";
 import { UserRepository } from "@modules/user/database/user.repository.port";
 import { formatDocument } from "@modules/user/domain/document";
 import { User, UserRoleEnum } from "@modules/user/domain/user.entity";
@@ -38,10 +35,6 @@ export class FakeUserRepository
   implements UserRepository
 {
   protected readonly validate = validateFromUnknown(User, "User");
-
-  constructor(private readonly revocations: FakeTokenRevocationRepository) {
-    super();
-  }
 
   private findOne = (matches: (user: User) => boolean) =>
     TE.fromEither(
@@ -74,8 +67,8 @@ export class FakeUserRepository
   findByEmail = (email: string): TE.TaskEither<Error, O.Option<User>> =>
     this.findOne((user) => user.email.toLowerCase() === email.toLowerCase());
 
-  /** As the Prisma upsert: the email lowercased, the token version, state
-   * and last access kept on an update, and an email or CPF another user holds refused (an empty CPF
+  /** As the Prisma upsert: the email lowercased, the versions, state and
+   * last access kept on an update, and an email or CPF another user holds refused (an empty CPF
    * is none, so any number of admins may lack one). */
   override save = (
     row: Partial<User> & Pick<User, "id">,
@@ -93,20 +86,18 @@ export class FakeUserRepository
       ...user,
       email,
       tokenVersion: stored?.tokenVersion ?? user.tokenVersion,
+      accessVersion: stored?.accessVersion ?? user.accessVersion,
       active: stored ? stored.active : user.active,
       lastAccessAt: stored ? stored.lastAccessAt : user.lastAccessAt,
     });
     return TE.of(undefined);
   };
 
-  /** As the Prisma delete: a user that isn't there is a 404, and its
-   * revocation goes with it. Rentals are the rental fakes' (lending
-   * example), so this one never refuses for them. */
-  override deleteById = (id: string): TE.TaskEither<Error, void> => {
-    if (!this.rows.delete(id)) return TE.left(userNotFoundException());
-    this.revocations.removeUser(id);
-    return TE.of(undefined);
-  };
+  /** As the Prisma delete: a user that isn't there is a 404. Rentals are
+   * the rental fakes' (lending example), so this one never refuses for
+   * them. */
+  override deleteById = (id: string): TE.TaskEither<Error, void> =>
+    this.rows.delete(id) ? TE.of(undefined) : TE.left(userNotFoundException());
 
   recordAccess = ({
     id,
@@ -120,30 +111,30 @@ export class FakeUserRepository
     return TE.of(undefined);
   };
 
-  /** As the Prisma transaction: a new token version, and the revocation
-   * written through the revocations' fake. */
-  revokeTokens = ({
+  /** A new token version and access version. */
+  endSessions = (userId: string): TE.TaskEither<Error, void> => {
+    this.update(userId, (user) => ({
+      tokenVersion: user.tokenVersion + 1,
+      accessVersion: user.accessVersion + 1,
+    }));
+    return TE.of(undefined);
+  };
+
+  outdateAccess = (userId: string): TE.TaskEither<Error, void> => {
+    this.update(userId, (user) => ({ accessVersion: user.accessVersion + 1 }));
+    return TE.of(undefined);
+  };
+
+  /** As the Prisma write: inactive, and its sessions ended. */
+  deactivate = ({
     userId,
     at,
   }: {
     userId: string;
     at: Date;
   }): TE.TaskEither<Error, void> => {
-    const user = this.rows.get(userId);
-    if (user) {
-      const tokenVersion = user.tokenVersion + 1;
-      this.rows.set(userId, { ...user, tokenVersion });
-      this.revocations.revoke(revokeAccessTokens(userId, tokenVersion, at), at);
-    }
-    return TE.of(undefined);
-  };
-
-  deactivate = (change: {
-    userId: string;
-    at: Date;
-  }): TE.TaskEither<Error, void> => {
-    this.setActive(change.userId, false, change.at);
-    return this.revokeTokens(change);
+    this.update(userId, () => ({ active: false, updatedAt: at }));
+    return this.endSessions(userId);
   };
 
   reactivate = ({
@@ -153,13 +144,13 @@ export class FakeUserRepository
     userId: string;
     at: Date;
   }): TE.TaskEither<Error, void> => {
-    this.setActive(userId, true, at);
+    this.update(userId, () => ({ active: true, updatedAt: at }));
     return TE.of(undefined);
   };
 
-  private setActive(userId: string, active: boolean, at: Date): void {
+  // Changes a stored user's fields; nothing for an unknown one
+  private update(userId: string, changes: (user: User) => Partial<User>): void {
     const user = this.rows.get(userId);
-    if (user) this.rows.set(userId, { ...user, active, updatedAt: at });
+    if (user) this.rows.set(userId, { ...user, ...changes(user) });
   }
 }
-injectable(FakeUserRepository, [FakeTokenRevocationRepository]);

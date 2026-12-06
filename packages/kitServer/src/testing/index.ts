@@ -36,6 +36,7 @@ export {
   typedGet,
   type TypedGet,
 } from "./handlerContainer.js";
+export { MemoryRefreshSessions } from "./memoryRefreshSessions.js";
 export { boundRoute, checkedRequest, passes } from "./routeChecks.js";
 
 // The kit's internals a spec reads, out of the package's main entry

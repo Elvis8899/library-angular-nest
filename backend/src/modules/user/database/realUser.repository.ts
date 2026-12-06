@@ -1,4 +1,4 @@
-import { Prisma, RentalStatus } from "@db/generated/client";
+import { RentalStatus } from "@db/generated/client";
 import {
   FPF,
   injectable,
@@ -6,7 +6,6 @@ import {
   TE,
   validateFromUnknown,
 } from "@elvis8899/kit-server";
-import { revokeAccessTokens } from "@modules/auth/domain/tokenRevocation.entity";
 import { UserRepository } from "@modules/user/database/user.repository.port";
 import { formatDocument } from "@modules/user/domain/document";
 import { User, UserRoleEnum } from "@modules/user/domain/user.entity";
@@ -20,9 +19,14 @@ import { PrismaService } from "@shared/prisma/prisma.service";
 import { prismaTasks } from "@shared/utils/database/prismaTasks";
 import { Paginated } from "@shared/utils/database/repository.port";
 import { rowReads } from "@shared/utils/database/rowReads";
-import { transactionTask } from "@shared/utils/database/transaction";
 import { mapUniqueViolations } from "@shared/utils/database/uniqueViolation";
 import { PaginatedQueryParams } from "@shared/utils/domain/query.base";
+
+// What ending a user's sessions writes
+const endedSessions = {
+  tokenVersion: { increment: 1 },
+  accessVersion: { increment: 1 },
+};
 
 export class RealUserRepository implements UserRepository {
   constructor(private prisma: PrismaService) {}
@@ -113,18 +117,32 @@ export class RealUserRepository implements UserRepository {
       TE.asUnit,
     );
 
-  revokeTokens = ({ userId, at }: { userId: string; at: Date }) =>
-    transactionTask(this.prisma, (tx) => this.revokeIn(tx, userId, at));
+  // A new token version ends the refresh tokens; a new access version, the
+  // access tokens. updateMany does not fail when the user no longer exists
+  endSessions = (userId: string) =>
+    FPF.pipe(
+      this.users.updateMany({ where: { id: userId }, data: endedSessions }),
+      TE.asUnit,
+    );
+
+  outdateAccess = (userId: string) =>
+    FPF.pipe(
+      this.users.updateMany({
+        where: { id: userId },
+        data: { accessVersion: { increment: 1 } },
+      }),
+      TE.asUnit,
+    );
 
   // active alone, so a save of what was read before can't undo it
   deactivate = ({ userId, at }: { userId: string; at: Date }) =>
-    transactionTask(this.prisma, async (tx) => {
-      await tx.user.updateMany({
+    FPF.pipe(
+      this.users.updateMany({
         where: { id: userId },
-        data: { active: false, updatedAt: at },
-      });
-      await this.revokeIn(tx, userId, at);
-    });
+        data: { active: false, updatedAt: at, ...endedSessions },
+      }),
+      TE.asUnit,
+    );
 
   reactivate = ({ userId, at }: { userId: string; at: Date }) =>
     FPF.pipe(
@@ -134,31 +152,5 @@ export class RealUserRepository implements UserRepository {
       }),
       TE.asUnit,
     );
-
-  // A new token version ends the refresh tokens; the revocation, the access
-  // tokens. The expired revocations go at the same time. updateMany does not
-  // fail when the user no longer exists
-  private revokeIn = async (
-    tx: Prisma.TransactionClient,
-    userId: string,
-    at: Date,
-  ): Promise<void> => {
-    const { count } = await tx.user.updateMany({
-      where: { id: userId },
-      data: { tokenVersion: { increment: 1 } },
-    });
-    if (count === 0) return;
-    const { tokenVersion } = await tx.user.findUniqueOrThrow({
-      where: { id: userId },
-      select: { tokenVersion: true },
-    });
-    const revocation = revokeAccessTokens(userId, tokenVersion, at);
-    await tx.tokenRevocation.deleteMany({ where: { expiresAt: { lt: at } } });
-    await tx.tokenRevocation.upsert({
-      where: { userId },
-      create: revocation,
-      update: revocation,
-    });
-  };
 }
 injectable(RealUserRepository, [PrismaService]);
