@@ -17,16 +17,3 @@ model RefreshSession {
 
   @@index([userId])
 }
-
-// No longer read or written: access tokens are held to the user's
-// accessVersion since kit-server 0.4.0's sessions. Kept until a later
-// migration drops it (expand, switch, drop), once no running API reads it
-model TokenRevocation {
-  userId       String   @id
-  tokenVersion Int
-  expiresAt    DateTime
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([expiresAt])
-}
