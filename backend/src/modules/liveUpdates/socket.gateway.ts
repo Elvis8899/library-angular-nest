@@ -1,5 +1,9 @@
 import { injectable } from "@elvis8899/kit-server";
-import { Sessions, SocketSessions } from "@elvis8899/kit-server/sessions";
+import {
+  SessionHandshake,
+  Sessions,
+  SocketSessions,
+} from "@elvis8899/kit-server/sessions";
 import { LIVE_UPDATES_PATH, LiveUpdateEvents } from "@library/contracts";
 import { roomsFor, roomsOf } from "@modules/liveUpdates/socketRooms";
 import {
@@ -38,9 +42,11 @@ export type AuthenticatedSocket = Socket<
 export class SocketGateway {
   private server!: SocketServer;
 
+  // What it asks of the sessions and the open sockets, so its spec stands
+  // in for them without a cast
   constructor(
-    private readonly sessions: Sessions,
-    private readonly sockets: SocketSessions,
+    private readonly sessions: SessionHandshake<RequestJWTPayload>,
+    private readonly sockets: Pick<SocketSessions, "opened" | "closed">,
   ) {}
 
   /** Serves the sockets on the API's server, before it listens. */
@@ -66,7 +72,7 @@ export class SocketGateway {
   // connect_error and no events
   afterInit(server: SocketServer): void {
     server.use((socket, next) => {
-      this.sessions.handshake<RequestJWTPayload>(socket.handshake.auth).then(
+      this.sessions.handshake(socket.handshake.auth, socket.handshake).then(
         (user) => {
           socket.data.user = user;
           next();
@@ -78,8 +84,9 @@ export class SocketGateway {
     });
   }
 
-  // Kept from its rooms to its disconnection, and closed if its user's
-  // access moved while it connected
+  // Kept from its rooms to its disconnection (the kit joins it to its
+  // user's and its session's too), and closed if its user's access moved
+  // while it connected
   async handleConnection(client: AuthenticatedSocket): Promise<void> {
     const { user } = client.data;
     client.on("disconnect", () => {

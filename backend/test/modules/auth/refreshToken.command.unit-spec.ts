@@ -1,6 +1,9 @@
 import { executeTask, HttpError, O } from "@elvis8899/kit-server";
-import { JwtService, Sessions } from "@elvis8899/kit-server/sessions";
-import { MemoryRefreshSessions } from "@elvis8899/kit-server/testing";
+import {
+  JwtService,
+  MemoryRefreshSessions,
+  Sessions,
+} from "@elvis8899/kit-server/sessions";
 import { authConfig } from "@modules/auth/auth.config";
 import { RefreshTokenCommand } from "@modules/auth/commands/refreshToken.command";
 import { InvalidRefreshTokenException } from "@modules/auth/domain/auth.errors";

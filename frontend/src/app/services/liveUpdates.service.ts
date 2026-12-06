@@ -8,6 +8,7 @@ import {
 import { AppSession } from "@app/services/appSession.service";
 import { AuthenticationService } from "@app/services/authentication.service";
 import { CredentialsService } from "@app/services/credentials.service";
+import { isApiRefusal } from "@elvis8899/kit-angular";
 import {
   LIVE_UPDATES_PATH,
   type LiveUpdateEvents,
@@ -26,11 +27,6 @@ export const RESOURCE = {
   RENTALS: Resource.Rentals,
 } as const;
 export type RESOURCE = Resource;
-
-// What the error interceptor makes of the API's refusal: its body, with
-// its code
-const isApiRefusal = (error: unknown): boolean =>
-  typeof error === "object" && error !== null && "code" in error;
 
 /** A change the backend announces: the client reloads it through REST. */
 export type { ResourceChange };

@@ -7,14 +7,10 @@ import {
   Provider,
   Subscription,
 } from "@elvis8899/kit-server";
-import {
-  AccessVersionStore,
-  RefreshSessionStore,
-} from "@elvis8899/kit-server/sessions";
+import { AccessVersionStore } from "@elvis8899/kit-server/sessions";
 import {
   fakeProviders,
   handlerContainer,
-  MemoryRefreshSessions,
   subscribeAll,
   TypedGet,
 } from "@elvis8899/kit-server/testing";
@@ -50,17 +46,17 @@ const defaultProviders = async (): Promise<readonly Provider[]> => [
   ...fakeRepository(Clock, FakeClock),
   { provide: PasswordHasher, useClass: BcryptPasswordHasher },
   // The app's sessions, signing and verifying with the specs' secrets, over
-  // the kit's sessions in memory and the fake users' access versions
+  // the kit's sessions in memory (their port binding's fake) and the fake
+  // users' access versions
   ...authSessionProviders,
   ...fakeProviders(await portBindings()),
-  ...fakeRepository(RefreshSessionStore, MemoryRefreshSessions),
   { provide: AccessVersionStore, useClass: UserAccessVersions },
   ...fakeRepository(FileStorage, FakeFileStorage),
 ];
 
 /**
  * A container for command and query handlers: every repository bound to
- * its in-memory fake (the refresh sessions to the kit's), the app's logger (silent in the specs), real UUIDs
+ * its in-memory fake (the refresh sessions the kit's MemoryRefreshSessions), the app's logger (silent in the specs), real UUIDs
  * and the domain event publisher, bcrypt for passwords, files kept in
  * memory (FakeFileStorage), the audit in memory (FakeAuditLog) and a
  * FakeClock (2026-10-21, 12:00 UTC). Pass the handlers under test; a

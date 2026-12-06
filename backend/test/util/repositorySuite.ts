@@ -1,11 +1,9 @@
 import { Container, FPF } from "@elvis8899/kit-server";
-import { RefreshSessionStore } from "@elvis8899/kit-server/sessions";
 import {
   realProviders,
   typedGet,
   TypedGet,
 } from "@elvis8899/kit-server/testing";
-import { RealRefreshSessionRepository } from "@modules/auth/database/realRefreshSession.repository";
 import { PrismaService } from "@shared/prisma/prisma.service";
 import { createHandlerModule } from "@test/util/handlerModule";
 import { portBindings } from "@test/util/portBindings";
@@ -42,12 +40,10 @@ export const useRepositories = <Context extends object>(
   // One module for the file: the Prisma repositories hold no state
   let module: Container;
   beforeAll(async () => {
-    // Each port bound to its Prisma repository, as the modules bind them,
-    // and the kit's refresh sessions to this app's store
+    // Each port bound to its Prisma repository, as the modules bind them
     module = new Container([
       PrismaService,
       ...realProviders(await portBindings()),
-      { provide: RefreshSessionStore, useClass: RealRefreshSessionRepository },
     ]);
     await module.init();
   });

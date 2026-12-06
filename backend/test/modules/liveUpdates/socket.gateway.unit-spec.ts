@@ -1,5 +1,4 @@
 import { FPF } from "@elvis8899/kit-server";
-import { Sessions, SocketSessions } from "@elvis8899/kit-server/sessions";
 import {
   SocketGateway,
   SocketServer,
@@ -12,15 +11,23 @@ import {
 import { RequestJWTPayload } from "@shared/utils/http/authenticatedRequest";
 
 type Middleware = (
-  socket: { handshake: { auth: unknown }; data: Partial<{ user: unknown }> },
+  socket: {
+    handshake: { auth: unknown; headers: object };
+    data: Partial<{ user: unknown }>;
+  },
   next: (error?: Error) => void,
 ) => void;
 
 describe("[Unit] Socket gateway", () => {
-  const user: RequestJWTPayload = FPF.unsafeCoerce({
+  const user: RequestJWTPayload = {
     sub: "user-id",
+    email: "admin@example.com",
     role: UserRoleEnum.Admin,
-  });
+    iat: 0,
+    exp: 1,
+    aud: "library",
+    iss: "library",
+  };
   const sessionHandshake = vi.fn(() => Promise.resolve(user));
   const sockets = {
     opened: vi.fn(() => Promise.resolve(true)),
@@ -32,10 +39,7 @@ describe("[Unit] Socket gateway", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    gateway = new SocketGateway(
-      FPF.unsafeCoerce<object, Sessions>({ handshake: sessionHandshake }),
-      FPF.unsafeCoerce<typeof sockets, SocketSessions>(sockets),
-    );
+    gateway = new SocketGateway({ handshake: sessionHandshake }, sockets);
     Object.assign(gateway, { server });
   });
 
@@ -45,7 +49,7 @@ describe("[Unit] Socket gateway", () => {
     const [[middleware]] = FPF.unsafeCoerce<unknown, [[Middleware]]>(
       server.use.mock.calls,
     );
-    const socket = { handshake: { auth }, data: {} };
+    const socket = { handshake: { auth, headers: {} }, data: {} };
     const error = await new Promise<Error | undefined>((resolve) => {
       middleware(socket, resolve);
     });
@@ -56,7 +60,10 @@ describe("[Unit] Socket gateway", () => {
     const { error, socket } = await handshake({ token: "token" });
 
     expect(error).toBeUndefined();
-    expect(sessionHandshake).toHaveBeenCalledWith({ token: "token" });
+    expect(sessionHandshake).toHaveBeenCalledWith(
+      { token: "token" },
+      socket.handshake,
+    );
     expect(socket.data).toEqual({ user });
   });
 

@@ -1,17 +1,15 @@
 import { defineModule, Provider, Token } from "@elvis8899/kit-server";
-import {
-  AccessVersionStore,
-  RefreshSessionStore,
-} from "@elvis8899/kit-server/sessions";
+import { AccessVersionStore } from "@elvis8899/kit-server/sessions";
 import { authBindings } from "@modules/auth/auth.bindings";
 import { ChangePasswordCommand } from "@modules/auth/commands/changePassword.command";
 import { LoginCommand } from "@modules/auth/commands/login.command";
 import { LogoutCommand } from "@modules/auth/commands/logout.command";
 import { RefreshTokenCommand } from "@modules/auth/commands/refreshToken.command";
-import { RealRefreshSessionRepository } from "@modules/auth/database/realRefreshSession.repository";
+import { refreshSessionPorts } from "@modules/auth/database/refreshSession.ports";
 import { authSessionProviders } from "@modules/auth/utils/sessions";
 import { UserRepository } from "@modules/user/database/user.repository.port";
 import { PasswordHasher } from "@modules/user/domain/passwordHasher.port";
+import { repositoryOf } from "@shared/utils/database/portBinding";
 
 const commands = [
   LoginCommand,
@@ -19,9 +17,7 @@ const commands = [
   LogoutCommand,
   ChangePasswordCommand,
 ];
-const repositories = [
-  { provide: RefreshSessionStore, useClass: RealRefreshSessionRepository },
-];
+const repositories = [repositoryOf(refreshSessionPorts)];
 
 const providers: readonly Provider[] = [
   ...commands,
