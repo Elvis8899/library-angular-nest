@@ -22,7 +22,35 @@ export abstract class AccessVersionStore {
 export interface AccessChange {
   userIds: readonly string[];
   reason: "ended" | "accessChanged";
+  /** The session an `ended` spared (`EndedOptions.except`): the writer's
+   * own, whose tab gets its new tokens in the write's answer. */
+  except?: SparedSession;
 }
+
+/** A login's session, by the id its tokens carry (`sid`). */
+export interface SparedSession {
+  sid: string;
+}
+
+/** How an `ended` goes. */
+export interface EndedOptions {
+  /**
+   * The session the write spares, by its `sid` (the request's claims'):
+   * the one that made it, when its answer carries the login's new tokens
+   * (a new password changed by its owner). Its open sockets stay open, and
+   * the announcement says so, so the tab isn't told to refresh with the
+   * refresh token the same write ended before the answer reaches it. No
+   * `sid` (a token from before access tokens carried one) spares nothing.
+   */
+  except?: { sid?: string | undefined };
+}
+
+/** What announces a change to the logins' open tabs: the app's event,
+ * published after the new versions are held. */
+export type AccessAnnouncement = (
+  userIds: readonly string[],
+  change: AccessChange,
+) => TE.TaskEither<Error, void>;
 
 /** What hears each change (`AccessVersions.watch`): an open socket's
  * server, which closes or re-checks those logins' sockets. */
@@ -44,9 +72,7 @@ export class AccessVersions {
 
   constructor(
     private readonly store: AccessVersionStore,
-    private readonly announce: (
-      userIds: readonly string[],
-    ) => TE.TaskEither<Error, void> = () => TE.right(undefined),
+    private readonly announce: AccessAnnouncement = () => TE.right(undefined),
   ) {}
 
   /** Whether a token carrying `version` is the login's current one; never
@@ -76,10 +102,20 @@ export class AccessVersions {
   /**
    * As `changed`, after a write that ended these logins' sessions (logout,
    * deactivation, a new password, a deletion): the listeners close their
-   * sockets.
+   * sockets, but those of the session it spares (`except`: the writer's
+   * own, when the write answers it new tokens).
    */
-  ended = (userIds: readonly string[]): TE.TaskEither<Error, void> =>
-    this.moved({ userIds, reason: "ended" });
+  ended = (
+    userIds: readonly string[],
+    options: EndedOptions = {},
+  ): TE.TaskEither<Error, void> => {
+    const sid = options.except?.sid;
+    return this.moved({
+      userIds,
+      reason: "ended",
+      ...(sid === undefined ? {} : { except: { sid } }),
+    });
+  };
 
   /**
    * Hears each change `changed` and `ended` tell, after it is held and
@@ -92,7 +128,10 @@ export class AccessVersions {
   };
 
   /** As `changed`, without the announcement nor the listeners: the new
-   * versions held, every open socket left as it is. */
+   * versions held, every open socket left as it is, the tabs finding out
+   * at their next request. A write that ends the sessions but its own
+   * (a new password answering new tokens) calls `ended` with `except`
+   * instead, which closes the other sessions' sockets. */
   hold = (userIds: readonly string[]): TE.TaskEither<Error, void> =>
     FPF.pipe(
       this.store.versionsOf(userIds),
@@ -115,7 +154,7 @@ export class AccessVersions {
           this.hold(change.userIds),
           TE.chain(() =>
             FPF.pipe(
-              this.announce(change.userIds),
+              this.announce(change.userIds, change),
               T.chainFirstIOK(() => () => {
                 this.tell(change);
               }),

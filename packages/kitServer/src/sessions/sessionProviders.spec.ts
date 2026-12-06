@@ -20,6 +20,25 @@ describe("sessionProviders", () => {
     expect(heard).toHaveBeenCalledWith({ userIds: ["user-1"] });
   });
 
+  it("Should announce only the changes the app's event is for", async () => {
+    const ctx = sessionsContainer({
+      announce: (userIds, { reason, except }) =>
+        reason === "accessChanged"
+          ? { eventKey: "access.changed", payload: { userIds, except } }
+          : undefined,
+    });
+    const heard = vi.fn();
+    ctx.events.subscribe("access.changed", heard);
+    const versions = ctx.container.get(AccessVersions);
+
+    await executeTask(
+      versions.ended(["user-1"], { except: { sid: "session-1" } }),
+    );
+    await executeTask(versions.changed(["user-2"]));
+
+    expect(heard.mock.calls).toEqual([[{ userIds: ["user-2"] }]]);
+  });
+
   it("Should announce nothing without one", async () => {
     const ctx = sessionsContainer();
     const heard = vi.fn();

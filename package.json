@@ -24,11 +24,12 @@
     "contracts:watch": "bun run --cwd packages/contracts watch",
     "kit:build": "bun run --cwd packages/kitRoutes build && bun run --cwd packages/kitServer build && bun run --cwd packages/kitEslintConfig build && bun run --cwd packages/kitAngular build && bun run --cwd packages/kitAngularTesting build",
     "kit:typecheck": "bun run --cwd packages/kitRoutes typecheck && bun run --cwd packages/kitServer typecheck && bun run --cwd packages/kitEslintConfig typecheck && bun run --cwd packages/kitAngular typecheck && bun run --cwd packages/kitAngularTesting typecheck",
-    "kit:test": "bun run --cwd packages/kitRoutes test && bun run --cwd packages/kitServer test && bun run --cwd packages/kitEslintConfig test && bun run --cwd packages/kitAngular test && bun run --cwd packages/kitAngularTesting test",
+    "kit:test": "bun run kit:peers && bun run --cwd packages/kitRoutes test && bun run --cwd packages/kitServer test && bun run --cwd packages/kitEslintConfig test && bun run --cwd packages/kitAngular test && bun run --cwd packages/kitAngularTesting test",
     "kit:format": "bun run --cwd packages/kitRoutes format && bun run --cwd packages/kitServer format && bun run --cwd packages/kitEslintConfig format && bun run --cwd packages/kitAngular format && bun run --cwd packages/kitAngularTesting format",
     "kit:format:check": "bun run --cwd packages/kitRoutes format:check && bun run --cwd packages/kitServer format:check && bun run --cwd packages/kitEslintConfig format:check && bun run --cwd packages/kitAngular format:check && bun run --cwd packages/kitAngularTesting format:check",
     "changeset": "changeset",
-    "kit:version": "changeset version && bun install --lockfile-only",
+    "kit:peers": "bun scripts/kitPeers.mjs",
+    "kit:version": "changeset version && bun run kit:peers && bun install --lockfile-only",
     "kit:release": "bun run kit:build && changeset publish"
   },
   "devDependencies": {

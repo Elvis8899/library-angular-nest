@@ -24,6 +24,7 @@ import {
   throwError,
   timer,
 } from "rxjs";
+import { API_URL } from "../api/apiService";
 import { inLanguage } from "../errors/apiError";
 import { Logger } from "../utils/logger";
 
@@ -115,12 +116,14 @@ export interface ErrorInterceptorOptions {
    * translated on the client); `language` is then unused. */
   errorOf?: (body: ApiErrorBodyOf) => unknown;
   /** The requests whose 401 is no expired token, which neither refresh nor
-   * end the session: by default those to `…/login` and `…/refresh`. */
+   * end the session: by default those to the API's `login` and `refresh`
+   * (`API_URL` + `/login` and `/refresh` exactly, so `users/me/login` is
+   * an ordinary route). */
   isAuthRequest?: (request: HttpRequest<unknown>) => boolean;
   /** Whether a read lost on the way is tried again before it fails (true
    * by default). */
   retryReads?: boolean;
-  /** Whether a refresh (a request to `…/refresh`) lost on the way is tried
+  /** Whether a refresh (a request to the API's `refresh`) lost on the way is tried
    * again like a read (false by default). Only with an API that accepts the
    * refresh token it just replaced for a while (kit-server's sessions,
    * `refreshGraceMs`): elsewhere, a refresh it did receive, sent again,
@@ -128,11 +131,12 @@ export interface ErrorInterceptorOptions {
   retryRefresh?: boolean;
 }
 
-const defaultIsAuthRequest = (request: HttpRequest<unknown>): boolean =>
-  /\/(login|refresh)$/.test(request.url);
-
-const isRefresh = (request: HttpRequest<unknown>): boolean =>
-  /\/refresh$/.test(request.url);
+// The API's own login and refresh, under its prefix: a route of the app's
+// whose path only ends in one (users/me/login) is an ordinary request
+const authUrlsOf = (apiUrl: string) => {
+  const url = apiUrl.replace(/\/$/, "");
+  return { login: `${url}/login`, refresh: `${url}/refresh` };
+};
 
 // HttpErrorResponse types its status as a plain number
 const unauthorized: number = HttpStatusCode.Unauthorized;
@@ -220,12 +224,14 @@ export const errorInterceptor =
     const run = <T>(option: () => T): T =>
       runInInjectionContext(injector, option);
     const session = inject(options.session);
-    const isAuthRequest = (options.isAuthRequest ?? defaultIsAuthRequest)(
-      request,
-    );
+    const authUrls = authUrlsOf(inject(API_URL));
+    const isRefresh = request.url === authUrls.refresh;
+    const isAuthRequest = options.isAuthRequest
+      ? options.isAuthRequest(request)
+      : isRefresh || request.url === authUrls.login;
     const retries =
       (request.method === "GET" && options.retryReads !== false) ||
-      (options.retryRefresh === true && isRefresh(request));
+      (options.retryRefresh === true && isRefresh);
 
     const errorOf = (body: ApiErrorBodyOf): unknown =>
       options.errorOf

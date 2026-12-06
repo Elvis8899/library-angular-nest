@@ -45,6 +45,51 @@ describe("SocketSessions", () => {
     expect(other.disconnect).not.toHaveBeenCalled();
   });
 
+  it("Should leave open the sockets of the session an ended spares, and close the login's others", async () => {
+    const { rows, versions, sockets } = setUp();
+    const [writer, writerOther, otherBrowser, oldToken] = [
+      socketOf(),
+      socketOf(),
+      socketOf(),
+      socketOf(),
+    ];
+    await Promise.all([
+      sockets.opened(writer, { sub: "user-1", av: 0, sid: "session-1" }),
+      sockets.opened(writerOther, { sub: "user-1", av: 0, sid: "session-1" }),
+      sockets.opened(otherBrowser, { sub: "user-1", av: 0, sid: "session-2" }),
+      // A token from before access tokens carried their session
+      sockets.opened(oldToken, { sub: "user-1", av: 0 }),
+    ]);
+    rows.versions.set("user-1", 1);
+
+    await executeTask(
+      versions.ended(["user-1"], { except: { sid: "session-1" } }),
+    );
+
+    expect(writer.disconnect).not.toHaveBeenCalled();
+    expect(writerOther.disconnect).not.toHaveBeenCalled();
+    expect(otherBrowser.disconnect).toHaveBeenCalledWith(true);
+    expect(oldToken.disconnect).toHaveBeenCalledWith(true);
+
+    // Still kept: a later change closes them
+    await executeTask(versions.changed(["user-1"]));
+    expect(writer.disconnect).toHaveBeenCalledWith(true);
+    expect(otherBrowser.disconnect).toHaveBeenCalledTimes(1);
+  });
+
+  it("Should spare nothing when the writer's session is unknown", async () => {
+    const { rows, versions, sockets } = setUp();
+    const socket = socketOf();
+    await sockets.opened(socket, { sub: "user-1", av: 0, sid: "session-1" });
+    rows.versions.set("user-1", 1);
+
+    await executeTask(
+      versions.ended(["user-1"], { except: { sid: undefined } }),
+    );
+
+    expect(socket.disconnect).toHaveBeenCalledWith(true);
+  });
+
   it("Should close those whose access changed too, so they're checked again as they reconnect", async () => {
     const { rows, versions, sockets } = setUp();
     const socket = socketOf();

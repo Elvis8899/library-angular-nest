@@ -75,6 +75,10 @@ export interface AccessClaims {
   /** The login's access version when issued; absent from tokens issued
    * before they carried one, which count as version 0. */
   av?: number;
+  /** The session it was issued for, whose refresh token carries the same:
+   * what an `ended` spares (`AccessVersions.ended(ids, { except })`);
+   * absent from tokens issued before they carried one. */
+  sid?: string;
   iat: number;
   exp: number;
   aud: string;
@@ -266,9 +270,9 @@ export class Sessions {
   private expiryFrom = (now: Date): Date =>
     new Date(now.getTime() + this.settings.refreshTokenTtl * 1000);
 
-  // The access token says the app's claims and the access version; the
-  // refresh token too, with the token version that ends it and the session
-  // and jti that make it single-use
+  // The access token says the app's claims, the access version and its
+  // session; the refresh token too, with the token version that ends it
+  // and the jti that makes it single-use
   private sign = (
     account: SessionAccount,
     { sid, jti }: { sid: string; jti: string },
@@ -277,12 +281,13 @@ export class Sessions {
       sub: account.id,
       ...account.claims,
       av: account.accessVersion,
+      sid,
     };
     return TE.tryCatch(async () => {
       const [accessToken, refreshToken] = await Promise.all([
         this.jwt.signAsync(payload),
         this.jwt.signAsync(
-          { ...payload, ver: account.tokenVersion, sid, jti },
+          { ...payload, ver: account.tokenVersion, jti },
           {
             secret: this.settings.refreshSecret,
             expiresIn: this.settings.refreshTokenTtl,

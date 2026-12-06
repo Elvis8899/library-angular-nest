@@ -13,6 +13,7 @@ import { Injectable } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import type { ErrorCode } from "@elvis8899/kit-routes";
 import { Observable, of, Subject, throwError } from "rxjs";
+import { API_URL } from "../api/apiService";
 import { Logger, LogLevel } from "../utils/logger";
 import {
   errorInterceptor,
@@ -84,9 +85,13 @@ describe("errorInterceptor", () => {
   const setUp = (
     options: Partial<ErrorInterceptorOptions> = {},
     given: SessionRecovery = new FakeSession(),
+    apiUrl?: string,
   ) => {
     TestBed.configureTestingModule({
       providers: [
+        ...(apiUrl === undefined
+          ? []
+          : [{ provide: API_URL, useValue: apiUrl }]),
         { provide: FakeSession, useValue: given },
         provideHttpClient(
           withInterceptors([
@@ -303,6 +308,42 @@ describe("errorInterceptor", () => {
       answer(HttpStatusCode.Unauthorized);
       expect(session.refreshed).not.toHaveBeenCalled();
       expect(session.ended).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("the API's login and refresh", () => {
+    it("Should be only those under the API's prefix, not a route that ends like them", () => {
+      setUp();
+      session.refreshed.mockReturnValue(tokens("new"));
+      // Grupo Terra's change of one's own login
+      const answers = send("PUT", "/v1/users/me/login");
+      answer(
+        HttpStatusCode.Unauthorized,
+        { message: "Expirou" },
+        "/v1/users/me/login",
+      );
+
+      expect(session.refreshed).toHaveBeenCalledTimes(1);
+      http.expectOne("/v1/users/me/login").flush({ login: "ana" });
+      expect(answers).toEqual([{ login: "ana" }]);
+      expect(session.ended).not.toHaveBeenCalled();
+    });
+
+    it("Should follow the API's URL as provided", () => {
+      setUp({}, new FakeSession(), "https://api.example.com/v2/");
+      session.refreshed.mockReturnValue(tokens("new"));
+      send("POST", "https://api.example.com/v2/login");
+      answer(
+        HttpStatusCode.Unauthorized,
+        { message: "Não" },
+        "https://api.example.com/v2/login",
+      );
+      // Another API's login is an ordinary request
+      send("POST", "/v1/login");
+      answer(HttpStatusCode.Unauthorized, { message: "Não" }, "/v1/login");
+
+      expect(session.refreshed).toHaveBeenCalledTimes(1);
+      http.expectOne("/v1/login").flush({});
     });
   });
 

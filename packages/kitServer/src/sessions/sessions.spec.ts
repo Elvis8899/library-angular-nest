@@ -56,6 +56,8 @@ describe("Sessions", () => {
       });
       expect(access).not.toHaveProperty("ver");
       expect(refreshClaims).toMatchObject({ sub: "user-1", av: 2, ver: 3 });
+      // Both name the session, which an ended may spare
+      expect(access.sid).toBe(refreshClaims.sid);
       expect(Number(access.exp) - Number(access.iat)).toBe(3600);
       expect(Number(refreshClaims.exp) - Number(refreshClaims.iat)).toBe(86400);
       expect(ctx.store.find(String(refreshClaims.sid))).toEqual(

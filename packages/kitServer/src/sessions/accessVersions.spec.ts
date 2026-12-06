@@ -51,7 +51,30 @@ describe("AccessVersions", () => {
     await executeTask(versions.changed(["user-1"]));
 
     expect(await isCurrent(versions, 0)).toBe(false);
-    expect(announce).toHaveBeenCalledWith(["user-1"]);
+    expect(announce).toHaveBeenCalledWith(["user-1"], {
+      userIds: ["user-1"],
+      reason: "accessChanged",
+    });
+  });
+
+  it("Should announce and tell which session an ended spares", async () => {
+    const { rows, versions, announce } = setUp();
+    const listener = vi.fn();
+    versions.watch(listener);
+    rows.versions.set("user-1", 1);
+
+    await executeTask(
+      versions.ended(["user-1"], { except: { sid: "session-1" } }),
+    );
+
+    const change = {
+      userIds: ["user-1"],
+      reason: "ended",
+      except: { sid: "session-1" },
+    };
+    expect(announce).toHaveBeenCalledWith(["user-1"], change);
+    expect(listener).toHaveBeenCalledWith(change);
+    expect(await isCurrent(versions, 1)).toBe(true);
   });
 
   it("Should forget a login that's gone", async () => {

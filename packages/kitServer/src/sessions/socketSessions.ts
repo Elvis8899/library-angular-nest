@@ -20,6 +20,9 @@ export interface SessionSocket {
 export interface SocketClaims {
   sub: string;
   av?: number;
+  /** The session its token belongs to; absent from tokens issued before
+   * access tokens carried it, whose sockets no `ended` spares. */
+  sid?: string;
 }
 
 /**
@@ -28,7 +31,8 @@ export interface SocketClaims {
  * stops hearing what changed and its client, refused a refresh, goes to the
  * login page; and a changed access's, so its client refreshes, connects
  * again and is checked again at the handshake, joining the rooms of its
- * new access. A socket server keeps each socket from its handshake
+ * new access. An `ended` that spares a session (`except`, the writer's own)
+ * leaves that session's sockets open. A socket server keeps each socket from its handshake
  * (`opened`) to its disconnection (`closed`).
  *
  * An access token expiring while its socket is open closes nothing: the
@@ -38,7 +42,11 @@ export interface SocketClaims {
  * `AccessVersions`.
  */
 export class SocketSessions {
-  private readonly open = new Map<string, Set<SessionSocket>>();
+  // Each login's sockets, with the session their token belongs to
+  private readonly open = new Map<
+    string,
+    Map<SessionSocket, string | undefined>
+  >();
 
   constructor(private readonly versions: AccessVersions) {
     versions.watch(this.changed);
@@ -55,8 +63,9 @@ export class SocketSessions {
     claims: SocketClaims,
   ): Promise<boolean> => {
     if (socket.connected === false) return false;
-    const sockets = this.open.get(claims.sub) ?? new Set<SessionSocket>();
-    sockets.add(socket);
+    const sockets =
+      this.open.get(claims.sub) ?? new Map<SessionSocket, string | undefined>();
+    sockets.set(socket, claims.sid);
     this.open.set(claims.sub, sockets);
     const current = await this.versions.isCurrent(claims.sub, claims.av ?? 0)();
     if (E.isRight(current) && current.right) return true;
@@ -72,13 +81,17 @@ export class SocketSessions {
     if (sockets?.size === 0) this.open.delete(userId);
   };
 
-  // Either reason closes them: the client tells them apart by its refresh,
-  // refused or not
-  private readonly changed: AccessChangeListener = ({ userIds }) => {
+  // Either reason closes them, the client telling them apart by its
+  // refresh, refused or not; but a spared session's stay open
+  private readonly changed: AccessChangeListener = ({ userIds, except }) => {
     for (const userId of userIds) {
-      const sockets = this.open.get(userId) ?? [];
-      this.open.delete(userId);
-      for (const socket of sockets) socket.disconnect(true);
+      const sockets = this.open.get(userId);
+      if (!sockets) continue;
+      for (const [socket, sid] of sockets) {
+        if (except !== undefined && sid === except.sid) continue;
+        this.closed(socket, userId);
+        socket.disconnect(true);
+      }
     }
   };
 }

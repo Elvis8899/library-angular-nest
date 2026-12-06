@@ -9,8 +9,11 @@ export { AccessTokenCheck, bearerToken } from "./accessTokenCheck.js";
 export {
   AccessVersionStore,
   AccessVersions,
+  type AccessAnnouncement,
   type AccessChange,
   type AccessChangeListener,
+  type EndedOptions,
+  type SparedSession,
 } from "./accessVersions.js";
 export {
   JwtService,

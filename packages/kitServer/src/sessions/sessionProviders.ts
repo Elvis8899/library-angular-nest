@@ -5,7 +5,11 @@ import { DomainEventPublisher } from "../events/domainEventPublisher.js";
 import type { DomainEvent } from "../events/domainEvents.js";
 import { RealUUIDGeneratorService } from "../uuid/realUUIDGenerator.service.js";
 import { AccessTokenCheck } from "./accessTokenCheck.js";
-import { AccessVersions, AccessVersionStore } from "./accessVersions.js";
+import {
+  AccessVersions,
+  AccessVersionStore,
+  type AccessChange,
+} from "./accessVersions.js";
 import { JwtService } from "./jwtService.js";
 import { RefreshSessionStore } from "./refreshSessions.js";
 import { jwtOptionsOf, Sessions, type SessionOptions } from "./sessions.js";
@@ -13,10 +17,20 @@ import { SocketSessions } from "./socketSessions.js";
 
 /** The sessions' options, and what announces a change of access. */
 export interface SessionProviderOptions extends SessionOptions {
-  /** The app's event telling some logins' open tabs their access changed
-   * (`AccessVersions.changed`), published after the new versions are
-   * held; none, the tabs find out at their next request. */
-  announce?: (userIds: string[]) => DomainEvent;
+  /**
+   * The app's event telling some logins' open tabs their versions moved
+   * (`AccessVersions.changed` or `ended`), published after the new
+   * versions are held, before their sockets close; undefined announces
+   * nothing. The change says why (`reason`) and which session an `ended`
+   * spared (`except`), whose tab mustn't be told to refresh: an app
+   * announcing an `ended` leaves that session out, or announces only
+   * `accessChanged` (an ended session's sockets close all the same). None,
+   * the tabs find out at their next request or as their sockets close.
+   */
+  announce?: (
+    userIds: string[],
+    change: AccessChange,
+  ) => DomainEvent | undefined;
 }
 
 /**
@@ -36,12 +50,10 @@ export const sessionProviders = ({
     AccessVersions,
     [AccessVersionStore, DomainEventPublisher],
     (store, events) =>
-      new AccessVersions(
-        store,
-        announce
-          ? (userIds) => events.publishEvent(announce([...userIds]))
-          : () => TE.right(undefined),
-      ),
+      new AccessVersions(store, (userIds, change) => {
+        const event = announce?.([...userIds], change);
+        return event ? events.publishEvent(event) : TE.right(undefined);
+      }),
   ),
   factory(
     Sessions,

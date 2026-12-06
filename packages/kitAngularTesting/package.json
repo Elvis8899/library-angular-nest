@@ -39,8 +39,8 @@
     "@angular/common": "^22.2.0",
     "@angular/core": "^22.2.0",
     "@angular/platform-browser": "^22.2.0",
-    "@elvis8899/kit-angular": ">=0.1.0 <1.0.0",
-    "@elvis8899/kit-routes": ">=0.1.0 <1.0.0",
+    "@elvis8899/kit-angular": "^0.4.0",
+    "@elvis8899/kit-routes": "^0.4.0",
     "rxjs": "^7.8.0",
     "vitest": "^5.0.0"
   },
