@@ -19,6 +19,7 @@ export {
   factory,
   injectable,
   type Class,
+  type ContainerBoundaries,
   type ContainerOptions,
   type OnClose,
   type OnInit,
@@ -26,6 +27,7 @@ export {
   type Token,
   type Tokens,
 } from "./application/container.js";
+export { type ModuleRuleOptions } from "./application/moduleRule.js";
 export { preparation, type Preparation } from "./application/preparation.js";
 
 // Use cases and their runs

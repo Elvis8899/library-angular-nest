@@ -11,7 +11,7 @@ Part of the `@elvis8899/kit-*` packages, which share one version number (see [`p
 ## What it holds
 
 - **Container**: `Container` (one instance per token, built on first use; `init()`/`close()` run `onInit`/`onClose` in dependency order), `injectable(Class, [deps])` (what a constructor takes, checked against its parameters), `factory(token, [deps], fn)`, `preparation(base, [deps], fn)` (what every instance of a base gets once built, beside a use case's run, which every container gives it), `Provider`, `Token`.
-- **Modules**: `defineModule({ name, providers, uses, routes, subscriptions })`, `joinModules`.
+- **Modules**: `defineModule({ name, providers, uses, routes, subscriptions })`, `joinModules`. A module's classes take only its own providers, the shared module's, the container and its `uses` (what it takes of other modules'): `moduleBoundaries` (`/testing`) checks it in a spec, and `serveApi({ strictModules: true })` (or `{ shared, open }`, as `moduleBoundaries` takes them) holds the container to it while it builds, so a provider or route check taking a token its module neither provides nor uses stops the API from starting, naming the module and the token. Off by default; `override`'s stand-ins aren't held to it.
 - **Use cases**: `Command(Input)<Answer>` and `Query(Input)<Answer>` (the input's Zod schema, parsed before the pipeline runs: a 422 named for the use case when it doesn't parse), `given<T>()` for a field taken as is, `pipeline(input)` answering an `RTE.ReaderTaskEither<UseCaseEnv, Error, Answer>`, `logged(input)` for what the logs keep, `recordingBy(userId)` (the clock read once, new ids); `UseCases.execute(run(X, input))` runs one from anywhere. `useCaseRuntime([tokens], (...deps, { events, observer }) => hooks)` gives what their runs take besides the app's logger, publisher and clock: `UseCases`, a silent `UseCaseObserver`, the UUIDs and the app's `RunHooks`; every container prepares the use cases it builds with it (`useCaseRunContext`, applied by default).
 - **Run hooks**: `RunHooks` (the app's hooks, in order, `useCaseRuntime`'s: each starts before the pipeline and ends, awaited, before the run answers), `logReceived`, `observedRuns(observer)`, `announcedRuns(publisher)` (a command's `afterCommand` subscribers).
 - **Pipeline helpers**: the fp-ts modules (`FPF`, `RTE`, `TE`, `E`, `O`, …), `perform(port).method(…)` (a port's TaskEither methods as logged steps), `orFail`, `orConflict`, `allRTE`, `bindAll`, `inputRTE`, `inputsRTE`, `validateWith`, `executeTask`, `executeTasks`, `publishRTE`, `nothingChangedRTE`.
@@ -111,7 +111,7 @@ const api = await serveApi({
 await api.listen(3000, "0.0.0.0");
 ```
 
-Swagger UI is at `/swagger/` (`swaggerPath`), its document at `/swagger/json`. `serveApi` also takes `override` (replace providers before any is built: an e2e spec's stand-ins), `onChecked` (once a request passed its checks), `setup` (the app's own hooks and routes), `attach` (what shares the HTTP server, such as sockets), `extraPaths`, `trustProxy` and `locales`.
+Swagger UI is at `/swagger/` (`swaggerPath`), its document at `/swagger/json`. `serveApi` also takes `override` (replace providers before any is built: an e2e spec's stand-ins), `strictModules` (each module held to its `uses`, above), `onChecked` (once a request passed its checks), `setup` (the app's own hooks and routes), `attach` (what shares the HTTP server, such as sockets), `extraPaths`, `trustProxy` and `locales`.
 
 ### What an app declares by merging
 

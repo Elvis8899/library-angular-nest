@@ -46,6 +46,9 @@ export const createApp = ({
   serveApi({
     modules,
     override,
+    // Each module's classes take only what it provides, the shared module's
+    // and its uses: startup fails otherwise (moduleBoundaries' rule)
+    strictModules: true,
     trustProxy,
     prefix: apiPrefix,
     checks: (container) => [container.get(AccessTokenCheck), rolesCheck],

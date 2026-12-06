@@ -5,8 +5,9 @@ import type { Provider, Token } from "./container.js";
 /**
  * A module of the app, as one value: what it provides to the one container
  * every module shares, what it takes of other modules' providers (its
- * `uses`: the container doesn't read them, `moduleBoundaries` in
- * `@elvis8899/kit-server/testing` holds its classes to them in a spec),
+ * `uses`, which `moduleBoundaries` in `@elvis8899/kit-server/testing` holds
+ * its classes to in a spec, and `serveApi`'s `strictModules` as the
+ * container builds them),
  * the routes it serves (its `bindRoutes` table) and who hears the events
  * (`onDomainEvent`). The app lists every one for `serveApi`.
  */

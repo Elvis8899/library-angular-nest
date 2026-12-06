@@ -71,11 +71,23 @@ export const dependenciesOf = (type: object): readonly Token[] | undefined => {
   return undefined;
 };
 
+/** What a container holds its providers to while it builds them: what
+ * building a token's provider would take that its module mayn't, as an
+ * error's message, or undefined (the modules' rule, `serveApi`'s
+ * `strictModules`). */
+export interface ContainerBoundaries {
+  refusalOf: (token: Token, provider: Provider) => string | undefined;
+}
+
 /** How a container builds, beyond its providers. */
 export interface ContainerOptions {
   /** What instances of a base get once built (`preparation`), beside the
    * use cases' run context, which every container gives them. */
   prepare?: readonly Preparation[];
+  /** Refuses to build a provider that takes what its module mayn't: off
+   * unless given. A provider given after the container was made
+   * (`provide`, `override`: a spec's stand-in) isn't held to it. */
+  boundaries?: ContainerBoundaries;
 }
 
 /** A factory provider, its function typed by the tokens it takes:
@@ -126,7 +138,8 @@ const hasMethod = <K extends string>(
  * A token provided twice must be provided the same way. A cycle, or a
  * token nothing provides, fails naming the chain that led to it. `init()`
  * builds them all and runs their `onInit` in dependency order; `close()`
- * runs their `onClose` in the reverse.
+ * runs their `onClose` in the reverse. With `boundaries`, a provider that
+ * takes what its module mayn't fails to build, with what it broke.
  */
 export class Container {
   private readonly providers = new Map<Token, Provider>();
@@ -135,11 +148,15 @@ export class Container {
   private readonly built: unknown[] = [];
   private readonly resolving: Token[] = [];
   private readonly preparations: readonly Preparation[];
+  private readonly boundaries: ContainerBoundaries | undefined;
+  // What was provided after the container was made: a spec's stand-ins
+  private readonly standIns = new Set<Token>();
 
   constructor(
     providers: readonly Provider[] = [],
-    { prepare = [] }: ContainerOptions = {},
+    { prepare = [], boundaries }: ContainerOptions = {},
   ) {
+    this.boundaries = boundaries;
     this.preparations = [
       useCaseRunContext,
       ...prepare.filter((each) => each !== useCaseRunContext),
@@ -161,6 +178,7 @@ export class Container {
       if (this.instances.has(token))
         throw new Error(`${nameOf(token)} is already built`);
       this.providers.set(token, provider);
+      this.standIns.add(token);
     }
     return this;
   }
@@ -191,6 +209,10 @@ export class Container {
     const provider = this.providers.get(token);
     if (!provider)
       throw new Error(`Nothing provides ${nameOf(token)}: ${chain()}`);
+    const refusal = this.standIns.has(token)
+      ? undefined
+      : this.boundaries?.refusalOf(token, provider);
+    if (refusal) throw new Error(refusal);
     this.resolving.push(token);
     try {
       const instance = this.build(provider);

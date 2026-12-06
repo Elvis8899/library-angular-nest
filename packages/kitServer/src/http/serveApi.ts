@@ -9,6 +9,10 @@ import { Server } from "node:http";
 import type { HttpLogger } from "pino-http";
 import { type AppModule, joinModules } from "../application/appModule.js";
 import { Container } from "../application/container.js";
+import {
+  moduleRule,
+  type ModuleRuleOptions,
+} from "../application/moduleRule.js";
 import { FPF } from "../application/monads.js";
 import type { Preparation } from "../application/preparation.js";
 import { UseCases } from "../application/useCases.js";
@@ -41,6 +45,14 @@ export interface ApiOptions {
   prepare?: readonly Preparation[];
   /** Replaces providers before any is built: the e2e specs' stand-ins. */
   override?: (container: Container) => void;
+  /** Holds each module to its `uses` as the container builds: a module's
+   * provider (or route check) taking a token its module neither provides
+   * nor uses, nor is the shared module's or `open`, stops the API from
+   * starting, naming the module and the token (`moduleBoundaries`' rule,
+   * kit-server/testing). `true`, or the rule's options (`shared`, the
+   * shared module's name; `open`, what every module may take); off by
+   * default. The overrides' stand-ins aren't held to it. */
+  strictModules?: boolean | ModuleRuleOptions;
   /** Client IPs come from X-Forwarded-For only when the request arrives
    * from a trusted proxy. */
   trustProxy?: boolean | string[];
@@ -129,6 +141,7 @@ export const serveApi = async ({
   modules,
   prepare,
   override,
+  strictModules = false,
   trustProxy,
   prefix,
   checks,
@@ -148,7 +161,16 @@ export const serveApi = async ({
     extraPaths,
     locales,
   });
-  const container = new Container(providers, { prepare });
+  const rule =
+    strictModules === false
+      ? undefined
+      : moduleRule(modules, strictModules === true ? {} : strictModules);
+  const refusedCheck = rule?.routeRefusal();
+  if (refusedCheck) throw new Error(refusedCheck);
+  const container = new Container(providers, {
+    prepare,
+    boundaries: rule?.boundaries,
+  });
   override?.(container);
   await container.init();
 

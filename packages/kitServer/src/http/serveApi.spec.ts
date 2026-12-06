@@ -16,6 +16,7 @@ import { DomainEventPublisher } from "../events/domainEventPublisher.js";
 import { onDomainEvent } from "../events/onDomainEvent.js";
 import { Logger } from "../logger/logger.js";
 import { AnyEvent } from "../specHelpers.js";
+import { boundRoute } from "../testing/routeChecks.js";
 import { uuidProviders } from "../uuid/uuid.providers.js";
 import {
   bind,
@@ -607,6 +608,64 @@ describe("serveApi", () => {
     ).rejects.toThrow(
       "GET listed lists probe.undeclared, which no domain error declares",
     );
+  });
+
+  describe("with strictModules", () => {
+    // A module whose provider takes the probe module's Gate
+    class Opener {
+      constructor(readonly gate: Gate) {}
+    }
+    injectable(Opener, [Gate]);
+    const opener = (uses: readonly (typeof Gate)[] = []) =>
+      defineModule({ name: "opener", providers: [Opener], uses });
+    const runs = defineModule({ name: "runs", providers: runProviders });
+
+    it("Should start when every module keeps to its uses", async () => {
+      api = await serveApi(
+        options({
+          modules: [runs, probeModule(), opener([Gate])],
+          strictModules: { shared: "runs" },
+        }),
+      );
+
+      expect(api.container.get(Opener).gate).toBeInstanceOf(Gate);
+    });
+
+    it("Should not start when a module's provider takes what its module doesn't use", async () => {
+      await expect(
+        serveApi(
+          options({
+            modules: [
+              defineModule({ name: "shared", providers: runProviders }),
+              probeModule(),
+              opener(),
+            ],
+            strictModules: true,
+          }),
+        ),
+      ).rejects.toThrow(
+        "Opener (opener) takes Gate, probe's: list it among opener's uses (its defineModule's)",
+      );
+    });
+
+    it("Should not start when a module's route check is another module's it doesn't use", async () => {
+      const gated = defineModule({
+        name: "gated",
+        providers: [],
+        routes: [boundRoute({ checks: [GateCheck] }, route.get("gated", {}))],
+      });
+
+      await expect(
+        serveApi(
+          options({
+            modules: [runs, probeModule(), gated],
+            strictModules: { shared: "runs" },
+          }),
+        ),
+      ).rejects.toThrow(
+        "gated's routes (gated) takes GateCheck, probe's: list it among gated's uses (its defineModule's)",
+      );
+    });
   });
 });
 
