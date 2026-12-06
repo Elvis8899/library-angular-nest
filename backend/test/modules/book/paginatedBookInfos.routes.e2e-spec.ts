@@ -4,7 +4,6 @@ import { MockAuthCheckBuilder } from "@test/dataBuilders/mockAuthCheckBuilder";
 import { BookInfoBuilder } from "@test/modules/book/bookInfoBuilder";
 import { useE2eApp } from "@test/util/e2eApp";
 import { HttpStatus } from "@test/util/httpStatus";
-import { PageBody } from "@test/util/responseBodies";
 
 let bookInfoRepository: BookInfoRepository;
 const e2e = useE2eApp({
@@ -23,13 +22,11 @@ describe("[e2e] GET /v1/bookInfos", () => {
     const bookInfo = new BookInfoBuilder().withName("Test").build();
     await executeTask(bookInfoRepository.save(bookInfo));
 
-    const response = await e2e.http().get(v1Route).query({
-      limit: 10,
-      page: 0,
+    const page = await e2e.api.get("bookInfos", {
+      query: { limit: 10, page: 0 },
     });
-    expect(response.status).toBe(HttpStatus.OK);
-    expect(response.body?.count).toBe(1);
-    expect(response.body?.data?.length).toBe(1);
+    expect(page.count).toBe(1);
+    expect(page.data).toHaveLength(1);
   });
 
   it("Should respond 200 with the books whose name contains the search", async () => {
@@ -40,13 +37,11 @@ describe("[e2e] GET /v1/bookInfos", () => {
       bookInfoRepository.save(cortico),
     );
 
-    const response = await e2e
-      .http()
-      .get(v1Route)
-      .query({ limit: 10, page: 0, name: "casm" });
-    expect(response.status).toBe(HttpStatus.OK);
-    expect(response.body?.count).toBe(1);
-    expect(response.body?.data?.[0]?.id).toBe(domCasmurro.id);
+    const page = await e2e.api.get("bookInfos", {
+      query: { limit: 10, page: 0, name: "casm" },
+    });
+    expect(page.count).toBe(1);
+    expect(page.data[0]?.id).toBe(domCasmurro.id);
   });
 
   it("Should respond 200 with the books created in the range, sorted", async () => {
@@ -62,29 +57,28 @@ describe("[e2e] GET /v1/bookInfos", () => {
       await executeTask(bookInfoRepository.save(b));
     }
 
-    const response = await e2e.http().get(v1Route).query({
-      createdFrom: "2026-10-13T03:00:00.000Z",
-      createdBefore: "2026-10-14T03:00:00.000Z",
-      sortBy: "name",
-      order: "desc",
+    const page = await e2e.api.get("bookInfos", {
+      query: {
+        createdFrom: new Date("2026-10-13T03:00:00.000Z"),
+        createdBefore: new Date("2026-10-14T03:00:00.000Z"),
+        sortBy: "name",
+        order: "desc",
+      },
     });
-    expect(response.status).toBe(HttpStatus.OK);
-    const body = PageBody.parse(response.body);
-    expect(body.count).toBe(2);
-    expect(body.data.map((b) => b.id)).toEqual([cortico.id, iracema.id]);
+    expect(page.count).toBe(2);
+    expect(page.data.map((b) => b.id)).toEqual([cortico.id, iracema.id]);
   });
 
   it("Should respond 422 to an unknown sort field", async () => {
+    // A field its contract refuses, past the typed calls
     const response = await e2e.http().get(v1Route).query({ sortBy: "price" });
     expect(response.status).toBe(HttpStatus.UNPROCESSABLE_ENTITY);
   });
 
   it("Should respond 200 with empty list", async () => {
-    const response = await e2e.http().get(v1Route).query({
-      limit: 100,
-      page: 1,
+    const page = await e2e.api.get("bookInfos", {
+      query: { limit: 100, page: 1 },
     });
-    expect(response.status).toBe(HttpStatus.OK);
-    expect(response.body?.count).toBe(0);
+    expect(page.count).toBe(0);
   });
 });

@@ -7,7 +7,6 @@ import { createBook } from "@test/modules/book/createBook";
 import { BookRentalBuilder } from "@test/modules/rental/bookRentalBuilder";
 import { createTestId, TableNameEnum } from "@test/util/defaultIds";
 import { useE2eApp } from "@test/util/e2eApp";
-import { HttpStatus } from "@test/util/httpStatus";
 
 const authGuardMock = new MockAuthCheckBuilder();
 
@@ -29,7 +28,8 @@ beforeEach(async () => {
 });
 
 describe("[e2e] GET /v1/bookRentals", () => {
-  const v1Route = "/v1/bookRentals";
+  const rentals = (page: number, limit: number) =>
+    e2e.api.get("bookRentals", { query: { page, limit } });
 
   it("Should respond 200 with bookRental List", async () => {
     const {
@@ -40,13 +40,9 @@ describe("[e2e] GET /v1/bookRentals", () => {
 
     await executeTask(bookRentalRepository.save(bookRental));
 
-    const response = await e2e.http().get(v1Route).query({
-      limit: 10,
-      page: 0,
-    });
-    expect(response.status).toBe(HttpStatus.OK);
-    expect(response.body?.count).toBe(1);
-    expect(response.body?.data?.length).toBe(1);
+    const page = await rentals(0, 10);
+    expect(page.count).toBe(1);
+    expect(page.data).toHaveLength(1);
   });
 
   it("Should respond 200 with bookRental List for client", async () => {
@@ -61,13 +57,9 @@ describe("[e2e] GET /v1/bookRentals", () => {
 
     await executeTask(bookRentalRepository.save(bookRental));
 
-    const response = await e2e.http().get(v1Route).query({
-      limit: 10,
-      page: 0,
-    });
-    expect(response.status).toBe(HttpStatus.OK);
-    expect(response.body?.count).toBe(1);
-    expect(response.body?.data?.length).toBe(1);
+    const page = await rentals(0, 10);
+    expect(page.count).toBe(1);
+    expect(page.data).toHaveLength(1);
   });
 
   it("Should respond 200 with empty bookRental List for client without rentals", async () => {
@@ -82,21 +74,13 @@ describe("[e2e] GET /v1/bookRentals", () => {
 
     await executeTask(bookRentalRepository.save(bookRental));
 
-    const response = await e2e.http().get(v1Route).query({
-      limit: 10,
-      page: 0,
-    });
-    expect(response.status).toBe(HttpStatus.OK);
-    expect(response.body?.count).toBe(0);
-    expect(response.body?.data?.length).toBe(0);
+    const page = await rentals(0, 10);
+    expect(page.count).toBe(0);
+    expect(page.data).toHaveLength(0);
   });
 
   it("Should respond 200 with empty list", async () => {
-    const response = await e2e.http().get(v1Route).query({
-      limit: 100,
-      page: 1,
-    });
-    expect(response.status).toBe(HttpStatus.OK);
-    expect(response.body?.count).toBe(0);
+    const page = await rentals(1, 100);
+    expect(page.count).toBe(0);
   });
 });

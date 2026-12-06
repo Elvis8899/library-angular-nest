@@ -1,12 +1,16 @@
 import type {
   AnyRoute,
+  CallRequestOf,
   ErrorCode,
   Method,
   QueryContract,
   QueryParams,
   RouteAnswer,
+  RouteAt as RouteAtOf,
+  ContentPathOf as RouteContentPathOf,
   RouteErrorCode,
-  RouteRequest,
+  RouteMap,
+  PathOf as RoutePathOf,
 } from "@elvis8899/kit-routes";
 import type { Observable } from "rxjs";
 import type { Sendable } from "../utils/queryParams";
@@ -24,9 +28,6 @@ import type { Sendable } from "../utils/queryParams";
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type -- merged into
 export interface ApiRegister {}
 
-// Routes by "METHOD path"
-type RouteMap = Record<string, AnyRoute>;
-
 /** The app's routes by `"METHOD path"`, as it registered them
  * (`ApiRegister`); none until it does. */
 export type RegisteredRoutes = ApiRegister extends {
@@ -35,57 +36,38 @@ export type RegisteredRoutes = ApiRegister extends {
   ? Routes
   : Record<never, AnyRoute>;
 
-// The routes whose answer is a file's bytes (`content`)
-type IsContent<Route extends AnyRoute> = Route["spec"] extends {
-  content: readonly string[];
-}
-  ? true
-  : false;
-
-/** The paths the API has JSON routes for with a method. */
+/** The paths the API has JSON routes for with a method (kit-routes'
+ * `PathOf`, over the registered routes). */
 export type PathOf<
   M extends Method,
   Routes extends RouteMap = RegisteredRoutes,
-> = {
-  [Key in keyof Routes]: IsContent<Routes[Key]> extends true
-    ? never
-    : Key extends `${M} ${infer Path}`
-      ? Path
-      : never;
-}[keyof Routes];
+> = RoutePathOf<M, Routes>;
 
 /** The paths whose answer is a file's bytes with a method: GET's for
- * `download`, POST's for `downloadPost`. */
+ * `download`, POST's for `downloadPost` (kit-routes' `ContentPathOf`, over
+ * the registered routes). */
 export type ContentPathOf<
   M extends Method = "GET",
   Routes extends RouteMap = RegisteredRoutes,
-> = {
-  [Key in keyof Routes]: IsContent<Routes[Key]> extends true
-    ? Key extends `${M} ${infer Path}`
-      ? Path
-      : never
-    : never;
-}[keyof Routes];
+> = RouteContentPathOf<M, Routes>;
 
-/** The route a method and path name. */
+/** The route a method and path name (kit-routes' `RouteAt`, over the
+ * registered routes). */
 export type RouteAt<
   M extends Method,
   P extends string,
   Routes extends RouteMap = RegisteredRoutes,
-> = Routes[`${M} ${P}` & keyof Routes];
+> = RouteAtOf<M, P, Routes>;
 
-/** What a call sends: the route's request, with a query string that may
- * hold null or blank for "no filter", as screens keep it, and an upload's
- * form fields with its file. */
+/** What a call sends: the route's request (kit-routes' `CallRequestOf`,
+ * an upload's file a browser's `File`), with a query string that may hold
+ * null or blank for "no filter", as screens keep it. */
 export type CallRequest<R extends AnyRoute> = Omit<
-  RouteRequest<R>,
-  "query" | "upload"
+  CallRequestOf<R, File>,
+  "query"
 > &
   (R["spec"] extends { query: infer Query extends QueryContract }
     ? { query?: Sendable<QueryParams<Query>> }
-    : unknown) &
-  (RouteRequest<R> extends { upload: infer Fields }
-    ? { upload: Fields & { file: File } }
     : unknown);
 
 /** What a call needs beyond its route: headers for the interceptors

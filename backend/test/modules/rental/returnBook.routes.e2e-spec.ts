@@ -1,4 +1,3 @@
-import { FPF } from "@elvis8899/kit-server";
 import { createBook } from "@test/modules/book/createBook";
 import { useE2eApp } from "@test/util/e2eApp";
 
@@ -56,8 +55,11 @@ beforeEach(() => {
   authGuardMock.reset();
 });
 
-describe("[e2e] POST /v1/bookRentals/rent", () => {
-  const v1Route = (id: string) => "/v1/bookRentals/return/" + id;
+describe("[e2e] PUT /v1/bookRentals/return/:id", () => {
+  const returnRental = (id: string) =>
+    e2e.api.put("bookRentals/return/:id", { params: { id } });
+  const refusedReturn = (id: string) =>
+    e2e.refusal.put("bookRentals/return/:id", { params: { id } });
 
   it("Should respond 404 when a client returns another user's rental", async () => {
     // Given a client who does not own the rental
@@ -65,12 +67,15 @@ describe("[e2e] POST /v1/bookRentals/rent", () => {
       .withRole(UserRoleEnum.Client)
       .withSub(createTestId(TableNameEnum.User, 5));
 
-    const response = await e2e
-      .http()
-      .put(v1Route(createTestId(TableNameEnum.BookRentalDetails, 0)));
+    const refusal = await refusedReturn(
+      createTestId(TableNameEnum.BookRentalDetails, 0),
+    );
 
     // Then it is reported as not found and the rental stays active
-    expect(response.status).toBe(HttpStatus.NOT_FOUND);
+    expect(refusal).toEqual({
+      status: HttpStatus.NOT_FOUND,
+      code: "rental.notFound",
+    });
     const rental = await e2e.prisma.bookRentalDetails.findUnique({
       where: { id: createTestId(TableNameEnum.BookRentalDetails, 0) },
     });
@@ -78,11 +83,9 @@ describe("[e2e] POST /v1/bookRentals/rent", () => {
   });
 
   it("Should respond 200 for a valid bookInfo", async () => {
-    const response = await e2e
-      .http()
-      .put(v1Route(createTestId(TableNameEnum.BookRentalDetails, 0)));
-
-    expect(response.status).toBe(HttpStatus.OK);
+    await expect(
+      returnRental(createTestId(TableNameEnum.BookRentalDetails, 0)),
+    ).resolves.toBeUndefined();
   });
 
   it("Should respond 409 for a rental already returned", async () => {
@@ -93,24 +96,15 @@ describe("[e2e] POST /v1/bookRentals/rent", () => {
       .build();
     // and book is not available
     await executeTask(bookRentalRepository.save(bookRental));
-    const response = await e2e
-      .http()
-      .put(v1Route(createTestId(TableNameEnum.BookRentalDetails, 0)))
-      .send(bookRental);
-    expect(response.status).toBe(HttpStatus.CONFLICT);
-    expect(response.body).toMatchObject({ code: "rental.finished" });
+    expect(
+      await refusedReturn(createTestId(TableNameEnum.BookRentalDetails, 0)),
+    ).toEqual({ status: HttpStatus.CONFLICT, code: "rental.finished" });
   });
 
   it("Should respond 404 for invalid rental not in system", async () => {
-    const bookInfo = new BookInfoBuilder(2)
-      .withName(FPF.unsafeCoerce(1))
-      .buildCreateDTO();
-    const response = await e2e
-      .http()
-      .put(v1Route(createTestId(TableNameEnum.BookRentalDetails, 99)))
-      .send(bookInfo);
-    expect(response.status).toBe(HttpStatus.NOT_FOUND);
-    expect(response.body).toMatchObject({ code: "rental.notFound" });
+    expect(
+      await refusedReturn(createTestId(TableNameEnum.BookRentalDetails, 99)),
+    ).toEqual({ status: HttpStatus.NOT_FOUND, code: "rental.notFound" });
   });
 
   it("Should respond 200 when a client returns their own rental", async () => {
@@ -123,8 +117,6 @@ describe("[e2e] POST /v1/bookRentals/rent", () => {
       .withRole(UserRoleEnum.Client)
       .withSub(createTestId(TableNameEnum.User, 0));
 
-    const response = await e2e.http().put(v1Route(ownRental.id));
-
-    expect(response.status).toBe(HttpStatus.OK);
+    await expect(returnRental(ownRental.id)).resolves.toBeUndefined();
   });
 });

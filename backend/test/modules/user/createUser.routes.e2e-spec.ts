@@ -16,12 +16,12 @@ beforeEach(() => {
 });
 
 describe("[e2e] POST /v1/users", () => {
-  const v1Route = "/v1/users";
-
   it("Should respond 201 for a valid user", async () => {
     const user = userBuilder.withName("Test").buildCreateDTO();
-    const response = await e2e.http().post(v1Route).send(user);
-    expect(response.status).toBe(HttpStatus.CREATED);
+
+    await expect(
+      e2e.api.post("users", { body: user }),
+    ).resolves.toBeUndefined();
   });
 
   it.each([
@@ -36,19 +36,19 @@ describe("[e2e] POST /v1/users", () => {
       user: () => userBuilder.withCPF("12345678901"),
     },
   ])("Should respond 422 for $invalid", async ({ user }) => {
-    const response = await e2e
-      .http()
-      .post(v1Route)
-      .send(user().buildCreateDTO());
-    expect(response.status).toBe(HttpStatus.UNPROCESSABLE_ENTITY);
+    expect(
+      await e2e.refusal.post("users", { body: user().buildCreateDTO() }),
+    ).toEqual({ status: HttpStatus.UNPROCESSABLE_ENTITY });
   });
 
   it("Should respond 409 for two users with same cpf", async () => {
     const user = userBuilder.buildCreateDTO();
-    const userCopy = user;
-    const newuserResponse = await e2e.http().post(v1Route).send(user);
-    expect(newuserResponse.status).toBe(HttpStatus.CREATED);
-    const response = await e2e.http().post(v1Route).send(userCopy);
-    expect(response.status).toBe(HttpStatus.CONFLICT);
+    await e2e.api.post("users", { body: user });
+    const sameCpf = { ...user, email: "outro@example.com" };
+
+    expect(await e2e.refusal.post("users", { body: sameCpf })).toEqual({
+      status: HttpStatus.CONFLICT,
+      code: "user.cpfTaken",
+    });
   });
 });

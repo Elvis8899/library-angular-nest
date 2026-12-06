@@ -9,7 +9,6 @@ import { UserBuilder } from "@test/dataBuilders/userBuilder";
 import { createTestId, TableNameEnum } from "@test/util/defaultIds";
 import { useE2eApp } from "@test/util/e2eApp";
 import { HttpStatus } from "@test/util/httpStatus";
-import { errorOf, TokensBody } from "@test/util/responseBodies";
 import { z } from "zod";
 
 const passwordHasher = new BcryptPasswordHasher();
@@ -57,10 +56,16 @@ const saveWithHashedPassword = async (builder: UserBuilder) => {
 
 const login = async (builder: UserBuilder) => {
   const { email, password } = builder.build();
-  const response = await e2e.http().post("/v1/login").send({ email, password });
-  expect(response.status).toBe(HttpStatus.OK);
-  return TokensBody.parse(response.body).accessToken;
+  const { accessToken } = await e2e.api.post("login", {
+    body: { email, password },
+  });
+  return accessToken;
 };
+
+// A call's options with the token
+const bearing = (token: string) => ({
+  headers: { Authorization: `Bearer ${token}` },
+});
 
 const e2e = useE2eApp();
 
@@ -101,54 +106,41 @@ describe("[e2e] Route protection", () => {
   });
 
   it("Should reject a token that is not a valid JWT", async () => {
-    const response = await e2e
-      .http()
-      .post("/v1/logout")
-      .set("Authorization", "Bearer not-a-jwt");
-
-    expect(response.status).toBe(HttpStatus.UNAUTHORIZED);
+    expect(await e2e.refusal.post("logout", {}, bearing("not-a-jwt"))).toEqual({
+      status: HttpStatus.UNAUTHORIZED,
+    });
   });
 
   it("Should let a client with a login token log out but not list users", async () => {
     const token = await login(client);
 
-    const users = await e2e
-      .http()
-      .get("/v1/users")
-      .set("Authorization", `Bearer ${token}`);
-    const logout = await e2e
-      .http()
-      .post("/v1/logout")
-      .set("Authorization", `Bearer ${token}`);
+    const users = await e2e.refusal.get("users", {}, bearing(token));
+    await e2e.api.post("logout", {}, bearing(token));
 
-    expect(users.status).toBe(HttpStatus.FORBIDDEN);
-    expect(logout.status).toBe(HttpStatus.NO_CONTENT);
+    expect(users).toEqual({ status: HttpStatus.FORBIDDEN });
   });
 
   it("Should refuse an access token once its sessions ended, and accept the next login's", async () => {
     const token = await login(admin);
-    const listUsers = (bearer: string) =>
-      e2e.http().get("/v1/users").set("Authorization", `Bearer ${bearer}`);
 
     // Logging out outdates the access token too, before it expires: a coded
     // 401, on which the frontend refreshes, which logout refuses
-    await e2e.http().post("/v1/logout").set("Authorization", `Bearer ${token}`);
+    await e2e.api.post("logout", {}, bearing(token));
 
-    expect(errorOf(await listUsers(token))).toEqual([
-      HttpStatus.UNAUTHORIZED,
-      "auth.accessChanged",
-    ]);
-    await listUsers(await login(admin)).expect(HttpStatus.OK);
+    expect(await e2e.refusal.get("users", {}, bearing(token))).toEqual({
+      status: HttpStatus.UNAUTHORIZED,
+      code: "auth.accessChanged",
+    });
+    await expect(
+      e2e.api.get("users", {}, bearing(await login(admin))),
+    ).resolves.toMatchObject({ count: 2 });
   });
 
   it("Should let an admin with a login token list users", async () => {
     const token = await login(admin);
 
-    const response = await e2e
-      .http()
-      .get("/v1/users")
-      .set("Authorization", `Bearer ${token}`);
-
-    expect(response.status).toBe(HttpStatus.OK);
+    await expect(
+      e2e.api.get("users", {}, bearing(token)),
+    ).resolves.toMatchObject({ count: 2 });
   });
 });

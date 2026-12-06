@@ -14,6 +14,7 @@ describe("The package's testing entry", () => {
         "documentedCodes",
         "domainErrorProblems",
         "domainErrorStatuses",
+        "e2eClient",
         "errorAnswer",
         "fakeProviders",
         "findPortBindings",

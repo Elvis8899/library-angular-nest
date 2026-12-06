@@ -15,29 +15,22 @@ beforeAll(() => {
   bookInfoRepository = e2e.get(BookInfoRepository);
 });
 
-describe("[e2e] GET /v1/bookInfos", () => {
-  const v1Route = (id: string) => "/v1/bookInfos/" + id;
-
+describe("[e2e] GET /v1/bookInfos/:id", () => {
   it("Should respond 200 with bookInfo", async () => {
     const bookInfo = new BookInfoBuilder().withName("Test").build();
     await executeTask(bookInfoRepository.save(bookInfo));
 
-    const response = await e2e.http().get(v1Route(bookInfo.id)).query({
-      limit: 10,
-      page: 0,
+    const answer = await e2e.api.get("bookInfos/:id", {
+      params: { id: bookInfo.id },
     });
-    expect(response.status).toBe(HttpStatus.OK);
-    expect(response.body?.id).toBe(bookInfo.id);
+    expect(answer.id).toBe(bookInfo.id);
   });
 
   it("Should respond 404 when bookInfo not found", async () => {
-    const response = await e2e
-      .http()
-      .get(v1Route("00000000-0000-0000-0000-000000000000"))
-      .query({
-        limit: 100,
-        page: 1,
-      });
-    expect(response.status).toBe(HttpStatus.NOT_FOUND);
+    expect(
+      await e2e.refusal.get("bookInfos/:id", {
+        params: { id: "00000000-0000-0000-0000-000000000000" },
+      }),
+    ).toEqual({ status: HttpStatus.NOT_FOUND, code: "book.notFound" });
   });
 });

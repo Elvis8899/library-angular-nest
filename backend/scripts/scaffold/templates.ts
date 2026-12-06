@@ -420,16 +420,19 @@ ${
 
 const e2eSpecFile = (options: ScaffoldOptions): string => {
   const names = namesOf(options);
-  const path = options.route.replace(
-    /:(\w+)/g,
-    (_, param: string) => urlParam[paramType(param)],
+  const params = routeParams(options.route).map(
+    (param) => `${param}: "${urlParam[paramType(param)]}"`,
   );
   const body = options.fields.map((field) =>
     field.type === "uuid"
       ? `${field.name}: "${urlParam.uuid}"`
       : `${field.name}: ${sampleField[field.type]}`,
   );
-  const send = body.length ? `.send({ ${body.join(", ")} })` : "";
+  const request = [
+    ...(params.length ? [`params: { ${params.join(", ")} }`] : []),
+    ...(body.length ? [`body: { ${body.join(", ")} }`] : []),
+  ];
+  const sent = request.length ? `, { ${request.join(", ")} }` : "";
   return `import { MockAuthCheckBuilder } from "@test/dataBuilders/mockAuthCheckBuilder";
 import { useE2eApp } from "@test/util/e2eApp";
 
@@ -438,9 +441,10 @@ const e2e = useE2eApp({ authCheck, resetEachTest: true });
 
 describe("[e2e] ${options.method.toUpperCase()} /v1/${options.route}", () => {
   it("Should answer ${names.name}", async () => {
-    const response = await e2e.http().${options.method}("/v1/${path}")${send};
+    // The route's status, its answer read with its contract
+    const answer = await e2e.api.${options.method}("${options.route}"${sent});
 
-    expect(response.status).toBeLessThan(300);
+    expect(answer).${options.kind === "command" ? "toBeUndefined()" : "toEqual({})"};
   });
 });
 `;

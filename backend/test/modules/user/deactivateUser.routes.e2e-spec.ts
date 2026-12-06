@@ -16,8 +16,8 @@ beforeAll(() => {
 });
 
 describe("[e2e] POST /v1/users/:id/deactivate and /reactivate", () => {
-  const route = (userId: string, action: "deactivate" | "reactivate") =>
-    `/v1/users/${userId}/${action}`;
+  const route = (action: "deactivate" | "reactivate") =>
+    `users/:id/${action}` as const;
   // Another account than the admin's own (MockAuthCheckBuilder's is 1)
   const user = new UserBuilder(2).build();
   const active = async () =>
@@ -27,14 +27,12 @@ describe("[e2e] POST /v1/users/:id/deactivate and /reactivate", () => {
   it("Should deactivate an account and reactivate it", async () => {
     await executeTask(userRepository.save(user));
 
-    const deactivated = await e2e.http().post(route(user.id, "deactivate"));
+    await e2e.api.post(route("deactivate"), { params: { id: user.id } });
 
-    expect(deactivated.status).toBe(HttpStatus.OK);
     expect(await active()).toBe(false);
 
-    const reactivated = await e2e.http().post(route(user.id, "reactivate"));
+    await e2e.api.post(route("reactivate"), { params: { id: user.id } });
 
-    expect(reactivated.status).toBe(HttpStatus.OK);
     expect(await active()).toBe(true);
   });
 
@@ -42,23 +40,23 @@ describe("[e2e] POST /v1/users/:id/deactivate and /reactivate", () => {
     await executeTask(userRepository.save(user));
     authCheck.withSub(user.id);
 
-    const response = await e2e.http().post(route(user.id, "deactivate"));
-
-    expect(response.status).toBe(HttpStatus.CONFLICT);
-    expect(response.body).toMatchObject({ code: "user.deactivateSelf" });
+    expect(
+      await e2e.refusal.post(route("deactivate"), { params: { id: user.id } }),
+    ).toEqual({ status: HttpStatus.CONFLICT, code: "user.deactivateSelf" });
   });
 
   it.each(["deactivate", "reactivate"] as const)(
     "Should respond 404 to %s a user not found, and 422 an invalid id",
     async (action) => {
-      await e2e
-        .http()
-        .post(route(user.id, action))
-        .expect(HttpStatus.NOT_FOUND);
-      await e2e
-        .http()
-        .post(route("fakeId", action))
-        .expect(HttpStatus.UNPROCESSABLE_ENTITY);
+      expect(
+        await Promise.all([
+          e2e.refusal.post(route(action), { params: { id: user.id } }),
+          e2e.refusal.post(route(action), { params: { id: "fakeId" } }),
+        ]),
+      ).toEqual([
+        { status: HttpStatus.NOT_FOUND, code: "user.notFound" },
+        { status: HttpStatus.UNPROCESSABLE_ENTITY },
+      ]);
     },
   );
 
@@ -68,9 +66,9 @@ describe("[e2e] POST /v1/users/:id/deactivate and /reactivate", () => {
       await executeTask(userRepository.save(user));
       authCheck.withRole(UserRoleEnum.Client);
 
-      const response = await e2e.http().post(route(user.id, action));
-
-      expect(response.status).toBe(HttpStatus.FORBIDDEN);
+      expect(
+        await e2e.refusal.post(route(action), { params: { id: user.id } }),
+      ).toEqual({ status: HttpStatus.FORBIDDEN });
     },
   );
 });

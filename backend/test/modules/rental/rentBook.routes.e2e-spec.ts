@@ -38,8 +38,9 @@ describe("[e2e] POST /v1/bookRentals/rent", () => {
 
   it("Should respond 201 for a valid bookInfo", async () => {
     const bookRental = bookRentalBuilder.buildCreateDTO();
-    const response = await e2e.http().post(v1Route).send(bookRental);
-    expect(response.status).toBe(HttpStatus.CREATED);
+    await expect(
+      e2e.api.post("bookRentals/rent", { body: bookRental }),
+    ).resolves.toBeUndefined();
   });
 
   it("Should respond 404 if user is client and id doesnt match", async () => {
@@ -47,8 +48,9 @@ describe("[e2e] POST /v1/bookRentals/rent", () => {
       .withSub(createTestId(TableNameEnum.User, 2))
       .withRole(UserRoleEnum.Client);
     const bookRental = bookRentalBuilder.buildCreateDTO();
-    const response = await e2e.http().post(v1Route).send(bookRental);
-    expect(response.status).toBe(HttpStatus.NOT_FOUND);
+    expect(
+      await e2e.refusal.post("bookRentals/rent", { body: bookRental }),
+    ).toEqual({ status: HttpStatus.NOT_FOUND, code: "user.notFound" });
   });
 
   it("Should respond 409 if the book item is already rented", async () => {
@@ -70,8 +72,9 @@ describe("[e2e] POST /v1/bookRentals/rent", () => {
           .build(),
       ),
     );
-    const response = await e2e.http().post(v1Route).send(bookRental);
-    expect(response.status).toBe(HttpStatus.CONFLICT);
+    expect(
+      await e2e.refusal.post("bookRentals/rent", { body: bookRental }),
+    ).toEqual({ status: HttpStatus.CONFLICT, code: "rental.unavailable" });
   });
 
   it.each([
@@ -83,6 +86,7 @@ describe("[e2e] POST /v1/bookRentals/rent", () => {
   ])("Should respond 422 for $invalid", async ({ bookItemId }) => {
     const { userId } = bookRentalBuilder.buildCreateDTO();
     const bookRental = { userId, bookItemId };
+    // A body its contract refuses, past the typed calls
     const response = await e2e.http().post(v1Route).send(bookRental);
     expect(response.status).toBe(HttpStatus.UNPROCESSABLE_ENTITY);
   });

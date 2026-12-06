@@ -1,5 +1,4 @@
 import { useE2eApp } from "@test/util/e2eApp";
-import { LoginBody, TokensBody } from "@test/util/responseBodies";
 
 import { BcryptPasswordHasher } from "@modules/user/utils/bcryptPasswordHasher";
 import { MockAuthCheckBuilder } from "@test/dataBuilders/mockAuthCheckBuilder";
@@ -20,22 +19,29 @@ beforeAll(async () => {
   });
 });
 
-describe("[e2e] POST /v1/login", () => {
-  const v1Route = "/v1/login";
+const login = (body: { email: string; password: string }) =>
+  e2e.api.post("login", { body });
+const refresh = (refreshToken: string) =>
+  e2e.api.post("refresh", { body: { refreshToken } });
+const refusedRefresh = (refreshToken: string) =>
+  e2e.refusal.post("refresh", { body: { refreshToken } });
+const sessionExpired = {
+  status: HttpStatus.UNAUTHORIZED,
+  code: "auth.sessionExpired",
+};
 
-  it("Should respond 201 for a valid login", async () => {
+describe("[e2e] POST /v1/login", () => {
+  it("Should respond 200 with the tokens for a valid login", async () => {
     const userInfo = new UserBuilder().buildCreateDTO();
-    const response = await e2e.http().post(v1Route).send(userInfo);
-    expect(response.status).toBe(HttpStatus.OK);
+    const answer = await login(userInfo);
+    expect(answer.accessToken).toBeTruthy();
   });
 
   it("Should accept the email in any case", async () => {
     const { email, password } = new UserBuilder().build();
-    const response = await e2e
-      .http()
-      .post(v1Route)
-      .send({ email: email.toUpperCase(), password });
-    expect(response.status).toBe(HttpStatus.OK);
+    await expect(
+      login({ email: email.toUpperCase(), password }),
+    ).resolves.toBeDefined();
   });
 
   it("Should respond 401 for invalid email or password", async () => {
@@ -51,95 +57,70 @@ describe("[e2e] POST /v1/login", () => {
       .buildCreateDTO();
 
     // When it tries to login
-    const responseWrongEmail = await e2e
-      .http()
-      .post(v1Route)
-      .send(userWrongEmail);
-    const responseWrongPassword = await e2e
-      .http()
-      .post(v1Route)
-      .send(userWrongPassword);
+    const refusals = [
+      await e2e.refusal.post("login", { body: userWrongEmail }),
+      await e2e.refusal.post("login", { body: userWrongPassword }),
+    ];
 
     // Then it should respond 401
-    expect(responseWrongEmail.status).toBe(HttpStatus.UNAUTHORIZED);
-    expect(responseWrongPassword.status).toBe(HttpStatus.UNAUTHORIZED);
+    const wrongCredentials = {
+      status: HttpStatus.UNAUTHORIZED,
+      code: "auth.wrongCredentials",
+    };
+    expect(refusals).toEqual([wrongCredentials, wrongCredentials]);
   });
 });
 
 describe("[e2e] POST /v1/refresh", () => {
-  const v1Route = "/v1/refresh";
-
   it("Should respond 200 with new tokens for a valid refresh token", async () => {
     // Given a logged in user
-    const login = await e2e
-      .http()
-      .post("/v1/login")
-      .send(new UserBuilder().buildCreateDTO());
-    const { refreshToken } = TokensBody.parse(login.body);
+    const { refreshToken } = await login(new UserBuilder().buildCreateDTO());
 
     // When it refreshes its tokens
-    const response = await e2e.http().post(v1Route).send({ refreshToken });
+    const tokens = await refresh(refreshToken);
 
     // Then it should receive new tokens
-    expect(response.status).toBe(HttpStatus.OK);
-    expect(response.body?.accessToken).toBeTruthy();
-    expect(response.body?.refreshToken).toBeTruthy();
+    expect(tokens.accessToken).toBeTruthy();
+    expect(tokens.refreshToken).toBeTruthy();
   });
 
   it("Should take the token just replaced again, but end the session on an older one", async () => {
     // Given a refresh token exchanged twice since
-    const login = await e2e
-      .http()
-      .post("/v1/login")
-      .send(new UserBuilder().buildCreateDTO());
-    const { refreshToken } = TokensBody.parse(login.body);
-    const refresh = (token: string) =>
-      e2e.http().post(v1Route).send({ refreshToken: token });
-    const second = TokensBody.parse((await refresh(refreshToken)).body);
+    const { refreshToken } = await login(new UserBuilder().buildCreateDTO());
+    const second = await refresh(refreshToken);
     // Its answer lost: the replaced token, again within the minute
     const retried = await refresh(refreshToken);
-    const third = TokensBody.parse(
-      (await refresh(TokensBody.parse(retried.body).refreshToken)).body,
-    );
+    const third = await refresh(retried.refreshToken);
 
     // When the first one, no longer the one just replaced, is used again
-    const reuse = await refresh(refreshToken);
+    const reuse = await refusedRefresh(refreshToken);
 
     // Then it is rejected, and the session ends
-    expect(retried.status).toBe(HttpStatus.OK);
-    expect(reuse.status).toBe(HttpStatus.UNAUTHORIZED);
-    expect((await refresh(third.refreshToken)).status).toBe(
-      HttpStatus.UNAUTHORIZED,
-    );
-    expect((await refresh(second.refreshToken)).status).toBe(
-      HttpStatus.UNAUTHORIZED,
-    );
+    expect([
+      reuse,
+      await refusedRefresh(third.refreshToken),
+      await refusedRefresh(second.refreshToken),
+    ]).toEqual([sessionExpired, sessionExpired, sessionExpired]);
   });
 
   it("Should respond 401 for an invalid refresh token", async () => {
-    const response = await e2e
-      .http()
-      .post(v1Route)
-      .send({ refreshToken: "not-a-jwt" });
-    expect(response.status).toBe(HttpStatus.UNAUTHORIZED);
+    expect(await refusedRefresh("not-a-jwt")).toEqual(sessionExpired);
   });
 });
 
 describe("[e2e] POST /v1/logout", () => {
   it("Should revoke refresh tokens issued before logout", async () => {
     // Given a logged in user whose refresh token works
-    const userInfo = new UserBuilder().buildCreateDTO();
-    const login = await e2e.http().post("/v1/login").send(userInfo);
-    const { refreshToken, user } = LoginBody.parse(login.body);
+    const { refreshToken, user } = await login(
+      new UserBuilder().buildCreateDTO(),
+    );
 
     // When the user logs out
     authGuardMock.withSub(user.id);
-    const logout = await e2e.http().post("/v1/logout");
+    await e2e.api.post("logout");
     authGuardMock.reset();
 
     // Then the old refresh token is rejected
-    expect(logout.status).toBe(HttpStatus.NO_CONTENT);
-    const refresh = await e2e.http().post("/v1/refresh").send({ refreshToken });
-    expect(refresh.status).toBe(HttpStatus.UNAUTHORIZED);
+    expect(await refusedRefresh(refreshToken)).toEqual(sessionExpired);
   });
 });

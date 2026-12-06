@@ -17,27 +17,26 @@ beforeAll(() => {
 });
 
 describe("[e2e] DELETE /v1/users/:id", () => {
-  const v1Route = (userId: string) => "/v1/users/" + userId;
-
   it("Should respond 200 for deleted user", async () => {
     const user = new UserBuilder().withName("Test").build();
     await executeTask(userRepository.save(user));
 
-    const response = await e2e.http().delete(v1Route(user.id));
+    await e2e.api.delete("users/:id", { params: { id: user.id } });
 
-    expect(response.status).toBe(HttpStatus.OK);
     const userAmount = await e2e.prisma.user.count();
     expect(userAmount).toBe(0);
   });
 
   it("Should respond 422 for invalid id", async () => {
-    const response = await e2e.http().delete(v1Route("fakeId"));
-    expect(response.status).toBe(HttpStatus.UNPROCESSABLE_ENTITY);
+    expect(
+      await e2e.refusal.delete("users/:id", { params: { id: "fakeId" } }),
+    ).toEqual({ status: HttpStatus.UNPROCESSABLE_ENTITY });
   });
 
   it("Should respond 404 for user not found", async () => {
     const user = new UserBuilder().withName("Test").build();
-    const response = await e2e.http().delete(v1Route(user.id));
-    expect(response.status).toBe(HttpStatus.NOT_FOUND);
+    expect(
+      await e2e.refusal.delete("users/:id", { params: { id: user.id } }),
+    ).toEqual({ status: HttpStatus.NOT_FOUND, code: "user.notFound" });
   });
 });

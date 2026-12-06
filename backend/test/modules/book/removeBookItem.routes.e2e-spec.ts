@@ -21,28 +21,31 @@ beforeEach(async () => {
 });
 
 describe("[e2e] DELETE /v1/bookInfos/item/:id", () => {
-  const v1Route = (bookItemId: string) => "/v1/bookInfos/item/" + bookItemId;
+  const refusedRemove = (id: string) =>
+    e2e.refusal.delete("bookInfos/item/:id", { params: { id } });
 
   it("Should respond 200 for deleted bookItem", async () => {
     const bookItem = new BookInfoBuilder().buildItem();
 
     await executeTask(bookInfoRepository.createBookItem(bookItem));
 
-    const response = await e2e.http().delete(v1Route(bookItem.id));
+    await e2e.api.delete("bookInfos/item/:id", { params: { id: bookItem.id } });
 
-    expect(response.status).toBe(HttpStatus.OK);
     const bookItemAmount = await e2e.prisma.bookItem.count();
     expect(bookItemAmount).toBe(0);
   });
 
   it("Should respond 422 for invalid id", async () => {
-    const response = await e2e.http().delete(v1Route("fakeId"));
-    expect(response.status).toBe(HttpStatus.UNPROCESSABLE_ENTITY);
+    expect(await refusedRemove("fakeId")).toEqual({
+      status: HttpStatus.UNPROCESSABLE_ENTITY,
+    });
   });
 
   it("Should respond 404 for bookItem not found", async () => {
     const bookItem = new BookInfoBuilder().withName("Test").build();
-    const response = await e2e.http().delete(v1Route(bookItem.id));
-    expect(response.status).toBe(HttpStatus.NOT_FOUND);
+    expect(await refusedRemove(bookItem.id)).toEqual({
+      status: HttpStatus.NOT_FOUND,
+      code: "book.copyNotFound",
+    });
   });
 });

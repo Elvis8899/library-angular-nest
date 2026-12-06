@@ -14,39 +14,33 @@ beforeAll(() => {
   userRepository = e2e.get(UserRepository);
 });
 
-describe("[e2e] GET /v1/users", () => {
-  const v1Route = (id: string) => "/v1/users/" + id;
+describe("[e2e] GET /v1/users/:id", () => {
+  const id = "00000000-0000-0000-0001-000000000000";
 
-  it("Should respond 200 with user List", async () => {
+  it("Should respond 200 with the user, without its password", async () => {
     const user = new UserBuilder().withName("Test").build();
     await executeTask(userRepository.save(user));
 
-    const response = await e2e.http().get(v1Route(user.id)).query({
-      limit: 10,
-      page: 0,
-    });
-    expect(response.status).toBe(HttpStatus.OK);
-    expect(response.body?.id).toBe(user.id);
+    const [answer, response] = await Promise.all([
+      e2e.api.get("users/:id", { params: { id: user.id } }),
+      // As sent, before the contract reads it
+      e2e.http().get(`/v1/users/${user.id}`),
+    ]);
+    expect(answer.id).toBe(user.id);
     expect(response.body).not.toHaveProperty("password");
   });
 
   it("Should respond 403 for client role", async () => {
     mockAuthGuard.withRole(UserRoleEnum.Client);
-    const response = await e2e
-      .http()
-      .get(v1Route("00000000-0000-0000-0001-000000000000"));
+    const refusal = await e2e.refusal.get("users/:id", { params: { id } });
     mockAuthGuard.reset();
-    expect(response.status).toBe(HttpStatus.FORBIDDEN);
+    expect(refusal).toEqual({ status: HttpStatus.FORBIDDEN });
   });
 
   it("Should respond 404 when user not found", async () => {
-    const response = await e2e
-      .http()
-      .get(v1Route("00000000-0000-0000-0001-000000000000"))
-      .query({
-        limit: 100,
-        page: 1,
-      });
-    expect(response.status).toBe(HttpStatus.NOT_FOUND);
+    expect(await e2e.refusal.get("users/:id", { params: { id } })).toEqual({
+      status: HttpStatus.NOT_FOUND,
+      code: "user.notFound",
+    });
   });
 });

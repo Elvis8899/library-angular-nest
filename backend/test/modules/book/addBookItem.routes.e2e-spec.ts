@@ -16,12 +16,14 @@ describe("[e2e] POST /v1/bookInfos/item", () => {
 
   it("Should respond 201 for a valid bookItem", async () => {
     const bookItem = new BookInfoBuilder(0).buildItem();
-    const response = await e2e.http().post(v1Route).send(bookItem);
 
-    expect(response.status).toBe(HttpStatus.CREATED);
+    await expect(
+      e2e.api.post("bookInfos/item", { body: bookItem }),
+    ).resolves.toBeUndefined();
   });
 
   it("Should respond 422 for invalid book item", async () => {
+    // A body its contract refuses, past the typed calls
     const response = await e2e.http().post(v1Route).send({});
     expect(response.status).toBe(HttpStatus.UNPROCESSABLE_ENTITY);
   });

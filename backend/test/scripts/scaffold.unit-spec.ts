@@ -110,7 +110,7 @@ describe("[Unit] scaffold", () => {
     );
     expect(e2eSpec).toContain("useE2eApp({ authCheck, resetEachTest: true })");
     expect(e2eSpec).toContain(
-      'const response = await e2e.http().get("/v1/wood/stock");',
+      'const answer = await e2e.api.get("wood/stock");',
     );
     expect(e2eSpec).not.toContain("resetDatabase");
     expect(
@@ -119,7 +119,7 @@ describe("[Unit] scaffold", () => {
         "test/modules/wood/startWoodBatch.routes.e2e-spec.ts",
       ),
     ).toContain(
-      'const response = await e2e.http().post("/v1/wood/batches/99999999-0000-0000-0000-000000000001/start").send({ date: "2026-10-20", note: "texto", machineId: "99999999-0000-0000-0000-000000000001" });',
+      'const answer = await e2e.api.post("wood/batches/:id/start", { params: { id: "99999999-0000-0000-0000-000000000001" }, body: { date: "2026-10-20", note: "texto", machineId: "99999999-0000-0000-0000-000000000001" } });',
     );
     expect(scaffoldFiles({ ...query, spec: "none" })).toHaveLength(4);
   });

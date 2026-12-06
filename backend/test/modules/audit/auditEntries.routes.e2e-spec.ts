@@ -1,5 +1,4 @@
 import { executeTask } from "@elvis8899/kit-server";
-import { AuditEntryPage } from "@library/contracts";
 import { UserRepository } from "@modules/user/database/user.repository.port";
 import { UserRoleEnum } from "@modules/user/domain/user.entity";
 import { MockAuthCheckBuilder } from "@test/dataBuilders/mockAuthCheckBuilder";
@@ -26,17 +25,15 @@ describe("[e2e] GET /v1/audit", () => {
   it("Should show who made each write, and not the reads", async () => {
     const bia = new UserBuilder(2).withName("Bia");
     await executeTask(e2e.get(UserRepository).save(bia.build()));
-    const updated = await e2e
-      .http()
-      .put(`/v1/users/${bia.build().id}`)
-      .send(bia.withName("Beatriz").buildCreateDTO());
-    await e2e.http().get("/v1/users");
+    await e2e.api.put("users/:id", {
+      params: { id: bia.build().id },
+      body: bia.withName("Beatriz").buildCreateDTO(),
+    });
+    await e2e.api.get("users");
 
-    const response = await e2e.http().get("/v1/audit?useCase=user");
+    const page = await e2e.api.get("audit", { query: { useCase: "user" } });
 
-    expect(updated.status).toBe(HttpStatus.OK);
-    expect(response.status).toBe(HttpStatus.OK);
-    expect(AuditEntryPage.parse(response.body)).toMatchObject({
+    expect(page).toMatchObject({
       count: 1,
       data: [
         {
@@ -49,31 +46,34 @@ describe("[e2e] GET /v1/audit", () => {
       ],
     });
     // The password is left out of the input
-    expect(JSON.stringify(response.body)).not.toContain("password");
+    expect(JSON.stringify(page)).not.toContain("password");
     expect(await e2e.prisma.auditEntry.count()).toBe(1);
   });
 
   it("Should not audit a refused write, logged in or not", async () => {
+    // A body its contract refuses, past the typed calls
     await e2e.http().post("/v1/users").send({ name: "" });
-    await e2e.http().post("/v1/refresh").send({ refreshToken: "x" });
+    await e2e.refusal.post("refresh", { body: { refreshToken: "x" } });
 
     expect(await e2e.prisma.auditEntry.count()).toBe(0);
   });
 
   it("Should respond 422 for a period ending before it starts", async () => {
-    const response = await e2e
-      .http()
-      .get("/v1/audit")
-      .query({ from: "2026-10-22T00:00:00Z", before: "2026-10-21T00:00:00Z" });
-
-    expect(response.status).toBe(HttpStatus.UNPROCESSABLE_ENTITY);
+    expect(
+      await e2e.refusal.get("audit", {
+        query: {
+          from: new Date("2026-10-22T00:00:00Z"),
+          before: new Date("2026-10-21T00:00:00Z"),
+        },
+      }),
+    ).toEqual({ status: HttpStatus.UNPROCESSABLE_ENTITY });
   });
 
   it("Should respond 403 to a client", async () => {
     authCheck.withRole(UserRoleEnum.Client);
 
-    const response = await e2e.http().get("/v1/audit");
-
-    expect(response.status).toBe(HttpStatus.FORBIDDEN);
+    expect(await e2e.refusal.get("audit")).toEqual({
+      status: HttpStatus.FORBIDDEN,
+    });
   });
 });

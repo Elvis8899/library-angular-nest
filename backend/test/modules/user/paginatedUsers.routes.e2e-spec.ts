@@ -16,30 +16,27 @@ beforeAll(() => {
 });
 
 describe("[e2e] GET /v1/users", () => {
-  const v1Route = "/v1/users";
+  const query = { limit: 10, page: 0 };
 
   it("Should respond 200 with user List", async () => {
     const user = new UserBuilder().withName("Test").build();
     await executeTask(userRepository.save(user));
 
-    const response = await e2e.http().get(v1Route).query({
-      limit: 10,
-      page: 0,
-    });
-    expect(response.status).toBe(HttpStatus.OK);
-    expect(response.body?.count).toBe(1);
-    expect(response.body?.data?.length).toBe(1);
+    const [page, response] = await Promise.all([
+      e2e.api.get("users", { query }),
+      // As sent, before the contract reads it
+      e2e.http().get("/v1/users"),
+    ]);
+    expect(page.count).toBe(1);
+    expect(page.data).toHaveLength(1);
     expect(response.body?.data?.[0]).not.toHaveProperty("password");
   });
 
   it("Should respond 403 for client role", async () => {
     mockAuthGuard.withRole(UserRoleEnum.Client);
-    const response = await e2e.http().get(v1Route).query({
-      limit: 10,
-      page: 0,
-    });
+    const refusal = await e2e.refusal.get("users", { query });
     mockAuthGuard.reset();
-    expect(response.status).toBe(HttpStatus.FORBIDDEN);
+    expect(refusal).toEqual({ status: HttpStatus.FORBIDDEN });
   });
 
   it("Should respond 500 without the database's error details", async () => {
@@ -70,11 +67,9 @@ describe("[e2e] GET /v1/users", () => {
   });
 
   it("Should respond 200 with empty list", async () => {
-    const response = await e2e.http().get(v1Route).query({
-      limit: 100,
-      page: 1,
+    const page = await e2e.api.get("users", {
+      query: { limit: 100, page: 1 },
     });
-    expect(response.status).toBe(HttpStatus.OK);
-    expect(response.body?.count).toBe(0);
+    expect(page.count).toBe(0);
   });
 });

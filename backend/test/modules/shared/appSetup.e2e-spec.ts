@@ -65,12 +65,12 @@ describe("[e2e] Client IP for login rate limiting", () => {
   const attemptLogins = async (e2e: E2eApp, email: string, count: number) => {
     const statuses: number[] = [];
     for (let i = 1; i <= count; i++) {
-      const response = await e2e
-        .http()
-        .post("/v1/login")
-        .set("X-Forwarded-For", `203.0.113.${String(i)}`)
-        .send({ email, password: "wrong-password" });
-      statuses.push(response.status);
+      const { status } = await e2e.refusal.post(
+        "login",
+        { body: { email, password: "wrong-password" } },
+        { headers: { "X-Forwarded-For": `203.0.113.${String(i)}` } },
+      );
+      statuses.push(status);
     }
     return statuses;
   };

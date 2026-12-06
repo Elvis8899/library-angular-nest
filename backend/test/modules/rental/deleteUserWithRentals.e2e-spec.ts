@@ -21,17 +21,14 @@ beforeAll(() => {
 });
 
 describe("[e2e] DELETE /v1/users/:id with rentals", () => {
-  const v1Route = (userId: string) => "/v1/users/" + userId;
-
   it("Should respond 409 for a user with an unfinished rental", async () => {
     const user = new UserBuilder().withName("Test").build();
     await executeTask(userRepository.save(user));
     await createRental(e2e.prisma, user.id, RentalStatusEnum.Rented);
 
-    const response = await e2e.http().delete(v1Route(user.id));
-
-    expect(response.status).toBe(HttpStatus.CONFLICT);
-    expect(response.body).toMatchObject({ code: "user.hasActiveRentals" });
+    expect(
+      await e2e.refusal.delete("users/:id", { params: { id: user.id } }),
+    ).toEqual({ status: HttpStatus.CONFLICT, code: "user.hasActiveRentals" });
     expect(await e2e.prisma.user.count()).toBe(1);
   });
 });

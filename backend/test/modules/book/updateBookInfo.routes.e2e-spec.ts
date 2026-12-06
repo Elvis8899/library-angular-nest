@@ -25,14 +25,13 @@ beforeEach(async () => {
 });
 
 describe("[e2e] PUT /v1/bookInfos/{bookInfoId}", () => {
-  const v1Route = (id: string) => "/v1/bookInfos/" + id;
+  const params = { id: originalBookInfo.id };
+
   it("Should respond 200 updated for a valid bookInfo", async () => {
     const bookInfoDTO = bookInfoBuilder.buildCreateDTO();
-    const response = await e2e
-      .http()
-      .put(v1Route(originalBookInfo.id))
-      .send(bookInfoDTO);
-    expect(response.status).toBe(HttpStatus.OK);
+    await expect(
+      e2e.api.put("bookInfos/:id", { params, body: bookInfoDTO }),
+    ).resolves.toBeUndefined();
   });
 
   it.each([
@@ -43,10 +42,8 @@ describe("[e2e] PUT /v1/bookInfos/{bookInfoId}", () => {
     },
   ])("Should respond 422 for $invalid", async ({ name }) => {
     const bookInfoDTO = bookInfoBuilder.withName(name).buildCreateDTO();
-    const response = await e2e
-      .http()
-      .put(v1Route(originalBookInfo.id))
-      .send(bookInfoDTO);
-    expect(response.status).toBe(HttpStatus.UNPROCESSABLE_ENTITY);
+    expect(
+      await e2e.refusal.put("bookInfos/:id", { params, body: bookInfoDTO }),
+    ).toEqual({ status: HttpStatus.UNPROCESSABLE_ENTITY });
   });
 });

@@ -32,6 +32,20 @@ export { moduleExports, type ModuleExports } from "./moduleExports.js";
 
 // Harnesses
 export {
+  e2eClient,
+  type CallOptions,
+  type E2eAgent,
+  type E2eAnswer,
+  type E2eApi,
+  type E2eCall,
+  type E2eClient,
+  type E2eRefusal,
+  type E2eRequest,
+  type FileAnswer,
+  type Refusal,
+  type UploadFile,
+} from "./e2eClient.js";
+export {
   handlerContainer,
   typedGet,
   type TypedGet,

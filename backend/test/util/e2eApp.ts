@@ -5,9 +5,15 @@ import {
   UseCaseObserver,
 } from "@elvis8899/kit-server";
 import { AccessTokenCheck } from "@elvis8899/kit-server/sessions";
-import { typedGet, TypedGet } from "@elvis8899/kit-server/testing";
+import {
+  e2eClient,
+  E2eClient,
+  typedGet,
+  TypedGet,
+} from "@elvis8899/kit-server/testing";
+import { ApiRoutes, apiRouteTables } from "@library/contracts";
 import { PrismaService } from "@shared/prisma/prisma.service";
-import { App, createApp } from "@src/app.setup";
+import { apiPrefix, App, createApp } from "@src/app.setup";
 import { MockAuthCheckBuilder } from "@test/dataBuilders/mockAuthCheckBuilder";
 import { resetDatabase } from "@test/util/resetDatabase";
 import { appRunChecks } from "@test/util/runChecks";
@@ -23,14 +29,20 @@ export interface E2eOptions {
   resetEachTest?: boolean;
 }
 
-export interface E2eApp {
+export interface E2eApp extends E2eClient<ApiRoutes> {
   app: App;
   container: Container;
   prisma: PrismaService;
   /** A provider, typed from its class token: e2e.get(UserRepository) */
   get: TypedGet;
-  /** A supertest request against the app: e2e.http().get("/v1/users") */
+  /** A supertest request against the app, for what the typed calls
+   * can't send (a body its route's contract refuses) or read (a raw body,
+   * a path outside the contracts): e2e.http().get("/check/status") */
   http: () => ReturnType<typeof request>;
+  // From the kit's e2eClient: `api`, each route called as the frontend's
+  // ApiService calls it, its answer read with its contract
+  // (`e2e.api.put("users/:id", { params: { id }, body })`), and `refusal`,
+  // the same calls expecting a refusal (`{ status, code?, details? }`)
 }
 
 /** Builds the full app as main.ts does (its logger silent at the specs'
@@ -47,12 +59,14 @@ export const buildE2eApp = async (options: E2eOptions): Promise<E2eApp> => {
         );
     },
   });
+  const http = () => request(app.server);
   return {
     app,
     container: app.container,
     prisma: app.container.get(PrismaService),
     get: typedGet(app.container),
-    http: () => request(app.server),
+    http,
+    ...e2eClient(apiRouteTables, http, { prefix: apiPrefix }),
   };
 };
 
