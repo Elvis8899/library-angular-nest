@@ -6,8 +6,8 @@ import {
   injectable,
   type OnClose,
   type OnInit,
-  preparation,
 } from "./container.js";
+import { preparation } from "./preparation.js";
 
 abstract class Port {
   abstract name(): string;

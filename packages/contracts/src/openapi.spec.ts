@@ -1,10 +1,6 @@
-import {
-  contractList,
-  contractRef,
-  contractSchemas,
-} from "@elvis8899/kit-routes";
+import { contractSchemas } from "@elvis8899/kit-routes";
 import { describe, expect, it } from "vitest";
-import { UserPage, UserResponse } from "./user/schemas.js";
+import "./user/schemas.js";
 
 // The kit's registry holds the app's contracts: one copy of it is loaded
 describe("openapi", () => {
@@ -15,15 +11,5 @@ describe("openapi", () => {
     expect(JSON.stringify(schemas["UserPage"])).toContain(
       '"$ref":"#/components/schemas/UserResponse"',
     );
-  });
-
-  it("Should reference a contract and a list of one", () => {
-    expect(contractRef(UserPage)).toEqual({
-      $ref: "#/components/schemas/UserPage",
-    });
-    expect(contractList(UserResponse)).toEqual({
-      type: "array",
-      items: { $ref: "#/components/schemas/UserResponse" },
-    });
   });
 });

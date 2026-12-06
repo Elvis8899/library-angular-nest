@@ -1,7 +1,7 @@
 {
   "name": "@elvis8899/kit-eslint-config",
   "version": "0.3.1",
-  "description": "The flat ESLint config the kit's apps share: typescript-eslint's strict and stylistic type-checked rules, Prettier, no relative imports, camelCase names",
+  "description": "The lint config the kit's apps share: Oxlint presets for a kit-server app and a kit-angular app, Angular's template rules for ESLint, and the flat ESLint config they're generated from",
   "keywords": [
     "eslint",
     "eslintconfig",
@@ -28,6 +28,10 @@
     "./oxlintPlugin": {
       "types": "./dist/oxlintPlugin.d.ts",
       "default": "./dist/oxlintPlugin.js"
+    },
+    "./angularTemplates": {
+      "types": "./dist/angularTemplates.d.ts",
+      "default": "./dist/angularTemplates.js"
     }
   },
   "files": [
@@ -51,6 +55,7 @@
   },
   "peerDependencies": {
     "@eslint/js": "^10.0.1",
+    "angular-eslint": "^22.0.0",
     "eslint": "^10.13.0",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-check-file": "^3.3.2",
@@ -66,6 +71,7 @@
     "@types/node": "^26.6.11",
     "@typescript/native": "npm:typescript@^7.0.2",
     "@vitest/coverage-v8": "^5.1.2",
+    "angular-eslint": "^22.8.0",
     "eslint": "^10.16.0",
     "eslint-config-prettier": "^10.1.9",
     "eslint-plugin-check-file": "^3.3.2",
@@ -80,6 +86,9 @@
   },
   "peerDependenciesMeta": {
     "@eslint/js": {
+      "optional": true
+    },
+    "angular-eslint": {
       "optional": true
     },
     "eslint": {

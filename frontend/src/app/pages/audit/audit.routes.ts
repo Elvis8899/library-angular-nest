@@ -5,7 +5,9 @@ export const routes: Routes = [
   {
     path: "",
     loadComponent: () =>
-      import("./auditLog/auditLog.component").then((m) => m.AuditLogComponent),
+      import("@pages/audit/auditLog/auditLog.component").then(
+        (m) => m.AuditLogComponent,
+      ),
     data: { title: t("audit.title") },
   },
 ];

@@ -25,7 +25,7 @@ import { Metrics, timedRuns } from "@shared/metrics/metrics";
 import { useCaseRuns } from "@test/util/metrics";
 import { z } from "zod";
 
-// The app's own hooks of every run (appRunHooks): the audit and the
+// The app's own hooks of every run (useCaseRunProviders): the audit and the
 // timing; the kit's are its own package's specs
 
 const fakeLogger = {

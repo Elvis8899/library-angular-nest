@@ -108,7 +108,7 @@ describe("UseCase", () => {
 
   it("Should refuse to run a use case no container prepared", () => {
     expect(() => new SaveThing().execute()).toThrow(
-      "SaveThing runs only once built by a container that prepares use cases (useCaseRunContext)",
+      "SaveThing runs only once a container built it",
     );
   });
 

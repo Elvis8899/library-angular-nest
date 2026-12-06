@@ -18,7 +18,30 @@ describe("The package's entry", () => {
         "afterCommand",
         "Logger",
         "Clock",
+        "useCaseRuntime",
       ]),
+    );
+  });
+
+  it("Should keep the kit's internals out of it", () => {
+    const internals = [
+      "registerRoutes",
+      "openApiDocument",
+      "operationOf",
+      "errorsByStatus",
+      "errorBodySchema",
+      "inlineDisposition",
+      "kindOfCode",
+      "commandDoneKey",
+      "dayIn",
+      "loggerOnRightR",
+      "summaryOf",
+      "answerError",
+      "logRequests",
+      "contractRef",
+    ];
+    expect(Object.keys(kit).filter((name) => internals.includes(name))).toEqual(
+      [],
     );
   });
 });

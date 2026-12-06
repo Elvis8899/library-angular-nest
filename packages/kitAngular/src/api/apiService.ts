@@ -80,13 +80,21 @@ export class ApiService {
     return this._call("DELETE", path, request, options);
   }
 
-  /** A file's bytes, from a route whose answer is one (`content`). */
+  /** A file's bytes, from a GET route whose answer is one (`content`). */
   download<P extends ContentPathOf>(
     path: P,
     ...[request, options]: CallArgs<"GET", P>
   ): Observable<Blob> {
-    const { url, params } = this._target(path, request);
-    return this._http.get(url, { params, responseType: "blob", ...options });
+    return this._blob("GET", path, request, options);
+  }
+
+  /** A file's bytes made from what's sent, from a POST route whose answer
+   * is one (`content`): a document's preview from its body or upload. */
+  downloadPost<P extends ContentPathOf<"POST">>(
+    path: P,
+    ...[request, options]: CallArgs<"POST", P>
+  ): Observable<Blob> {
+    return this._blob("POST", path, request, options);
   }
 
   private _call<T, Code extends ErrorCode>(
@@ -95,22 +103,35 @@ export class ApiService {
     request?: object,
     options: CallOptions = {},
   ): ApiCall<T, Code> {
-    const { body, upload }: Sent = request ?? {};
-    const { url, params } = this._target(path, request);
+    const [url, sent] = this._sent(path, request, options);
     // The codes are only in its type
-    return this._http.request<T>(method, url, {
-      body: upload ? formOf(upload) : body,
-      params,
-      ...options,
-    }) as ApiCall<T, Code>;
+    return this._http.request<T>(method, url, sent) as ApiCall<T, Code>;
   }
 
-  // The route's URL with its parameters, and its query string
-  private _target(path: string, request: object = {}) {
-    const { params = {}, query = {} }: Sent = request;
+  private _blob(
+    method: Method,
+    path: string,
+    request?: object,
+    options: CallOptions = {},
+  ): Observable<Blob> {
+    const [url, sent] = this._sent(path, request, options);
+    return this._http.request(method, url, { ...sent, responseType: "blob" });
+  }
+
+  // The route's URL with its parameters, and what goes with it: its query
+  // string, its body or upload's form, the call's options
+  private _sent(path: string, request: object = {}, options: CallOptions) {
+    const { params = {}, query = {}, body, upload }: Sent = request;
     const url = path.replace(/:(\w+)/g, (_, name: string) =>
       encodeURIComponent(params[name]),
     );
-    return { url: `${this._url}/${url}`, params: sentParams(query) };
+    return [
+      `${this._url}/${url}`,
+      {
+        body: upload ? formOf(upload) : body,
+        params: sentParams(query),
+        ...options,
+      },
+    ] as const;
   }
 }

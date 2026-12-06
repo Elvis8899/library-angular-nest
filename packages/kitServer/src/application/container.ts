@@ -1,4 +1,6 @@
 import { FPF } from "./monads.js";
+import type { Preparation } from "./preparation.js";
+import { useCaseRunContext } from "./useCase.js";
 
 /** A class the container builds, with its dependencies. */
 export type Class<T = unknown> = new (...args: never) => T;
@@ -69,29 +71,10 @@ export const dependenciesOf = (type: object): readonly Token[] | undefined => {
   return undefined;
 };
 
-/**
- * What every instance of a base class gets once built, beside its
- * constructor's dependencies, from the container that built it: a use
- * case's run context (`useCaseRunContext`), so its subclasses'
- * constructors take only their own. A container applies the ones it's
- * given (`new Container(providers, { prepare })`).
- */
-export interface Preparation {
-  base: Token;
-  dependencies: readonly Token[];
-  prepare: (instance: never, ...dependencies: never) => void;
-}
-
-/** A preparation, its function typed by the base and the tokens it takes. */
-export const preparation = <T, D extends readonly unknown[]>(
-  base: Token<T>,
-  dependencies: Tokens<D>,
-  prepare: (instance: T, ...dependencies: D) => void,
-): Preparation => ({ base, dependencies, prepare });
-
 /** How a container builds, beyond its providers. */
 export interface ContainerOptions {
-  /** What instances of a base get once built (`preparation`). */
+  /** What instances of a base get once built (`preparation`), beside the
+   * use cases' run context, which every container gives them. */
   prepare?: readonly Preparation[];
 }
 
@@ -138,7 +121,8 @@ const hasMethod = <K extends string>(
 /**
  * The app's providers, one instance of each, built on first use with what
  * they declare (`injectable`) and, for an instance of a prepared base, what
- * its preparation gives: `new Container([...providers]).get(Clock)`.
+ * its preparation gives: a use case its run (`useCaseRunContext`, always),
+ * and what the options' `prepare` adds. `new Container([...providers]).get(Clock)`.
  * A token provided twice must be provided the same way. A cycle, or a
  * token nothing provides, fails naming the chain that led to it. `init()`
  * builds them all and runs their `onInit` in dependency order; `close()`
@@ -156,7 +140,10 @@ export class Container {
     providers: readonly Provider[] = [],
     { prepare = [] }: ContainerOptions = {},
   ) {
-    this.preparations = prepare;
+    this.preparations = [
+      useCaseRunContext,
+      ...prepare.filter((each) => each !== useCaseRunContext),
+    ];
     for (const provider of providers) {
       const token = tokenOf(provider);
       const known = this.providers.get(token);

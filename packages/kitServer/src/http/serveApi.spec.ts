@@ -8,12 +8,7 @@ import { defineModule } from "../application/appModule.js";
 import { injectable, type Provider } from "../application/container.js";
 import { RTE } from "../application/monads.js";
 import { logReceived, RunHooks } from "../application/runHooks.js";
-import {
-  Command,
-  given,
-  Query,
-  useCaseRunContext,
-} from "../application/useCase.js";
+import { Command, given, Query } from "../application/useCase.js";
 import { useCaseProviders } from "../application/useCase.providers.js";
 import { clockProviders } from "../clock/clock.providers.js";
 import { domainError, DomainErrorKindEnum } from "../domain/domain.errors.js";
@@ -296,7 +291,6 @@ const options = (more: Partial<ApiOptions> = {}): ApiOptions => ({
     defineModule({ name: "runs", providers: runProviders }),
     probeModule(),
   ],
-  prepare: [useCaseRunContext],
   prefix: "/api/",
   checks: () => [tokenCheck],
   onChecked,

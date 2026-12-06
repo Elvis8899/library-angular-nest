@@ -71,6 +71,7 @@ export class ApiTesting {
     put: this._call("PUT"),
     delete: this._call("DELETE"),
     download: this._call("GET"),
+    downloadPost: this._call("POST"),
   };
 
   /** Stands in for `ApiService`. */

@@ -1,14 +1,59 @@
 # @elvis8899/kit-eslint-config
 
-The flat ESLint config the kit's apps share, as a factory: ESLint's recommended rules, typescript-eslint's `strictTypeChecked` and `stylisticTypeChecked` with the relaxations the apps agree on, Prettier, no relative imports (path aliases instead), and camelCase file and folder names with a role suffix (`createUser.command.ts`).
+The lint config the kit's apps share. An app lints with Oxlint, type-aware, from a preset for what it is: `kitOxlintConfig({ preset: "server" })` for an API on `@elvis8899/kit-server`, `{ preset: "angular" }` for an Angular app on `@elvis8899/kit-angular`, which keeps ESLint only for its templates (`kitAngularTemplates()`). Both start from typescript-eslint's `strictTypeChecked` and `stylisticTypeChecked` with the relaxations the apps agree on, no relative imports (path aliases instead), and camelCase file and folder names with a role suffix (`createUser.command.ts`). `kitConfig`, the flat ESLint config the Oxlint rules are generated from, is still exported for an app that lints with ESLint.
 
 ```bash
-yarn add -D @elvis8899/kit-eslint-config eslint @eslint/js typescript-eslint eslint-plugin-check-file eslint-plugin-prettier eslint-config-prettier prettier
+bun add -D @elvis8899/kit-eslint-config oxlint oxlint-tsgolint eslint-plugin-check-file
+# an Angular app's templates
+bun add -D eslint typescript-eslint angular-eslint
 ```
 
 Part of the `@elvis8899/kit-*` packages, which share one version number (see [`packages/README.md`](../README.md)).
 
-## Usage
+## Presets
+
+```ts
+// backend/oxlint.config.mts
+import { kitOxlintConfig } from "@elvis8899/kit-eslint-config/oxlint";
+
+export default kitOxlintConfig({
+  preset: "server",
+  ignores: ["prisma/generated/**", "coverage/**", "**/*.{js,mjs}"],
+  naming: { roots: ["src", "test", "prisma", "scripts"] },
+  overrides: [{ files: ["prisma/seed.ts", "scripts/**/*.ts"], rules: { "no-console": "off" } }],
+});
+```
+
+```ts
+// frontend/oxlint.config.mts
+import { kitOxlintConfig } from "@elvis8899/kit-eslint-config/oxlint";
+
+export default kitOxlintConfig({
+  preset: "angular",
+  specFiles: ["src/app/shared/utils/test/**/*.ts"],
+  naming: { roots: ["src"], ignores: ["src/app/shared/i18n/translations/*-*.ts"] },
+});
+
+// frontend/eslint.config.mts: the templates, which Oxlint can't parse
+import { kitAngularTemplates } from "@elvis8899/kit-eslint-config/angularTemplates";
+
+export default kitAngularTemplates();
+```
+
+Then `oxlint src test` (and `eslint "src/**/*.{html,ts}"` for the templates).
+
+- **`"server"`**: no Nest (`@nestjs/*`, `nestjs-pino`, `reflect-metadata`: the kit's container, routes and `Logger` replace them); no `as` (`noTypeAssertions`: casts go through `FPF.unsafeCoerce`); `no-unsafe-member-access` allowing optional chaining; `no-unused-vars` ignoring `_` names; `no-extraneous-class` and `no-unsafe-class-instance-assignment` off (fakes stand in for ports as plain values of their shape).
+- **`"angular"`**: angular-eslint's recommended TypeScript rules (its `@angular-eslint/eslint-plugin` as a JS plugin, `angular-eslint` installed); `HttpClient` only through `ApiService`; `**/*.spec.ts` as spec files; names checked in `.ts` and `.html` files; Angular's idioms the strict rules refuse (`ignoreArrowShorthand` for void callbacks, `!` allowed, decorated empty classes, `void` types, unbound methods, options classes as literals, `obj["private"]` in specs, numbers in templates' strings); the selectors prefixed `app` (an attribute's camelCase, an element's kebab-case).
+- The options add to a preset's bans (`restrictedImports`), spec files and plugins, and win over its rules (`rules`, `noTypeAssertions`): a rule the app sets again is the app's. An override that sets `no-restricted-imports` replaces it whole for its files: `oxlintRestrictedImports(…)` gives it with relative imports banned.
+- `kitAngularTemplates()` (`@elvis8899/kit-eslint-config/angularTemplates`): angular-eslint's `templateRecommended` and `templateAccessibility` on the `.html` files and, through its processor, the inline templates; no type information, and unused disable directives left to Oxlint, which knows every rule.
+
+## ESLint: `kitConfig`
+
+The same rules as a flat ESLint config, which `oxlintBase` is generated from. An app that lints with ESLint needs its peers:
+
+```bash
+bun add -D @elvis8899/kit-eslint-config eslint @eslint/js typescript-eslint eslint-plugin-check-file eslint-plugin-prettier eslint-config-prettier prettier
+```
 
 ```ts
 // eslint.config.mts
@@ -21,15 +66,15 @@ export default defineConfig(
     ignores: ["prisma/generated/**", "coverage/**"],
     noTypeAssertions: true,
     restrictedImports: {
-      paths: [{ name: "@nestjs/cqrs", message: "Import from @shared/utils/application/cqrs." }],
+      paths: [{ name: "pg", message: "Query through the repositories (@db/client)." }],
     },
     untypedFiles: ["**/*.{js,mjs,d.ts}"],
     naming: { roots: ["src", "test", "scripts"] },
     rules: { "@typescript-eslint/no-extraneous-class": "off" },
   }),
   {
-    // The one file that wraps @nestjs/cqrs: relative imports stay banned
-    files: ["src/shared/utils/application/cqrs.ts"],
+    // The one file that wraps pg: relative imports stay banned
+    files: ["src/db/client.ts"],
     rules: { "no-restricted-imports": noRestrictedImports() },
   },
 );
@@ -51,7 +96,7 @@ kitConfig({
 });
 ```
 
-## What every app gets
+### What every app gets
 
 - `eslint.configs.recommended`, `tseslint.configs.strictTypeChecked` and `stylisticTypeChecked`, with `projectService` from `tsconfigRootDir`; then the app's `extends`; then `eslint-plugin-prettier/recommended` (which includes `eslint-config-prettier`).
 - `no-console`: an error (an app turns it off for its scripts).
@@ -60,7 +105,7 @@ kitConfig({
 - `no-restricted-syntax`: no labels, no `with`, no property setters.
 - `no-restricted-imports`: no relative imports (`./`, `../`, as the pattern `regex: "^\\.{1,2}/"`, which Oxlint reads too), plus the app's `restrictedImports` (`paths`, and `patterns` by `group` or `regex`).
 
-## Options
+### Options
 
 | Option              |                                                                                                                                                                                          |
 | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -78,40 +123,20 @@ kitConfig({
 
 `noRestrictedImports({ paths, patterns })` gives the rule's entry with relative imports included, for a config object that lets some files import what the rest can't (a rule set again replaces it whole). `relativeImports` is the pattern alone.
 
-Path aliases need no option: the rule bans relative paths whatever the aliases are. What stays in each app's config: its framework's bans (Nest's modules outside their wrappers, Nest's route decorators, `HttpClient` outside the API service) as `restrictedImports`, and the rules only one app relaxes (angular-eslint's selectors, the frontend allowing `!`, the backend's `no-unused-vars` with `_` names).
+Path aliases need no option: the rule bans relative paths whatever the aliases are. What stays in each app's config: its own bans (a client only one file may use) as `restrictedImports`, and the rules only one app relaxes (angular-eslint's selectors, the frontend allowing `!`, the backend's `no-unused-vars` with `_` names).
 
-## Oxlint
+## Why Oxlint, and what it does differently
 
 Type-aware ESLint builds a TypeScript program in Node's heap: an app of a thousand files needs several gigabytes and a minute and a half. `@elvis8899/kit-eslint-config/oxlint` gives the same rules to Oxlint, type-aware through oxlint-tsgolint (TypeScript 7, in Go, outside Node's heap), in about ten seconds. It imports neither ESLint nor typescript-eslint, so an app linting with Oxlint alone needs no TypeScript 6.
 
-```bash
-yarn add -D @elvis8899/kit-eslint-config oxlint oxlint-tsgolint eslint-plugin-check-file
-```
-
-```ts
-// oxlint.config.mts
-import { kitOxlintConfig } from "@elvis8899/kit-eslint-config/oxlint";
-
-export default kitOxlintConfig({
-  ignores: ["prisma/generated/**", "coverage/**"],
-  noTypeAssertions: true,
-  restrictedImports: { paths: [{ name: "nestjs-pino", message: "Log with the kit's Logger." }] },
-  naming: { roots: ["src", "test"] },
-  rules: { "typescript/no-extraneous-class": "off" },
-  overrides: [{ files: ["scripts/**/*.ts"], rules: { "no-console": "off" } }],
-});
-```
-
-Then `oxlint src test`.
-
-- `kitOxlintConfig(options)` starts from `oxlintBase`: `kitConfig`'s rules in Oxlint's names (`typescript/…` for typescript-eslint's), generated from it by `yarn oxlint:base` (a spec fails when they drift apart). The options are `kitConfig`'s, but for `tsconfigRootDir`, `files`, `extends`, `processor` and `untypedFiles`; `rules` take Oxlint's names, and `jsPlugins` and `overrides` are Oxlint's (an Angular app passes `"@angular-eslint/eslint-plugin"` and angular-eslint's `tsRecommended` rules).
+- `kitOxlintConfig(options)` starts from `oxlintBase`: `kitConfig`'s rules in Oxlint's names (`typescript/…` for typescript-eslint's), generated from it by `bun run oxlint:base` (a spec fails when they drift apart). The options are `kitConfig`'s, but for `tsconfigRootDir`, `files`, `extends`, `processor` and `untypedFiles`; `rules` take Oxlint's names, and `jsPlugins` and `overrides` are Oxlint's (the presets bring an Angular app's).
 - The bans `no-restricted-syntax` gave: labels (`no-labels`), `with` (`no-with`, in the base), setters (`kit/no-setters`, from the kit's own JS plugin, `@elvis8899/kit-eslint-config/oxlintPlugin`). `no-octal` has no equivalent: TypeScript rejects octal literals itself.
 - Disable directives: an unused one is an error, and so is a bare `eslint-disable` naming no rule (`unicorn/no-abusive-eslint-disable`). Nothing requires a reason after `--`, as eslint-comments' `require-description` did; `typescript/ban-ts-comment` (in the base) still asks one of `@ts-expect-error`.
 - `oxlintRestrictedImports({ paths, patterns })` gives the rule's entry with relative imports included, for an override.
 - Oxlint's `no-restricted-imports` also checks dynamic `import()`s, which ESLint's doesn't: lazy routes import by alias too.
 - Prettier isn't a lint rule here: format with Prettier itself (a pre-commit hook).
-- Oxlint parses no Angular templates: an Angular app keeps ESLint for angular-eslint's template rules alone (no type information, no `kitConfig`).
+- Oxlint parses no Angular templates: an Angular app keeps ESLint for angular-eslint's template rules alone (`kitAngularTemplates()`: no type information, no `kitConfig`).
 
 ## Development
 
-`yarn build` (TypeScript 6, to `dist/`), `yarn typecheck` (TypeScript 7), `yarn test`: the specs lint the fixtures in `test/fixtures/` with both factories' configs, ESLint's and Oxlint's, and check that `oxlintBase` is `kitConfig`'s rules (`yarn oxlint:base` writes it again), 100% coverage.
+`bun run build` (TypeScript 6, to `dist/`), `bun run typecheck` (TypeScript 7), `bun run test`: the specs lint the fixtures in `test/fixtures/` with both factories' configs, ESLint's and Oxlint's (the presets included), the templates in `test/templates/` with `kitAngularTemplates()`, and check that `oxlintBase` is `kitConfig`'s rules (`bun run oxlint:base` writes it again), 100% coverage.

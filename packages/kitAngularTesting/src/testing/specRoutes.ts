@@ -17,6 +17,10 @@ export const specRoutes = {
   }),
   removeTag: route.delete("reasons/:id/tags/:tag", { status: 204 }),
   file: route.get("files/:id", { content: ["application/pdf"] }),
+  preview: route.post("previews", {
+    body: ReasonRequest,
+    content: ["application/pdf"],
+  }),
 };
 
 export type SpecRoutes = ApiRoutesOf<{ spec: typeof specRoutes }>;

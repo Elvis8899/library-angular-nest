@@ -17,7 +17,9 @@ export const routes: Routes = [
   {
     path: "add",
     loadComponent: () =>
-      import("./addBook/addBook.component").then((m) => m.AddBooksComponent),
+      import("@pages/books/addBook/addBook.component").then(
+        (m) => m.AddBooksComponent,
+      ),
     data: { title: t("books.create"), roles: [ROLE.ADMIN] },
   },
 ];

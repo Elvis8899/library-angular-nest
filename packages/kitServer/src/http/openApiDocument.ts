@@ -1,13 +1,11 @@
 import {
   type AnyRoute,
-  contractList,
-  contractQuery,
-  contractRef,
   contractSchemas,
   type OneOf,
 } from "@elvis8899/kit-routes";
 import { z } from "zod";
 import type { BoundRoute } from "./bindRoutes.js";
+import { contractList, contractQuery, contractRef } from "./contractDocs.js";
 import { errorsByStatus, type StatusErrors } from "./documentedErrors.js";
 import { servedPath } from "./registerRoutes.js";
 

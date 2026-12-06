@@ -54,10 +54,14 @@ export type PathOf<
       : never;
 }[keyof Routes];
 
-/** The paths whose answer is a file's bytes, for `download`. */
-export type ContentPathOf<Routes extends RouteMap = RegisteredRoutes> = {
+/** The paths whose answer is a file's bytes with a method: GET's for
+ * `download`, POST's for `downloadPost`. */
+export type ContentPathOf<
+  M extends Method = "GET",
+  Routes extends RouteMap = RegisteredRoutes,
+> = {
   [Key in keyof Routes]: IsContent<Routes[Key]> extends true
-    ? Key extends `GET ${infer Path}`
+    ? Key extends `${M} ${infer Path}`
       ? Path
       : never
     : never;

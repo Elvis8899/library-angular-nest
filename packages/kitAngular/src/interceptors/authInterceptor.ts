@@ -4,6 +4,7 @@ import type {
   HttpInterceptorFn,
   HttpRequest,
 } from "@angular/common/http";
+import { inject, Injectable } from "@angular/core";
 import { finalize, Observable, share } from "rxjs";
 
 /** What `authInterceptor` adds to the API's requests. Each function runs in
@@ -16,18 +17,35 @@ export interface AuthInterceptorOptions {
   language?: () => string | null | undefined;
 }
 
-// Requests in flight, by method and URL: shared by every app's interceptor
-const ongoingRequests = new Map<string, Observable<HttpEvent<unknown>>>();
+/** The reads (GET) in flight, by URL, for `authInterceptor`: one per
+ * injector, so neither two apps nor two specs share them. */
+@Injectable({ providedIn: "root" })
+export class ReadsInFlight {
+  private readonly _reads = new Map<string, Observable<HttpEvent<unknown>>>();
 
-const requestKey = (request: HttpRequest<unknown>): string =>
-  `${request.method} ${request.urlWithParams}`;
+  /** The read in flight at the URL, or this one, sent and kept until it
+   * ends. */
+  shared(
+    url: string,
+    send: () => Observable<HttpEvent<unknown>>,
+  ): Observable<HttpEvent<unknown>> {
+    const ongoing = this._reads.get(url);
+    if (ongoing) return ongoing;
+    const read = send().pipe(
+      finalize(() => this._reads.delete(url)),
+      share(),
+    );
+    this._reads.set(url, read);
+    return read;
+  }
+}
 
 /**
  * Sends the token and the language with each request, but one with a
- * `noauth` header (login and refresh), which goes as it is. A request with
- * the same method and URL as one in flight shares that one instead of going
- * again: a double click sends one write, and two screens reloading the same
- * record at once both get its answer.
+ * `noauth` header (login and refresh), which goes as it is. A read (GET)
+ * of the same URL as one in flight shares that one instead of going again,
+ * so two screens loading the same record at once both get its answer. A
+ * write always goes: one at a time is the screen's (`injectSaving`).
  *
  *   withInterceptors([authInterceptor({ accessToken: () => inject(Credentials).token })])
  */
@@ -49,14 +67,8 @@ export const authInterceptor =
     const accessToken = options.accessToken();
     if (accessToken) headers["Authorization"] = `Bearer ${accessToken}`;
 
-    const key = requestKey(request);
-    const ongoing = ongoingRequests.get(key);
-    if (ongoing) return ongoing;
-
-    const shared = next(request.clone({ setHeaders: headers })).pipe(
-      finalize(() => ongoingRequests.delete(key)),
-      share(),
-    );
-    ongoingRequests.set(key, shared);
-    return shared;
+    const send = () => next(request.clone({ setHeaders: headers }));
+    return request.method === "GET"
+      ? inject(ReadsInFlight).shared(request.urlWithParams, send)
+      : send();
   };

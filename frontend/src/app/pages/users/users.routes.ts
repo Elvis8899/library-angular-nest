@@ -16,6 +16,8 @@ export const routes: Routes = [
     path: "add",
     canDeactivate: [unsavedChangesGuard],
     loadComponent: () =>
-      import("./addUser/addUser.component").then((m) => m.AddUsersComponent),
+      import("@pages/users/addUser/addUser.component").then(
+        (m) => m.AddUsersComponent,
+      ),
   },
 ];

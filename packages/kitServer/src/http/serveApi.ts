@@ -8,8 +8,9 @@ import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import { Server } from "node:http";
 import type { HttpLogger } from "pino-http";
 import { type AppModule, joinModules } from "../application/appModule.js";
-import { Container, type Preparation } from "../application/container.js";
+import { Container } from "../application/container.js";
 import { FPF } from "../application/monads.js";
+import type { Preparation } from "../application/preparation.js";
 import { UseCases } from "../application/useCases.js";
 import { DomainEventPublisher } from "../events/domainEventPublisher.js";
 import { subscribeAll } from "../events/subscriptions.js";
@@ -35,7 +36,8 @@ export interface ApiOptions {
   /** The modules it's made of: their providers in one container, their
    * routes served, their subscriptions subscribed. */
   modules: readonly AppModule[];
-  /** What instances of a base get once built (the use cases' runs). */
+  /** What instances of a base get once built, beside the use cases' runs,
+   * which every container prepares. */
   prepare?: readonly Preparation[];
   /** Replaces providers before any is built: the e2e specs' stand-ins. */
   override?: (container: Container) => void;

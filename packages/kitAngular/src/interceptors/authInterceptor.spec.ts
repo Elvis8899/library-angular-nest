@@ -105,4 +105,33 @@ describe("authInterceptor", () => {
     });
     expect(failed).toBe(true);
   });
+
+  it("Should send every write, the same or not", () => {
+    setUp();
+    const answers: unknown[] = [];
+    client
+      .post("/v1/items", { name: "Mesa" })
+      .subscribe((body) => answers.push(body));
+    client
+      .post("/v1/items", { name: "Cadeira" })
+      .subscribe((body) => answers.push(body));
+    const [first, second] = http.match("/v1/items");
+    expect([first?.request.body, second?.request.body]).toEqual([
+      { name: "Mesa" },
+      { name: "Cadeira" },
+    ]);
+    first?.flush({ id: "i1" });
+    second?.flush({ id: "i2" });
+    expect(answers).toEqual([{ id: "i1" }, { id: "i2" }]);
+  });
+
+  it("Should keep the reads in flight per injector", () => {
+    setUp();
+    client.get("/v1/items").subscribe();
+    TestBed.resetTestingModule();
+    setUp();
+    // A fresh injector sends its own read; the old one's never ends
+    client.get("/v1/items").subscribe();
+    flushed("/v1/items");
+  });
 });

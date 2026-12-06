@@ -28,10 +28,7 @@ import { AuditLog } from "@shared/audit/auditLog";
 import { FakeAuditLog } from "@shared/audit/fakeAuditLog";
 import { FakeFileStorage } from "@shared/storage/fakeFileStorage";
 import { FileStorage } from "@shared/storage/fileStorage";
-import {
-  useCasePreparations,
-  useCaseRunProviders,
-} from "@shared/useCaseRuns.providers";
+import { useCaseRunProviders } from "@shared/useCaseRuns.providers";
 import { FakeClock } from "@test/util/fakeClock";
 import { typedGet, TypedGet } from "@test/util/typedGet";
 import { UseCaseChecks } from "@test/util/useCaseChecks";
@@ -75,9 +72,7 @@ const defaultProviders: readonly Provider[] = [
 export const createHandlerModule = (
   providers: readonly Provider[],
 ): { module: Container; get: TypedGet } => {
-  const module = new Container(defaultProviders, {
-    prepare: useCasePreparations,
-  })
+  const module = new Container(defaultProviders)
     .provide(...providers)
     // The specs' checks of every run
     .override(UseCaseObserver, new UseCaseChecks());

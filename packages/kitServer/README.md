@@ -3,24 +3,26 @@
 An API server on [Fastify](https://fastify.dev) 5 that serves the route tables of [`@elvis8899/kit-routes`](../kitRoutes/README.md): each route bound to a use case (a command or a query written as an [fp-ts](https://gcanti.github.io/fp-ts/) pipeline), run between the app's hooks, over a small container. No decorators, no reflection: a class lists what it takes. Ships as ESM with its types.
 
 ```bash
-yarn add @elvis8899/kit-server @elvis8899/kit-routes zod fastify fp-ts pino pino-http @fastify/request-context
+bun add @elvis8899/kit-server @elvis8899/kit-routes zod fastify fp-ts pino pino-http @fastify/request-context
 ```
 
 Part of the `@elvis8899/kit-*` packages, which share one version number (see [`packages/README.md`](../README.md)).
 
 ## What it holds
 
-- **Container**: `Container` (one instance per token, built on first use; `init()`/`close()` run `onInit`/`onClose` in dependency order), `injectable(Class, [deps])` (what a constructor takes, checked against its parameters), `factory(token, [deps], fn)`, `preparation(base, [deps], fn)` (what every instance of a base gets once built), `Provider`, `Token`.
+- **Container**: `Container` (one instance per token, built on first use; `init()`/`close()` run `onInit`/`onClose` in dependency order), `injectable(Class, [deps])` (what a constructor takes, checked against its parameters), `factory(token, [deps], fn)`, `preparation(base, [deps], fn)` (what every instance of a base gets once built, beside a use case's run, which every container gives it), `Provider`, `Token`.
 - **Modules**: `defineModule({ name, providers, uses, routes, subscriptions })`, `joinModules`.
-- **Use cases**: `Command(Input)<Answer>` and `Query(Input)<Answer>` (the input's Zod schema, parsed before the pipeline runs: a 422 named for the use case when it doesn't parse), `given<T>()` for a field taken as is, `pipeline(input)` answering an `RTE.ReaderTaskEither<UseCaseEnv, Error, Answer>`, `logged(input)` for what the logs keep, `recordingBy(userId)` (the clock read once, new ids); `UseCases.execute(run(X, input))` runs one from anywhere; `useCaseRunContext`, the preparation a container that builds use cases needs, and `useCaseProviders` (UseCases and a silent `UseCaseObserver`).
-- **Run hooks**: `RunHooks` (the app's hooks, in order: each starts before the pipeline and ends, awaited, before the run answers), `logReceived`, `observedRuns(observer)`, `announcedRuns(publisher)` (a command's `afterCommand` subscribers).
+- **Use cases**: `Command(Input)<Answer>` and `Query(Input)<Answer>` (the input's Zod schema, parsed before the pipeline runs: a 422 named for the use case when it doesn't parse), `given<T>()` for a field taken as is, `pipeline(input)` answering an `RTE.ReaderTaskEither<UseCaseEnv, Error, Answer>`, `logged(input)` for what the logs keep, `recordingBy(userId)` (the clock read once, new ids); `UseCases.execute(run(X, input))` runs one from anywhere. `useCaseRuntime([tokens], (...deps, { events, observer }) => hooks)` gives what their runs take besides the app's logger, publisher and clock: `UseCases`, a silent `UseCaseObserver`, the UUIDs and the app's `RunHooks`; every container prepares the use cases it builds with it (`useCaseRunContext`, applied by default).
+- **Run hooks**: `RunHooks` (the app's hooks, in order, `useCaseRuntime`'s: each starts before the pipeline and ends, awaited, before the run answers), `logReceived`, `observedRuns(observer)`, `announcedRuns(publisher)` (a command's `afterCommand` subscribers).
 - **Pipeline helpers**: the fp-ts modules (`FPF`, `RTE`, `TE`, `E`, `O`, …), `perform(port).method(…)` (a port's TaskEither methods as logged steps), `orFail`, `orConflict`, `allRTE`, `bindAll`, `inputRTE`, `inputsRTE`, `validateWith`, `executeTask`, `executeTasks`, `publishRTE`, `nothingChangedRTE`.
 - **Events**: `DomainEventPublisher` (each event checked against the app's schema, subscribers awaited, their errors logged), `onDomainEvent(key, Provider, handle)`, `afterCommand(Command, Provider, handle)`, and the `DomainEvents` interface an app merges its events into.
 - **Errors**: `domainError(kind, code, text)` and `changedMeanwhileError(code, text)` (one class per error, a `DomainErrorClass` of `DomainError`s; the code's HTTP status comes from its kind), `HttpError` with `unauthorized()`, `forbidden()`, `unprocessable()`, `tooManyRequests()`.
-- **HTTP**: `bindRoutes(tag, routes, bindings)` (every route of a table bound: its OpenAPI texts, `public`, `checks`, `rateLimit`, `headers`, and `run: bind(UseCase, (call, request) => input)` or `bindBy({...}, choose)`), `RouteCheck`, the `BindingOptions` interface an app merges its own binding fields into, `serveApi(options)`, `openApiDocument`, `readUpload(request, maxBytes)`, `FileContent` for a route answering a file's bytes (served under its `name` to open in the browser, or without one as it is).
-- **Infrastructure**: `Logger` (pino, its lines carrying the request being answered), `logRequests`, `Clock` with `SystemClock(timeZone)` and `clockProviders(timeZone)`, `RealUUIDGeneratorService` and `uuidProviders`, `UUID`.
+- **HTTP**: `bindRoutes(tag, routes, bindings)` (every route of a table bound: its OpenAPI texts, `public`, `checks`, `rateLimit`, `headers`, and `run: bind(UseCase, (call, request) => input)` or `bindBy({...}, choose)`), `RouteCheck`, the `BindingOptions` interface an app merges its own binding fields into, `serveApi(options)` (which writes the OpenAPI document), `readUpload(request, maxBytes)`, `FileContent` for a route answering a file's bytes (served under its `name` to open in the browser, or without one as it is).
+- **Infrastructure**: `Logger` (pino, its lines carrying the request being answered), `Clock` with `SystemClock(timeZone)` and `clockProviders(timeZone)`, `RealUUIDGeneratorService` and `uuidProviders`, `UUID`.
 
 The OpenAPI document's fixed texts (an error body's fields, a file's answer) are in Portuguese.
+
+The index exports only these, by what an app does: the routes' registration, the OpenAPI document's pieces and the error answers' internals are the kit's own, and change without a breaking release.
 
 ## Usage
 
@@ -71,7 +73,7 @@ export const bookModule = defineModule({
 
 ```ts
 // main.ts
-import { clockProviders, defineModule, DomainEventPublisher, factory, Logger, logReceived, RunHooks, serveApi, unauthorized, useCaseProviders, useCaseRunContext, uuidProviders } from "@elvis8899/kit-server";
+import { clockProviders, defineModule, DomainEventPublisher, factory, Logger, logReceived, serveApi, unauthorized, useCaseRuntime } from "@elvis8899/kit-server";
 import { pinoHttp } from "pino-http";
 import { z } from "zod";
 import { bookModule } from "./book/book.module.js";
@@ -81,12 +83,18 @@ const AppEvent = z.object({ eventKey: z.string(), payload: z.unknown() });
 
 const sharedModule = defineModule({
   name: "shared",
-  providers: [{ provide: Logger, useValue: new Logger(() => requestLog.logger) }, factory(DomainEventPublisher, [Logger], (logger) => new DomainEventPublisher(logger, AppEvent)), { provide: RunHooks, useValue: { hooks: [logReceived] } }, ...clockProviders("America/Sao_Paulo"), ...uuidProviders, ...useCaseProviders],
+  providers: [
+    { provide: Logger, useValue: new Logger(() => requestLog.logger) },
+    factory(DomainEventPublisher, [Logger], (logger) => new DomainEventPublisher(logger, AppEvent)),
+    ...clockProviders("America/Sao_Paulo"),
+    // UseCases, the UUIDs and the runs' hooks: here the request logged, with
+    // the app's own tokens first (an audit log, metrics) when it has any
+    ...useCaseRuntime([], () => [logReceived]),
+  ],
 });
 
 const api = await serveApi({
   modules: [sharedModule, bookModule],
-  prepare: [useCaseRunContext],
   prefix: "/v1/",
   // Every route but a public one passes these first
   checks: () => [
@@ -140,4 +148,4 @@ Domain errors register their codes when their classes load: a route listing a co
 
 ## Development
 
-From the repository's root: `yarn kit:build`, `yarn kit:test`. In this folder: `yarn build` (TypeScript 6, to `dist/`), `yarn typecheck` (TypeScript 7, the specs included), `yarn test` (100% coverage).
+From the repository's root: `bun run kit:build`, `bun run kit:test`. In this folder: `bun run build` (TypeScript 6, to `dist/`), `bun run typecheck` (TypeScript 7, the specs included), `bun run test` (100% coverage).

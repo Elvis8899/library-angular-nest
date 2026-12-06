@@ -23,14 +23,16 @@ export const routes: Routes = [
   {
     path: "logout",
     loadComponent: () =>
-      import("./auth/logout/logout.component").then((m) => m.LogoutComponent),
+      import("@pages/auth/logout/logout.component").then(
+        (m) => m.LogoutComponent,
+      ),
     data: { title: t("nav.logout") },
   },
 
   {
     path: "",
     loadComponent() {
-      return import("../layouts/layout.component").then(
+      return import("@app/layouts/layout.component").then(
         (m) => m.LayoutComponent,
       );
     },
@@ -41,31 +43,31 @@ export const routes: Routes = [
       {
         path: "home",
         loadComponent: () =>
-          import("./home/home.component").then((m) => m.HomeComponent),
+          import("@pages/home/home.component").then((m) => m.HomeComponent),
         data: { title: t("app.home") },
       },
       {
         path: "users",
         loadChildren: () =>
-          import("./users/users.routes").then((m) => m.routes),
+          import("@pages/users/users.routes").then((m) => m.routes),
         data: { roles: [ROLE.ADMIN] },
       },
       {
         path: "audit",
         loadChildren: () =>
-          import("./audit/audit.routes").then((m) => m.routes),
+          import("@pages/audit/audit.routes").then((m) => m.routes),
         data: { roles: [ROLE.ADMIN] },
       },
       // Lending example
       {
         path: "books",
         loadChildren: () =>
-          import("./books/books.routes").then((m) => m.routes),
+          import("@pages/books/books.routes").then((m) => m.routes),
       },
       {
         path: "rentals",
         loadChildren: () =>
-          import("./rentals/rentals.routes").then((m) => m.routes),
+          import("@pages/rentals/rentals.routes").then((m) => m.routes),
       },
       // Unknown pages, and pages the role can't open, go to its default page
       {

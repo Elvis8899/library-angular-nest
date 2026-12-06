@@ -1,11 +1,8 @@
 import { E, FPF, TE } from "./monads.js";
 
-/**
- * Given a taskEither, execute the task, await the result and return a promise.
- * It is used a lot as nest rely pretty heavily on Promise
- *
- * @param task: a TaskEither
- */
+/** Runs a TaskEither and gives its value as a Promise, rejected with its
+ * error when it fails: where fp-ts meets code that awaits (a use case's
+ * run, a repository spec). */
 export const executeTask = <E, A>(task: TE.TaskEither<E, A>): Promise<A> =>
   new Promise((resolve, reject) => {
     (async () => {

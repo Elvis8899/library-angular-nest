@@ -109,6 +109,79 @@ describe("kitOxlintConfig", () => {
     expect(config.overrides?.at(-1)).toBe(scripts);
   });
 
+  it("Should bring a kit-server app's bans and relaxations with the server preset", async () => {
+    expect(await findings(kitOxlintConfig({ preset: "server" }))).toEqual({
+      "src/abusiveDisable.ts": [unused, "unicorn(no-abusive-eslint-disable)"],
+      "src/cast.ts": ["typescript(consistent-type-assertions)"],
+      "src/logged.ts": ["eslint(no-console)"],
+      "src/matchers.spec.ts": ["typescript(no-unsafe-member-access)"],
+      "src/nested/parentImport.ts": ["eslint(no-restricted-imports)"],
+      "src/relative.ts": ["eslint(no-restricted-imports)"],
+      "src/setter.ts": ["kit(no-setters)"],
+      "src/unsafe.ts": ["typescript(no-unsafe-member-access)"],
+      "src/unusedDisable.ts": [unused],
+    });
+
+    const config = kitOxlintConfig({
+      preset: "server",
+      noTypeAssertions: false,
+      restrictedImports: { paths: [{ name: "zod" }] },
+      rules: { "typescript/no-extraneous-class": "error" },
+    });
+    const [, banned] = config.rules?.["no-restricted-imports"] as [
+      string,
+      { patterns: { group?: string[] }[]; paths: { name: string }[] },
+    ];
+    expect(banned.paths.map(({ name }) => name)).toEqual([
+      "nestjs-pino",
+      "reflect-metadata",
+      "zod",
+    ]);
+    expect(banned.patterns.at(-1)?.group).toEqual(["@nestjs/*"]);
+    // The app's options win: the base's assertion style, not the ban
+    expect(config.rules?.["typescript/consistent-type-assertions"]).toEqual(
+      oxlintBase.rules?.["typescript/consistent-type-assertions"],
+    );
+    expect(config.rules?.["typescript/no-extraneous-class"]).toBe("error");
+  });
+
+  it("Should bring a kit-angular app's rules and relaxations with the Angular preset", async () => {
+    // The specs are spec files; angular-eslint's plugin loads
+    expect(await findings(kitOxlintConfig({ preset: "angular" }))).toEqual({
+      "src/abusiveDisable.ts": [unused, "unicorn(no-abusive-eslint-disable)"],
+      "src/logged.ts": ["eslint(no-console)"],
+      "src/nested/parentImport.ts": ["eslint(no-restricted-imports)"],
+      "src/relative.ts": ["eslint(no-restricted-imports)"],
+      "src/setter.ts": ["kit(no-setters)"],
+      "src/unsafe.ts": ["typescript(no-unsafe-member-access)"],
+      "src/unusedDisable.ts": [unused],
+    });
+
+    const config = kitOxlintConfig({
+      preset: "angular",
+      specFiles: ["src/testing/**/*.ts"],
+      naming: { roots: ["src"] },
+    });
+    expect(config.jsPlugins?.at(-1)).toBe("@angular-eslint/eslint-plugin");
+    expect(config.rules).toHaveProperty("@angular-eslint/prefer-standalone");
+    expect(config.rules?.["typescript/unbound-method"]).toBe("off");
+    expect(config.rules?.["no-restricted-imports"]).toEqual(
+      oxlintRestrictedImports({
+        paths: [
+          {
+            name: "@angular/common/http",
+            importNames: ["HttpClient"],
+            message: "Call the API with ApiService (@elvis8899/kit-angular).",
+          },
+        ],
+      }),
+    );
+    expect(config.overrides?.map(({ files }) => files).slice(-2)).toEqual([
+      ["**/*.spec.ts", "src/testing/**/*.ts"],
+      ["src/**/*.ts", "src/**/*.html"],
+    ]);
+  });
+
   it("Should start from kitConfig's rules (bun run oxlint:base when this fails)", async () => {
     expect(oxlintBase).toEqual(await generatedBase());
   });

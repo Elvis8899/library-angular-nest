@@ -124,6 +124,27 @@ describe("ApiService", () => {
     expect(content).toBeInstanceOf(Blob);
   });
 
+  it("Should download the bytes a POST makes from its body", () => {
+    let content: Blob | undefined;
+    spectator.service
+      .downloadPost(
+        "items/:id/preview",
+        { params: { id: "i1" }, body: { name: "Mesa" } },
+        { headers: { "X-Preview": "1" } },
+      )
+      .subscribe((blob) => (content = blob));
+
+    const preview = http.expectOne({
+      method: "POST",
+      url: "/v1/items/i1/preview",
+    });
+    expect(preview.request.body).toEqual({ name: "Mesa" });
+    expect(preview.request.responseType).toBe("blob");
+    expect(preview.request.headers.get("X-Preview")).toBe("1");
+    preview.flush(new Blob(["pdf"]));
+    expect(content).toBeInstanceOf(Blob);
+  });
+
   it("Should only compile calls the routes declare", () => {
     const api = spectator.service;
     // Unsubscribed, these send nothing
@@ -140,8 +161,20 @@ describe("ApiService", () => {
       api.post("items", { body: { title: "Mesa" } }),
       // @ts-expect-error: a JSON route isn't download's
       api.download("items/:id", { params: { id: "i1" } }),
+      // @ts-expect-error: a POST's file is downloadPost's
+      api.download("items/:id/preview", { params: { id: "i1" } }),
+      // @ts-expect-error: a file's POST route isn't post's
+      api.post("items/:id/preview", {
+        params: { id: "i1" },
+        body: { name: "Mesa" },
+      }),
+      api.downloadPost("items/:id/preview", {
+        params: { id: "i1" },
+        // @ts-expect-error: the body is the route's
+        body: { title: "Mesa" },
+      }),
     ];
-    expect(calls).toHaveLength(6);
+    expect(calls).toHaveLength(9);
   });
 });
 

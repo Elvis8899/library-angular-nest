@@ -11,22 +11,22 @@ Conventions for `frontend`. Most of them are enforced by tooling. Run `bun run l
 - Imports are sorted and unused ones removed by `prettier-plugin-organize-imports`.
 - HTML templates are formatted with the Angular parser.
 
-ESLint includes `eslint-plugin-prettier`, so formatting problems are reported as lint errors.
+Formatting isn't a lint rule: the pre-commit hook formats the staged files with Prettier.
 
 SCSS rules are configured in [`.stylelintrc`](../.stylelintrc), but no script runs Stylelint yet. Run it manually with `npx stylelint "src/**/*.scss"`.
 
 ## Lint rules worth knowing
 
-The [ESLint config](../eslint.config.mts) extends the recommended rules from ESLint, typescript-eslint (recommended and stylistic) and angular-eslint (TypeScript, templates and accessibility). On top of those:
+The [Oxlint config](../oxlint.config.mts) is the kit's Angular preset (`@elvis8899/kit-eslint-config`): ESLint's recommended rules, typescript-eslint's strict and stylistic type-checked rules and angular-eslint's TypeScript rules, type-aware. Oxlint parses no templates, so the [ESLint config](../eslint.config.mts) runs angular-eslint's template and accessibility rules alone (`kitAngularTemplates()`). On top of those:
 
-| Rule                                        | What it means                                                                                                          |
-| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| No relative imports                         | Use path aliases: `@app/`, `@shared/`, `@pages/`, `@env/`. Lazy `import()` calls in route files are the one exception. |
-| `no-console`                                | Use the `Logger` service: `const log = new Logger("MyComponent")` at the top of the file.                              |
-| No property setters                         | Use methods or signals instead of `set foo(...)`.                                                                      |
-| Component selectors                         | Kebab-case elements with the `app` prefix (`app-list-books`); directives use the `app` prefix in camelCase.            |
-| `check-file/*` naming rules                 | File and folder names must be camelCase; see [File naming](#file-naming).                                              |
-| `prefer-on-push-component-change-detection` | Off for now; see [Change detection](#change-detection).                                                                |
+| Rule                                        | What it means                                                                                               |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| No relative imports                         | Use path aliases: `@app/`, `@shared/`, `@pages/`, `@env/`, lazy `import()` calls in route files included.   |
+| `no-console`                                | Use the `Logger` service: `const log = new Logger("MyComponent")` at the top of the file.                   |
+| No property setters                         | Use methods or signals instead of `set foo(...)`.                                                           |
+| Component selectors                         | Kebab-case elements with the `app` prefix (`app-list-books`); directives use the `app` prefix in camelCase. |
+| `check-file/*` naming rules                 | File and folder names must be camelCase; see [File naming](#file-naming).                                   |
+| `prefer-on-push-component-change-detection` | Off for now; see [Change detection](#change-detection).                                                     |
 
 ## Components
 
@@ -77,7 +77,7 @@ Each component has its own folder holding its `.ts`, `.html`, `.scss` and `.spec
 
 **File and folder names are camelCase**, followed by a role suffix: `listBooks/listBooks.component.ts`, `customizedTable/customizedTable.component.ts`, `chooseUser.dialog.component.ts`, `dateTime.utility.ts`, `book.http.service.ts`.
 
-Lint enforces this (`eslint-plugin-check-file`) for `.ts` and `.html` files and all folders under `src/`; the suffixes after the first dot aren't checked. The translation files are the one exception: they keep their locale codes (`en-US.ts`, `pt-BR.ts`).
+Lint enforces this (`eslint-plugin-check-file`, as an Oxlint JS plugin) for `.ts` and `.html` files and all folders under `src/`; the suffixes after the first dot aren't checked. The translation files are the one exception: they keep their locale codes (`en-US.ts`, `pt-BR.ts`).
 
 Component selectors and CSS classes are a separate matter and stay kebab-case (`app-customized-table`, `.language-selector`).
 

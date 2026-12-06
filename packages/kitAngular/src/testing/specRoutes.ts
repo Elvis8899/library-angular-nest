@@ -41,6 +41,10 @@ export const specRoutes = {
     query: z.object({ v: optionalParam(z.string()) }),
     content: ["image/png"],
   }),
+  preview: route.post("items/:id/preview", {
+    body: ItemRequest,
+    content: ["application/pdf"],
+  }),
   changePicture: route.put("items/:id/picture", {
     upload: z.object({ caption: z.string(), file: z.unknown() }),
   }),

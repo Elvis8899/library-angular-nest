@@ -82,6 +82,16 @@ describe("apiTesting", () => {
     });
   });
 
+  it("Should answer a POST download with the bytes made from what it sent", async () => {
+    api.answer("POST previews", ({ body }) => new Blob([body.name]));
+
+    const preview = await firstValueFrom(
+      service.downloadPost("previews", { body: { name: "Chuva" } }),
+    );
+    expect(await preview.text()).toBe("Chuva");
+    expect(api.lastSent("POST previews")).toEqual({ body: { name: "Chuva" } });
+  });
+
   it("Should fail a route with the error given, a 500 otherwise", async () => {
     api
       .fail("GET reasons")

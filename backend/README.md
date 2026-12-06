@@ -6,15 +6,15 @@ See the [root README](../README.md) for setup, demo accounts and the Docker dev 
 
 ## Scripts
 
-| Command                                           | Description                                                                     |
-| ------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Command                                              | Description                                                                     |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------- |
 | `bun run start:dev`                                  | Watch mode on port 3000                                                         |
-| `bun run build`                                      | Type-check only: Bun runs `src/main.ts` itself, with no compiled output          |
+| `bun run build`                                      | Type-check only: Bun runs `src/main.ts` itself, with no compiled output         |
 | `bun run scaffold <module> <useCase> command\|query` | A use case's files: the use case, its binding, its contract and route, its spec |
-| `bun run lint`                                       | ESLint                                                                          |
+| `bun run lint`                                       | Oxlint, type-aware (the kit's server preset, `oxlint.config.mts`), fixing       |
 | `bun run migrate`                                    | Create and apply a migration (`prisma migrate dev`)                             |
-| `npx prisma db seed`                              | Seed demo users and books                                                       |
-| `make dockerDev`                                  | Start the full dev stack with Docker Compose (run it from the repo root)        |
+| `npx prisma db seed`                                 | Seed demo users and books                                                       |
+| `make dockerDev`                                     | Start the full dev stack with Docker Compose (run it from the repo root)        |
 
 ## Configuration
 
@@ -31,8 +31,8 @@ docker compose -f ../.docker/docker-compose-dev.yml up postgres -d
 bun run test:migrate
 ```
 
-| Command          | Runs                                                                     |
-| ---------------- | ------------------------------------------------------------------------ |
+| Command             | Runs                                                                     |
+| ------------------- | ------------------------------------------------------------------------ |
 | `bun run test:unit` | `*.unit-spec.ts`: command and query handlers with in-memory repositories |
 | `bun run test:inte` | `*.inte-spec.ts`: Prisma repositories against PostgreSQL                 |
 | `bun run test:e2e`  | `*.e2e-spec.ts`: the whole app (`createApp`) over HTTP with supertest    |

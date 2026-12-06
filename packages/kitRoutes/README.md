@@ -3,7 +3,7 @@
 An API's routes declared once, with [Zod](https://zod.dev) 4: the server serves each route from its declaration and the client calls it by its method and path, both typed from the same schemas. It depends on nothing but `zod` (a peer dependency), and ships as ESM with its types.
 
 ```bash
-yarn add @elvis8899/kit-routes zod
+bun add @elvis8899/kit-routes zod
 ```
 
 Part of the `@elvis8899/kit-*` packages, which share one version number (see [`packages/README.md`](../README.md)).
@@ -11,7 +11,7 @@ Part of the `@elvis8899/kit-*` packages, which share one version number (see [`p
 ## What it holds
 
 - **Routes**: `route.get | post | put | delete(path, spec)`, `oneOf(X, Y)`, and the types read from a route: `RouteRequest` (what a client sends), `RouteAnswer` (what it receives), `RouteCall` (what the server's binding receives: path parameters and query string as text), `RouteSent` (what the server's handler returns, `Date`s before JSON), `RouteErrorCode` (the codes a route's `errors` list), `PathParams`, `RouteTable` and `ApiRoutesOf` (every route by `"METHOD path"`).
-- **Named contracts**: `contract(schema, { id, description })` names a schema for the OpenAPI document; `contracts` is the registry, `contractSchemas()` the OpenAPI 3.0 components, `contractRef`, `contractList` and `contractQuery` the pieces a route's documentation uses.
+- **Named contracts**: `contract(schema, { id, description })` names a schema for the OpenAPI document; `contracts` is the registry, `contractSchemas()` the OpenAPI 3.0 components (kit-server's document writes the rest: `contractRef`, `contractList` and `contractQuery` are deprecated and leave in a later minor).
 - **Wire helpers**: `Timestamp` (an ISO string on the wire, a `Date` on the server), `Sent<X>`, `page(item)` and `Page<Item>`, `PageQuery`, `optionalParam`, `QueryString<X>` and `QueryParams<X>` (a query string as the server receives it and as a client sends it).
 - **Errors**: `ErrorCode` (`<module>.<what>`), `ApiErrorBody`, and the interfaces an app merges into: `ErrorDetailsOf` (what some codes send as `details`) and `ErrorLocales` (the languages an error's `messages` are written in).
 
@@ -107,4 +107,4 @@ The registry is a module-level value: the app and the kit must load one copy of 
 
 ## Development
 
-From the repository's root: `yarn kit:build`, `yarn kit:test`. In this folder: `yarn build` (TypeScript 6, to `dist/`), `yarn typecheck` (TypeScript 7, the specs included), `yarn test` (100% coverage).
+From the repository's root: `bun run kit:build`, `bun run kit:test`. In this folder: `bun run build` (TypeScript 6, to `dist/`), `bun run typecheck` (TypeScript 7, the specs included), `bun run test` (100% coverage).

@@ -4,11 +4,11 @@ import { DomainEventPublisher } from "../events/domainEventPublisher.js";
 import type { DomainEvent } from "../events/domainEvents.js";
 import { Logger } from "../logger/logger.js";
 import { RealUUIDGeneratorService } from "../uuid/realUUIDGenerator.service.js";
-import { preparation } from "./container.js";
 import { executeTask } from "./executeTask.js";
 import { inputRTE } from "./fromInput.js";
 import { FPF, RTE } from "./monads.js";
 import { perform } from "./perform.js";
+import { preparation } from "./preparation.js";
 import { type Recording, recordingOf } from "./recording.js";
 import { type RunEnded, type RunHook, RunHooks } from "./runHooks.js";
 
@@ -185,15 +185,15 @@ export abstract class UseCaseHandler<S extends z.ZodType, R> {
     const context = this[runContext];
     if (!context)
       throw new Error(
-        `${this.constructor.name} runs only once built by a container that prepares use cases (useCaseRunContext)`,
+        `${this.constructor.name} runs only once a container built it`,
       );
     return context;
   }
 }
 
 /** Each handler's UseCase, with the app's run hooks, and the clock and
- * UUIDs its recordings read: what a container that builds use cases
- * prepares them with (`createApp`'s and the handler specs'). */
+ * UUIDs its recordings read: what every container prepares the use cases
+ * it builds with. */
 export const useCaseRunContext = preparation(
   UseCaseHandler,
   [Logger, DomainEventPublisher, RunHooks, Clock, RealUUIDGeneratorService],

@@ -7,7 +7,7 @@
 | --------------------------------------------------------------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | [`@elvis8899/kit-routes`](kitRoutes/README.md)                  | `kitRoutes/`         | An API's routes declared once with Zod, the named contracts' registry and OpenAPI pieces, the wire's helpers, the error body |
 | [`@elvis8899/kit-server`](kitServer/README.md)                  | `kitServer/`         | The API server on Fastify: route tables served by use cases, a container, run hooks, domain events and errors, OpenAPI       |
-| [`@elvis8899/kit-eslint-config`](kitEslintConfig/README.md)     | `kitEslintConfig/`   | The flat ESLint config the apps share                                                                                        |
+| [`@elvis8899/kit-eslint-config`](kitEslintConfig/README.md)     | `kitEslintConfig/`   | The lint presets the apps share: Oxlint's for a kit-server and a kit-angular app, ESLint's for Angular templates             |
 | [`@elvis8899/kit-angular`](kitAngular/README.md)                | `kitAngular/`        | The Angular client: `ApiService` typed by the app's routes, its interceptors, the screens' small building blocks             |
 | [`@elvis8899/kit-angular-testing`](kitAngularTesting/README.md) | `kitAngularTesting/` | Angular specs on Vitest: Spectator's API on TestBed, DOM matchers, `apiTesting()` standing in for `ApiService`               |
 

@@ -3,7 +3,7 @@
 Angular specs on Vitest: a small TestBed wrapper with [Spectator](https://github.com/ngneat/spectator)'s API (`createComponentFactory` and its kin), DOM matchers, and `apiTesting()`, a stand-in for [`@elvis8899/kit-angular`](../kitAngular/README.md)'s `ApiService` typed by the app's routes. Built with ng-packagr (Angular Package Format, partial compilation), for Angular 22 and Vitest 5 (Angular's `@angular/build:unit-test`).
 
 ```bash
-yarn add -D @elvis8899/kit-angular-testing
+bun add -D @elvis8899/kit-angular-testing
 ```
 
 Peers: `@angular/core`, `@angular/common`, `@angular/platform-browser`, `rxjs`, `vitest`, `@elvis8899/kit-angular` and `@elvis8899/kit-routes` (types only).
@@ -88,7 +88,7 @@ it("Should save the book", () => {
 });
 ```
 
-- `answer(route, value | (request) => value | Observable)`: the route's answer from now on (a route answering nothing needs none; a `content` route answers a `Blob`). `fail(route, error?)` fails it (`apiError(status, body)`, a 500 by default). `fn(route, answer?)`: a `vi.fn()` answering it, for Vitest's call matchers, kept across `reset()`.
+- `answer(route, value | (request) => value | Observable)`: the route's answer from now on (a route answering nothing needs none; a `content` route answers a `Blob`, whichever its method: `api.answer("POST documents/preview", ({ body }) => new Blob([body.text]))` for `downloadPost`). `fail(route, error?)` fails it (`apiError(status, body)`, a 500 by default). `fn(route, answer?)`: a `vi.fn()` answering it, for Vitest's call matchers, kept across `reset()`.
 - `sent(route)`, `lastSent(route)`, `lastOptions(route)`, `routes()`, `clearCalls()`, `reset()`. A call to a route with no answer throws `apiTesting: no answer for <route>`.
 - Every route, answer and request is typed by the registered routes: a misnamed route or a wrong field doesn't compile.
 
@@ -96,4 +96,4 @@ it("Should save the book", () => {
 
 ## Development
 
-From the repository's root: `yarn kit:build` (kit-angular first, which this package imports), `yarn kit:test`. In this folder: `yarn build` (ng-packagr, to `dist/`, the package npm gets: `publishConfig.directory`), `yarn typecheck` (TypeScript 6, the specs included), `yarn test` (100% coverage). The specs call `src/testing/specRoutes.ts`'s routes, registered as an app registers its own, and `src/testing/testSetup.ts` sets them up as an app's setup does.
+From the repository's root: `bun run kit:build` (kit-angular first, which this package imports), `bun run kit:test`. In this folder: `bun run build` (ng-packagr, to `dist/`, the package npm gets: `publishConfig.directory`), `bun run typecheck` (TypeScript 6, the specs included), `bun run test` (100% coverage). The specs call `src/testing/specRoutes.ts`'s routes, registered as an app registers its own, and `src/testing/testSetup.ts` sets them up as an app's setup does.

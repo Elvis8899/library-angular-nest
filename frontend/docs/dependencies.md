@@ -11,10 +11,9 @@ This app has third-party dependencies (both production and development). These d
 ## Dev Dependencies
 
 - [@elvis8899/kit-angular-testing](../../packages/kitAngularTesting/README.md): The kit's test helpers: a TestBed wrapper with Spectator's API, DOM matchers, `apiTesting()` and `apiCall()`.
-- [@eslint/js](https://www.npmjs.com/package/@eslint/js): ESLint’s official JavaScript rules.
-- [eslint](https://www.npmjs.com/package/eslint): JavaScript/TypeScript linter.
-- [eslint-config-prettier](https://github.com/prettier/eslint-config-prettier): Turns off ESLint rules that conflict with Prettier.
-- [eslint-plugin-prettier](https://github.com/prettier/eslint-plugin-prettier): Runs Prettier as an ESLint rule.
+- [@elvis8899/kit-eslint-config](../../packages/kitEslintConfig/README.md): The kit's lint presets: Oxlint's Angular preset and the templates' ESLint config.
+- [oxlint](https://oxc.rs/docs/guide/usage/linter.html) and [oxlint-tsgolint](https://www.npmjs.com/package/oxlint-tsgolint): The linter, type-aware through TypeScript 7.
+- [eslint](https://www.npmjs.com/package/eslint): Lints the Angular templates, which Oxlint can't parse.
 - [jiti](https://www.npmjs.com/package/jiti): Lets ESLint load its TypeScript config (`eslint.config.mts`).
 - [husky](https://www.npmjs.com/package/husky): Git hooks tool to enforce code standards.
 - [prettier](https://www.npmjs.com/package/prettier): Code formatter for consistent style.

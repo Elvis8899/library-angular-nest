@@ -6,6 +6,6 @@
     "scripts",
     "dist",
     "**/*spec.ts",
-    "eslint.config.mts"
+    "oxlint.config.mts"
   ]
 }

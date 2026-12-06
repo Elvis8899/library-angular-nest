@@ -2,16 +2,8 @@ import { z } from "zod";
 import { unprocessable } from "../http/httpError.js";
 import { E, FPF, ID } from "./monads.js";
 
-/**
- * Decode, Either scope using zod. (Was io-ts)
- * In fact, zod:
- * - works synchronously (`Either` and not `TaskEither`)
- * - returns `Errors` as left which is typically `Error[]`
- * In order to use it more easily, this small helper makes the mandatory conversion
- *
- * @param validator : an zod validator
- */
-
+/** Parses with a Zod schema into an `Either`: the parsed value, or a 422
+ * (`unprocessable`) naming what was invalid (`dataKind`) and why. */
 export function validateWith<Validator extends z.ZodType>(
   validator: Validator,
   dataKind: string,
@@ -30,7 +22,8 @@ export function validateWith<Validator extends z.ZodType>(
   );
 }
 
-// For use on DB
+/** `validateWith` for a value of no known type (a row read from the
+ * database). */
 export const validateFromUnknown = <Validator extends z.ZodType>(
   validator: Validator,
   dataKind: string,

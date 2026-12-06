@@ -19,13 +19,13 @@ The dev server proxies `/v1` requests to the backend at `http://localhost:3000` 
 
 ## Scripts
 
-| Command                         | Description                                            |
-| ------------------------------- | ------------------------------------------------------ |
-| `bun run start`                    | Dev server with live reload                            |
-| `bun run build`                    | Production build in `dist/frontend/browser`            |
-| `bun run build:serve`              | Serve the production build on port 8080                |
-| `bun run lint` / `bun run lint:check` | ESLint (Angular rules), fixing / only reporting        |
-| `bun run test`                     | Unit tests with Vitest and coverage (fails below 100%) |
+| Command                               | Description                                                                              |
+| ------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `bun run start`                       | Dev server with live reload                                                              |
+| `bun run build`                       | Production build in `dist/frontend/browser`                                              |
+| `bun run build:serve`                 | Serve the production build on port 8080                                                  |
+| `bun run lint` / `bun run lint:check` | Oxlint (the kit's Angular preset), then ESLint on the templates, fixing / only reporting |
+| `bun run test`                        | Unit tests with Vitest and coverage (fails below 100%)                                   |
 
 To run a single spec file:
 

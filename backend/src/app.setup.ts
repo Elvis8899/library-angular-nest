@@ -8,7 +8,7 @@ import { Metrics, observeRequests } from "@shared/metrics/metrics";
 import { envConfig } from "@shared/utils/config/environment.config";
 import { healthCheckDocument, registerHealthCheck } from "@src/app.healthCheck";
 import { appInfo } from "@src/app.info";
-import { appModules, appPreparations } from "@src/app.modules";
+import { appModules } from "@src/app.modules";
 
 // Shared by main.ts and the e2e tests, so the tests run the app with the
 // same setup as production
@@ -45,7 +45,6 @@ export const createApp = ({
 }: AppOptions): Promise<App> =>
   serveApi({
     modules,
-    prepare: appPreparations,
     override,
     trustProxy,
     prefix: apiPrefix,
