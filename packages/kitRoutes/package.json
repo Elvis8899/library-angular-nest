@@ -1,6 +1,6 @@
 {
   "name": "@elvis8899/kit-routes",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "An API's routes declared once with Zod, for the server that serves them and the client that calls them",
   "keywords": [
     "zod",

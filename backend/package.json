@@ -33,7 +33,7 @@
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1184.0",
-    "@elvis8899/kit-server": "^0.3.1",
+    "@elvis8899/kit-server": "^0.4.0",
     "@fastify/rate-limit": "^11.3.0",
     "@fastify/request-context": "^7.0.6",
     "@library/contracts": "workspace:*",
@@ -52,7 +52,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@elvis8899/kit-eslint-config": "^0.3.1",
+    "@elvis8899/kit-eslint-config": "^0.4.0",
     "@types/bcrypt": "^6.0.0",
     "@types/node": "^26.6.11",
     "@types/supertest": "^7.2.1",

@@ -1,5 +1,21 @@
 # @elvis8899/kit-eslint-config
 
+## 0.4.0
+
+### Minor Changes
+
+- 4830ee9: Presets for what an app is: `kitOxlintConfig({ preset: "server" })` brings a kit-server app's bans (`@nestjs/*`, `nestjs-pino`, `reflect-metadata`), `noTypeAssertions` and its relaxations (`no-unsafe-member-access` with optional chaining, `no-unused-vars` ignoring `_` names, `no-extraneous-class` and `no-unsafe-class-instance-assignment` off); `{ preset: "angular" }` brings angular-eslint's recommended TypeScript rules (its plugin as a JS plugin; `angular-eslint`, an optional peer, installed), `HttpClient` only through `ApiService`, `**/*.spec.ts` as spec files, names checked in `.ts` and `.html`, the Angular idioms the strict rules refuse and the `app` selectors. The app's options add to a preset's bans, spec files and plugins, and win over its rules. `@elvis8899/kit-eslint-config/angularTemplates`: `kitAngularTemplates()`, the ESLint config for what Oxlint can't parse, angular-eslint's template and accessibility rules on the `.html` files and inline templates (through `createProcessor()`, not the deprecated `processInlineTemplates`). `kitConfig` stays, the ESLint config the Oxlint rules are generated from; the README leads with the presets, installs with `bun add`, and no longer shows a Nest example.
+
+  To migrate an app (nothing breaks if it doesn't):
+
+  - `backend/oxlint.config.mts`: `preset: "server"`, and delete `noTypeAssertions`, the Nest `restrictedImports` and the four rules above; keep `ignores`, `naming` and `overrides`.
+  - `frontend/oxlint.config.mts`: `preset: "angular"`, and delete the `angularRules` built from `angular.configs.tsRecommended` (and its `angular-eslint` import), `jsPlugins`, the `HttpClient` path in `restrictedImports`, `"**/*.spec.ts"` from `specFiles`, `extensions` from `naming`, and the rules the preset brings; keep the overrides (the specs' `oxlintRestrictedImports()`, the scripts).
+  - `frontend/eslint.config.mts`: `export default kitAngularTemplates();` from `@elvis8899/kit-eslint-config/angularTemplates`.
+
+- c53f4a8: Move every kit package to 0.4.0 together, in every `package.json` that lists one (the backend's, the frontend's and the contracts package's), in one commit, then check `bun pm ls --all` shows one kit-routes: a kit-server 0.4 beside contracts still on kit-routes 0.3 installs two copies of its named contracts' registry, and Swagger's `$ref`s point nowhere. An app on an older version applies every release's migration on the way, 0.3.1's plugin majors included (`@fastify/rate-limit` 11, `@fastify/swagger-ui` 6): the steps are in the repository's `packages/README.md`, "Upgrading an app".
+
+  kit-angular's peer on kit-routes, and kit-angular-testing's on kit-angular and kit-routes, are `^0.4.0`, no longer `>=0.1.0 <1.0.0`: 0.4.0 imports types only kit-routes 0.4.0 has, which with `skipLibCheck` an older one would have turned into `any` without an error. Each later minor moves them with it (`^0.5.0`), so the installer warns until the kit packages match.
+
 ## 0.3.1
 
 No changes in this release.

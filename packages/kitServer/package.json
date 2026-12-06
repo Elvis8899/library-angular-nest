@@ -1,6 +1,6 @@
 {
   "name": "@elvis8899/kit-server",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "A typed API server on Fastify: kit-routes' route tables served by use cases, with a small container, run hooks, domain events and errors, repository ports, a login's sessions and Prisma helpers",
   "keywords": [
     "fastify",
@@ -56,7 +56,7 @@
     "prepack": "tsc6 --build"
   },
   "dependencies": {
-    "@elvis8899/kit-routes": "^0.3.1",
+    "@elvis8899/kit-routes": "^0.4.0",
     "@fastify/helmet": "^13.2.1",
     "@fastify/multipart": "^10.1.9",
     "@fastify/rate-limit": "^11.3.0",
