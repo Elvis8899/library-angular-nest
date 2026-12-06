@@ -79,4 +79,63 @@ describe("AccessVersions", () => {
       executeTask(new AccessVersions(rows).changed(["user-1"])),
     ).resolves.toBeUndefined();
   });
+
+  it("Should tell its listeners which logins' access changed, after announcing", async () => {
+    const { rows, versions, announce } = setUp();
+    const heard: unknown[] = [];
+    versions.watch((change) =>
+      heard.push([change, announce.mock.calls.length]),
+    );
+    rows.versions.set("user-1", 1);
+
+    await executeTask(versions.changed(["user-1"]));
+    await executeTask(versions.ended(["user-1", "user-2"]));
+
+    expect(heard).toEqual([
+      [{ userIds: ["user-1"], reason: "accessChanged" }, 1],
+      [{ userIds: ["user-1", "user-2"], reason: "ended" }, 2],
+    ]);
+    // Ended: held as any change
+    expect(await isCurrent(versions, 1)).toBe(true);
+  });
+
+  it("Should tell its listeners even when the announcement fails", async () => {
+    const rows = new AccessVersionRows();
+    const failure = new Error("announce");
+    const versions = new AccessVersions(rows, () => TE.left(failure));
+    const listener = vi.fn();
+    versions.watch(listener);
+
+    await expect(executeTask(versions.ended(["user-1"]))).rejects.toBe(failure);
+    expect(listener).toHaveBeenCalledWith({
+      userIds: ["user-1"],
+      reason: "ended",
+    });
+  });
+
+  it("Should go on telling the others when a listener throws", async () => {
+    const { versions } = setUp();
+    const after = vi.fn();
+    versions.watch(() => {
+      throw new Error("listener");
+    });
+    versions.watch(after);
+
+    await executeTask(versions.ended(["user-1"]));
+
+    expect(after).toHaveBeenCalledTimes(1);
+  });
+
+  it("Should tell neither a listener that stopped, nor anyone of what's only held or of nobody", async () => {
+    const { versions } = setUp();
+    const listener = vi.fn();
+    const stop = versions.watch(listener);
+
+    await executeTask(versions.hold(["user-1"]));
+    await executeTask(versions.ended([]));
+    stop();
+    await executeTask(versions.ended(["user-1"]));
+
+    expect(listener).not.toHaveBeenCalled();
+  });
 });

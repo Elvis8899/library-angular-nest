@@ -42,6 +42,8 @@ describe("[Unit] Update User", () => {
   it("Should update user if user is valid", async () => {
     // Given a potentially valid user
     const userDTO = userBuilder.buildCreateDTO();
+    const told = vi.fn();
+    ctx.accessVersions.watch(told);
 
     //When we update it
     const resultPromise = ctx.updateUserHandler.execute({
@@ -54,8 +56,12 @@ describe("[Unit] Update User", () => {
 
     const users = await executeTask(ctx.userRepository.findAll());
     expect(users.length).toEqual(1);
-    //And, its password new, ended its sessions
+    //And, its password new, ended its sessions, its sockets told
     expect(users[0]).toMatchObject({ tokenVersion: 1, accessVersion: 1 });
+    expect(told).toHaveBeenCalledWith({
+      userIds: [originalUserId],
+      reason: "ended",
+    });
   });
 
   it("Should update user without optional keys", async () => {
@@ -200,6 +206,8 @@ describe("[Unit] Update User", () => {
   it("Should outdate the access tokens, keeping the sessions, when the role changes", async () => {
     // Given a user whose access token is current
     await executeTask(ctx.accessVersions.isCurrent(originalUserId, 0));
+    const told = vi.fn();
+    ctx.accessVersions.watch(told);
     const { password: _, ...changes } = userBuilder
       .withRole(UserRoleEnum.Admin)
       .withCPF("")
@@ -214,5 +222,10 @@ describe("[Unit] Update User", () => {
     expect(
       await executeTask(ctx.accessVersions.isCurrent(originalUserId, 0)),
     ).toBe(false);
+    // Its sockets told its access changed, not that its sessions ended
+    expect(told).toHaveBeenCalledWith({
+      userIds: [originalUserId],
+      reason: "accessChanged",
+    });
   });
 });

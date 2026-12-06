@@ -1,5 +1,6 @@
 import { ApplicationRef } from "@angular/core";
 import { Credentials, ROLE } from "@app/models/credentials.entity";
+import { AppSession } from "@app/services/appSession.service";
 import { AuthenticationService } from "@app/services/authentication.service";
 import { CredentialsService } from "@app/services/credentials.service";
 import {
@@ -30,6 +31,7 @@ describe("LiveUpdatesService", () => {
   let spectator: SpectatorService<LiveUpdatesService>;
   let socket: FakeSocket;
   const refresh = vi.fn();
+  const end = vi.fn();
   const createService = createServiceFactory({
     service: LiveUpdatesService,
     providers: [
@@ -38,6 +40,7 @@ describe("LiveUpdatesService", () => {
         useFactory: () => (socket = new FakeSocket()),
       },
       { provide: AuthenticationService, useValue: { refresh } },
+      { provide: AppSession, useValue: { end } },
     ],
   });
 
@@ -58,6 +61,7 @@ describe("LiveUpdatesService", () => {
   beforeEach(() => {
     localStorage.clear();
     refresh.mockReset();
+    end.mockReset();
   });
 
   it("Should connect while logged in, sending the current access token", () => {
@@ -167,6 +171,76 @@ describe("LiveUpdatesService", () => {
     socket.serverSends("connect_error", new Error("Unauthorized"));
     expect(refresh).toHaveBeenCalledTimes(1);
     expect(socket.connect).toHaveBeenCalledTimes(1);
+    expect(end).not.toHaveBeenCalled();
+  });
+
+  it("Should end the session when the API refuses the refresh", () => {
+    refresh.mockReturnValue(
+      throwError(() => ({
+        message: "Sessão expirada",
+        code: "auth.sessionExpired",
+      })),
+    );
+    start();
+
+    socket.serverSends("connect_error", new Error("Unauthorized"));
+
+    expect(end).toHaveBeenCalledTimes(1);
+    expect(socket.connect).toHaveBeenCalledTimes(1);
+  });
+
+  describe("closed by the API", () => {
+    const closedByApi = () => {
+      socket.connected = false;
+      socket.serverSends("disconnect", "io server disconnect");
+    };
+
+    it("Should refresh and connect again when the user's access changed", () => {
+      refresh.mockReturnValue(of(credentialsOf("ana", "access-2")));
+      start();
+
+      closedByApi();
+
+      expect(refresh).toHaveBeenCalledTimes(1);
+      expect(socket.connect).toHaveBeenCalledTimes(2);
+      expect(socket.connected).toBe(true);
+      expect(end).not.toHaveBeenCalled();
+    });
+
+    it("Should go to the login page, not connect again, when the user's sessions ended", () => {
+      refresh.mockReturnValue(
+        throwError(() => ({
+          message: "Sessão expirada",
+          code: "auth.sessionExpired",
+        })),
+      );
+      start();
+
+      closedByApi();
+
+      expect(end).toHaveBeenCalledTimes(1);
+      expect(socket.connect).toHaveBeenCalledTimes(1);
+    });
+
+    it("Should not refresh again when connecting after it is refused", () => {
+      refresh.mockReturnValue(of(credentialsOf("ana")));
+      start();
+      socket.refuseNext("Unauthorized");
+
+      closedByApi();
+
+      expect(refresh).toHaveBeenCalledTimes(1);
+      expect(socket.connected).toBe(false);
+    });
+
+    it("Should leave alone a disconnection the API didn't ask for", () => {
+      start();
+
+      socket.serverSends("disconnect", "transport close");
+      socket.serverSends("disconnect", "io client disconnect");
+
+      expect(refresh).not.toHaveBeenCalled();
+    });
   });
 });
 

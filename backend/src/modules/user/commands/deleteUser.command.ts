@@ -41,7 +41,7 @@ export class DeleteUser extends Command(Input) {
 
       //Delete entity; its access tokens are refused from the next request
       RTE.tap((user) => perform(this.userRepository).deleteById(user.id)),
-      RTE.tap((user) => perform(this.accessVersions).changed([user.id])),
+      RTE.tap((user) => perform(this.accessVersions).ended([user.id])),
 
       RTE.tap(publishRTE(userDeleted)),
       RTE.tap(() => changedRTE({ resource: Resource.Users })),

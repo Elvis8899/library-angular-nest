@@ -56,7 +56,7 @@ export class DeactivateUser extends Command(Input) {
           at: user.updatedAt,
         }),
       ),
-      RTE.tap((user) => perform(this.accessVersions).changed([user.id])),
+      RTE.tap((user) => perform(this.accessVersions).ended([user.id])),
 
       RTE.tap(publishRTE(userDeactivated)),
       RTE.tap((user) => changedRTE({ resource: Resource.Users, key: user.id })),

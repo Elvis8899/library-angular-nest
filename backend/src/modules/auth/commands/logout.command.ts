@@ -30,7 +30,7 @@ export class LogoutCommand extends Command(Input) {
   protected pipeline({ userId }: Input) {
     return FPF.pipe(
       perform(this.userRepository).endSessions(userId),
-      RTE.chain(() => perform(this.accessVersions).changed([userId])),
+      RTE.chain(() => perform(this.accessVersions).ended([userId])),
     );
   }
 }

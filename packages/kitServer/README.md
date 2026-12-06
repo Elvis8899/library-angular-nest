@@ -146,7 +146,8 @@ Domain errors register their codes when their classes load: a route listing a co
 `@elvis8899/kit-server/sessions` holds a login's tokens from its first to its last, in one session model:
 
 - **Refresh sessions.** A login starts one; its refresh tokens are single-use, each refresh replacing the session's jti (`ver`, the account's token version, `sid` and `jti` in the token). A token used again ends the whole session, since it may have been stolen. But the token a refresh just replaced refreshes once more for a minute (`refreshGraceMs`): the answer carrying its successor may have been lost, or the tab reloaded, and the browser sends it again. The grace counts from the first rotation, and only from the session it belongs to.
-- **Access versions.** Access tokens carry the account's access version (`av`; a token without one counts as 0). Every request's check and every socket's handshake hold it to the account's current one, which `AccessVersions` keeps in memory, reading the store only for an account it doesn't hold or a token that doesn't match. An outdated token is the app's `accessChanged` error, a coded 401 on which the client refreshes and tries again: a change of the account's access (its role, its permissions) reaches its tabs without logging anyone out. Ending the sessions (logout, deactivation, a new password) moves both versions, so the refresh fails too. **One API process**: each write that moves a version tells `AccessVersions.changed(ids)` once done, and another process's copy would go on holding the old version.
+- **Access versions.** Access tokens carry the account's access version (`av`; a token without one counts as 0). Every request's check and every socket's handshake hold it to the account's current one, which `AccessVersions` keeps in memory, reading the store only for an account it doesn't hold or a token that doesn't match. An outdated token is the app's `accessChanged` error, a coded 401 on which the client refreshes and tries again: a change of the account's access (its role, its permissions) reaches its tabs without logging anyone out. Ending the sessions (logout, deactivation, a new password) moves both versions, so the refresh fails too. **One API process**: each write that moves a version tells `AccessVersions` once done, `ended(ids)` when it ended the sessions and `changed(ids)` when only the access changed, and another process's copy would go on holding the old version.
+- **Open sockets.** A socket's handshake (`Sessions.handshake`) checks its access token as a request's check does, and `SocketSessions` keeps it from then (`opened(socket, claims)`, once it joined its rooms) to its disconnection (`closed(socket, userId)`). When its login's versions move, `AccessVersions` tells its listeners (`watch`, after holding the new versions and the app's `announce`), and `SocketSessions` closes that login's sockets: an ended session's, whose client, refused a refresh, goes to the login page, and a changed access's, whose client refreshes and connects again, checked at the handshake and joining the rooms of its new access. A socket is anything with `disconnect(close?)` (Socket.IO's `Socket` as it is), so the kit takes no socket library. An access token expiring while its socket is open closes nothing: every change of the login's sessions or access does, and the client refreshes at its next request.
 
 What the kit owns: `JwtService` (HS256 over jsonwebtoken, a call's options over the defaults), the token pair and its claims, the rotation with its grace (`rotatedSession` for a store in memory, `rotationUpdates` for one in a database, as two conditional `updateMany`s), the access check (`Sessions.verifyAccess`), which `AccessTokenCheck` (a `RouteCheck`) and `Sessions.handshake` both ask. What the app keeps: its accounts (finding them, who may log in or refresh, the password), its claims, what moves their versions, the two stores' adapters, its routes, contracts and use cases.
 
@@ -180,14 +181,19 @@ FPF.pipe(
     RTE.chainW((user) => perform(this.sessions).rotate(claims, sessionAccountOf(user))),
   )),
 );
-// logout, or any change of access: the app's write, then the process told
-FPF.pipe(perform(this.users).endSessions(userId), RTE.chain(() => perform(this.accessVersions).changed([userId])));
-// the socket's handshake
+// logout (and deactivation, a new password, a deletion): the app's write, then the process told; a change of access alone, changed([userId])
+FPF.pipe(perform(this.users).endSessions(userId), RTE.chain(() => perform(this.accessVersions).ended([userId])));
+// the socket's handshake, then the socket kept until it disconnects: closed when its login's sessions end or access changes
 const user = await sessions.handshake<Claims>(socket.handshake.auth); // a 401 unless current
+socket.on("disconnect", () => socketSessions.closed(socket, user.sub));
+await socket.join(roomsOf(user));
+await socketSessions.opened(socket, user); // false: closed, its access moved during the handshake
 ```
 
 - `RefreshSessionStore`: `create(session)`, `rotate(rotation)` (atomically, from the current jti, or from the previous one replaced since `reusableSince`; false otherwise), `deleteById(id)`, `deleteExpired(userId, now)`. Its table needs `id`, `userId`, `currentJti`, `previousJti` and `rotatedAt` (nullable) and `expiresAt`. `MemoryRefreshSessions` (`/testing`) is the specs' store.
 - `AccessVersionStore`: `versionsOf(userIds)`, the current versions, an account that doesn't exist left out; the app's adapter reads a column of its accounts, which its own writes move.
+- `AccessVersions`: `isCurrent(id, version)`, `ended(ids)` and `changed(ids)` (the new versions held, announced, then told to the listeners, `{ userIds, reason: "ended" | "accessChanged" }`), `hold(ids)` (held only: nothing announced, no socket closed), `watch(listener)` (an unsubscribe function back).
+- `SocketSessions`: `opened(socket, claims)`, `closed(socket, userId)`; built by `sessionProviders`, on its `AccessVersions`. An app that would rather re-check a socket in place than close it listens with `AccessVersions.watch` itself.
 - `Sessions`: `start(account)`, `refreshClaims(token)`, `rotate(claims, account)` (refused when the token is another account's, its `ver` is past, or it was used before), `verifyAccess(token)` (`current`, `outdated` or `invalid`), `handshake(auth)`, `errors`. Times come from the app's `Clock`, ids from `RealUUIDGeneratorService`.
 
 ## Repositories

@@ -97,18 +97,22 @@ export class UpdateUser extends Command(Input) {
       RTE.tap(({ after }) => perform(this.userRepository).save(after)),
 
       //A new password ends the sessions; a change of what the tokens say
-      //(the email, the role) has them refreshed, the user staying logged in
+      //(the email, the role) has them refreshed, the user staying logged in.
+      //Either way the user's open sockets close (AccessVersions)
       RTE.tap(({ before, after }) =>
         endsSessions(before, after)
-          ? perform(this.userRepository).endSessions(after.id)
+          ? FPF.pipe(
+              perform(this.userRepository).endSessions(after.id),
+              RTE.chain(() => perform(this.accessVersions).ended([after.id])),
+            )
           : changesAccess(before, after)
-            ? perform(this.userRepository).outdateAccess(after.id)
+            ? FPF.pipe(
+                perform(this.userRepository).outdateAccess(after.id),
+                RTE.chain(() =>
+                  perform(this.accessVersions).changed([after.id]),
+                ),
+              )
             : RTE.right(undefined),
-      ),
-      RTE.tap(({ before, after }) =>
-        endsSessions(before, after) || changesAccess(before, after)
-          ? perform(this.accessVersions).changed([after.id])
-          : RTE.right(undefined),
       ),
 
       RTE.map(({ after }) => after),

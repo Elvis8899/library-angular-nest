@@ -12,6 +12,7 @@ describe("The package's sessions entry", () => {
         "RefreshClaims",
         "RefreshSessionStore",
         "Sessions",
+        "SocketSessions",
         "bearerToken",
         "jwtOptionsOf",
         "refreshGraceMs",

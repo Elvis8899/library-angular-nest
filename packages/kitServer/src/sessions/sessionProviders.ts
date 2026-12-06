@@ -9,6 +9,7 @@ import { AccessVersions, AccessVersionStore } from "./accessVersions.js";
 import { JwtService } from "./jwtService.js";
 import { RefreshSessionStore } from "./refreshSessions.js";
 import { jwtOptionsOf, Sessions, type SessionOptions } from "./sessions.js";
+import { SocketSessions } from "./socketSessions.js";
 
 /** The sessions' options, and what announces a change of access. */
 export interface SessionProviderOptions extends SessionOptions {
@@ -21,7 +22,8 @@ export interface SessionProviderOptions extends SessionOptions {
 /**
  * The sessions' providers, for the module that logs users in: `JwtService`
  * (the access tokens' secret, audience, issuer and lifetime by default),
- * `AccessVersions`, `Sessions` and `AccessTokenCheck`. They take the app's
+ * `AccessVersions`, `Sessions`, `AccessTokenCheck` and `SocketSessions`
+ * (the open sockets, closed when their login's versions move). They take the app's
  * `RefreshSessionStore` and `AccessVersionStore` adapters, its `Clock`,
  * `RealUUIDGeneratorService` and `DomainEventPublisher`.
  */
@@ -54,4 +56,5 @@ export const sessionProviders = ({
       new Sessions(options, jwt, store, versions, clock, uuids),
   ),
   AccessTokenCheck,
+  SocketSessions,
 ];

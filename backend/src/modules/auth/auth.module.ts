@@ -20,8 +20,9 @@ const repositories = [
 const providers: readonly Provider[] = [
   ...commands,
   // The kit's sessions: AccessTokenCheck, every route's first check but a
-  // public one's, and Sessions, whose handshake the sockets ask too
-  // (liveUpdates); AccessVersions, which the user module tells of a change
+  // public one's, and Sessions, whose handshake the sockets ask too, and
+  // SocketSessions, which closes them (liveUpdates); AccessVersions, which
+  // the user module tells of a change
   ...authSessionProviders,
   ...repositories,
 ];

@@ -1,5 +1,5 @@
 import { injectable } from "@elvis8899/kit-server";
-import { Sessions } from "@elvis8899/kit-server/sessions";
+import { Sessions, SocketSessions } from "@elvis8899/kit-server/sessions";
 import { LIVE_UPDATES_PATH, LiveUpdateEvents } from "@library/contracts";
 import { roomsFor, roomsOf } from "@modules/liveUpdates/socketRooms";
 import {
@@ -31,12 +31,17 @@ export type AuthenticatedSocket = Socket<
  * The live updates: socket.io on the API's own HTTP server, at
  * LIVE_UPDATES_PATH, telling each client's rooms what changed (its
  * module's subscriptions). Same origin as the API (nginx in production,
- * the dev server's proxy), so no CORS.
+ * the dev server's proxy), so no CORS. A socket closes when its user's
+ * sessions end or access changes (the kit's SocketSessions): the client
+ * refreshes, and connects again or goes to the login page.
  */
 export class SocketGateway {
   private server!: SocketServer;
 
-  constructor(private readonly sessions: Sessions) {}
+  constructor(
+    private readonly sessions: Sessions,
+    private readonly sockets: SocketSessions,
+  ) {}
 
   /** Serves the sockets on the API's server, before it listens. */
   attach(httpServer: HttpServer): void {
@@ -73,8 +78,15 @@ export class SocketGateway {
     });
   }
 
+  // Kept from its rooms to its disconnection, and closed if its user's
+  // access moved while it connected
   async handleConnection(client: AuthenticatedSocket): Promise<void> {
-    await client.join(roomsOf(client.data.user));
+    const { user } = client.data;
+    client.on("disconnect", () => {
+      this.sockets.closed(client, user.sub);
+    });
+    await client.join(roomsOf(user));
+    await this.sockets.opened(client, user);
   }
 
   handleResourceChanged(change: ResourceChange): void {
@@ -85,4 +97,4 @@ export class SocketGateway {
     );
   }
 }
-injectable(SocketGateway, [Sessions]);
+injectable(SocketGateway, [Sessions, SocketSessions]);

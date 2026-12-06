@@ -77,7 +77,7 @@ describe("[Unit] JWT verification", () => {
   it("Should refuse with auth.accessChanged a token from before the sessions ended", async () => {
     const { accessToken } = await login();
     await executeTask(ctx.users.endSessions(user.id));
-    await executeTask(ctx.accessVersions.changed([user.id]));
+    await executeTask(ctx.accessVersions.ended([user.id]));
 
     await expect(
       ctx.check.check(withToken(accessToken)),

@@ -1,5 +1,5 @@
 import { FPF } from "@elvis8899/kit-server";
-import { Sessions } from "@elvis8899/kit-server/sessions";
+import { Sessions, SocketSessions } from "@elvis8899/kit-server/sessions";
 import {
   SocketGateway,
   SocketServer,
@@ -22,6 +22,10 @@ describe("[Unit] Socket gateway", () => {
     role: UserRoleEnum.Admin,
   });
   const sessionHandshake = vi.fn(() => Promise.resolve(user));
+  const sockets = {
+    opened: vi.fn(() => Promise.resolve(true)),
+    closed: vi.fn(),
+  };
   const toRooms = { emit: vi.fn() };
   const server = { use: vi.fn(), emit: vi.fn(), to: vi.fn(() => toRooms) };
   let gateway: SocketGateway;
@@ -30,6 +34,7 @@ describe("[Unit] Socket gateway", () => {
     vi.clearAllMocks();
     gateway = new SocketGateway(
       FPF.unsafeCoerce<object, Sessions>({ handshake: sessionHandshake }),
+      FPF.unsafeCoerce<typeof sockets, SocketSessions>(sockets),
     );
     Object.assign(gateway, { server });
   });
@@ -63,12 +68,22 @@ describe("[Unit] Socket gateway", () => {
     expect(error?.message).toBe("Unauthorized");
   });
 
-  it("Should join the rooms of the token's role on connection", async () => {
+  it("Should join the rooms of the token's role on connection, then keep the socket until it disconnects", async () => {
     const join = vi.fn();
+    const handlers = new Map<string, () => void>();
+    const client = {
+      data: { user },
+      join,
+      on: (event: string, handler: () => void) => handlers.set(event, handler),
+    };
 
-    await gateway.handleConnection(FPF.unsafeCoerce({ data: { user }, join }));
+    await gateway.handleConnection(FPF.unsafeCoerce(client));
 
     expect(join).toHaveBeenCalledWith(["admins"]);
+    expect(sockets.opened).toHaveBeenCalledWith(client, user);
+    expect(sockets.closed).not.toHaveBeenCalled();
+    handlers.get("disconnect")?.();
+    expect(sockets.closed).toHaveBeenCalledWith(client, "user-id");
   });
 
   it("Should send the admins' change to their room", () => {
