@@ -4,12 +4,15 @@ import {
   rotatedSession,
   type RefreshSession,
   type SessionRotation,
-} from "../sessions/refreshSessions.js";
+} from "./refreshSessions.js";
 
 /**
  * The refresh sessions in memory, doing what a database's adapter does
- * (`rotatedSession`'s rule): the specs' `RefreshSessionStore`. `find`
- * reads a session, which the port doesn't.
+ * (`rotatedSession`'s rule): the specs' `RefreshSessionStore`, and the fake
+ * an app's port binding names beside its database adapter
+ * (`portBinding({ port: RefreshSessionStore, real, fake:
+ * MemoryRefreshSessions })`), which is why it lives in `/sessions` and not
+ * only in `/testing`. `find` reads a session, which the port doesn't.
  */
 export class MemoryRefreshSessions extends RefreshSessionStore {
   private readonly sessions = new Map<string, RefreshSession>();

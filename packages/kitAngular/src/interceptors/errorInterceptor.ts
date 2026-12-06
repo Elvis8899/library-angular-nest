@@ -74,7 +74,9 @@ export abstract class SessionRecovery {
   /** Coded refusals that new tokens fix, on the first try or the retried
    * one, by code (`auth.passwordChangeRequired`: the new password asked
    * over the page). The request goes again with the tokens, and fails with
-   * the refusal when they're undefined. None by default. */
+   * the refusal when they're undefined. None by default. An app's override
+   * is typed `SessionRecovery["renewals"]`, so its keys are still checked
+   * against the app's error codes. */
   readonly renewals: Partial<
     Record<ErrorCode, () => Observable<RenewedAccess | undefined>>
   > = {};

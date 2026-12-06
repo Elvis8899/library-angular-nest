@@ -3,7 +3,14 @@ import { executeTask } from "../application/executeTask.js";
 import { TE } from "../application/monads.js";
 import { AccessVersionRows, sessionsContainer } from "../specHelpers.js";
 import { AccessVersions } from "./accessVersions.js";
-import { SocketSessions, type SessionSocket } from "./socketSessions.js";
+import {
+  sessionRoom,
+  sessionRoomsOf,
+  SocketSessions,
+  toUsers,
+  userRoom,
+  type SessionSocket,
+} from "./socketSessions.js";
 
 // A socket as Socket.IO's server holds it: connected until disconnected
 const socketOf = (connected = true) => {
@@ -173,5 +180,99 @@ describe("SocketSessions", () => {
     await executeTask(ctx.container.get(AccessVersions).ended(["user-1"]));
 
     expect(socket.disconnect).toHaveBeenCalledWith(true);
+  });
+
+  it("Should join a socket to its login's and its session's rooms as it keeps it", async () => {
+    const { sockets } = setUp();
+    const joined: string[][] = [];
+    const socket = {
+      ...socketOf(),
+      join: vi.fn((rooms: string[]) => {
+        joined.push(rooms);
+        return Promise.resolve();
+      }),
+    };
+    const old = { ...socketOf(), join: vi.fn() };
+
+    expect(
+      await Promise.all([
+        sockets.opened(socket, { sub: "user-1", av: 0, sid: "session-1" }),
+        sockets.opened(old, { sub: "user-1", av: 0 }),
+      ]),
+    ).toEqual([true, true]);
+
+    expect(joined).toEqual([["user:user-1", "session:session-1"]]);
+    expect(old.join).toHaveBeenCalledWith(["user:user-1"]);
+  });
+
+  it("Should not keep a socket that closed while it joined its rooms", async () => {
+    const { versions, sockets } = setUp();
+    const socket = socketOf();
+    const joining = {
+      ...socket,
+      get connected() {
+        return socket.connected;
+      },
+      join: vi.fn(() => {
+        socket.connected = false;
+      }),
+    };
+
+    expect(await sockets.opened(joining, { sub: "user-1", av: 0 })).toBe(false);
+    await executeTask(versions.ended(["user-1"]));
+
+    expect(socket.disconnect).not.toHaveBeenCalled();
+  });
+});
+
+describe("The sockets' rooms", () => {
+  it("Should name a login's room and a session's", () => {
+    expect([userRoom("u1"), sessionRoom("s1")]).toEqual([
+      "user:u1",
+      "session:s1",
+    ]);
+    expect(sessionRoomsOf({ sub: "u1", sid: "s1" })).toEqual([
+      "user:u1",
+      "session:s1",
+    ]);
+    expect(sessionRoomsOf({ sub: "u1" })).toEqual(["user:u1"]);
+  });
+
+  // A socket server's broadcast, as Socket.IO's: to rooms, then but some
+  interface Broadcast {
+    rooms: string[];
+    but: string[];
+    except: (room: string) => Broadcast;
+  }
+  const broadcastOf = (rooms: string[], but: string[]): Broadcast => ({
+    rooms,
+    but,
+    except: (room) => broadcastOf(rooms, [...but, room]),
+  });
+  const serverOf = () => ({
+    server: { to: vi.fn((rooms: string[]) => broadcastOf(rooms, [])) },
+  });
+
+  it("Should send to the logins' rooms, but the spared session's", () => {
+    const { server } = serverOf();
+
+    expect(
+      toUsers(server, ["u1", "u2"], { except: { sid: "s1" } }),
+    ).toMatchObject({ rooms: ["user:u1", "user:u2"], but: ["session:s1"] });
+    expect(toUsers(server, ["u1"])).toMatchObject({
+      rooms: ["user:u1"],
+      but: [],
+    });
+    // A token from before access tokens carried their session spares none
+    expect(
+      toUsers(server, ["u1"], { except: { sid: undefined } }),
+    ).toMatchObject({ rooms: ["user:u1"], but: [] });
+  });
+
+  it("Should send nowhere for no logins, where a server's to([]) would send to all", () => {
+    const { server } = serverOf();
+
+    expect(toUsers(server, [])).toBeUndefined();
+    expect(server.to).not.toHaveBeenCalled();
   });
 });

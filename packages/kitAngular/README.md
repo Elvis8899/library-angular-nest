@@ -81,6 +81,12 @@ export class AppSession extends SessionRecovery {
   private readonly _credentials = inject(CredentialsService);
   private readonly _authentication = inject(AuthenticationService);
   private readonly _router = inject(Router);
+  private readonly _passwordChange = inject(PasswordChangeDialog);
+
+  // Typed as the kit's, so each key is still checked against the app's error codes
+  override readonly renewals: SessionRecovery["renewals"] = {
+    "auth.passwordChangeRequired": () => this._passwordChange.ask(),
+  };
 
   refresh() {
     return this._credentials.credentials?.refreshToken ? this._authentication.refresh() : null;
@@ -94,10 +100,10 @@ export class AppSession extends SessionRecovery {
 
 Each option and each of the session's methods runs in the interceptor's injection context, so it can `inject`.
 
-- `authInterceptor`: the token as `Authorization: Bearer`, the language (its first two letters) as `Accept-Language`, `Content-Language` and `lang`; a request with a `noauth` header goes as it is. A read (GET) of the same URL as one in flight shares it, so two screens loading one record send one request; writes always go (one at a time per screen is `injectSaving`'s), and the reads in flight are the injector's (`ReadsInFlight`), not the module's.
+- `authInterceptor`: the token as `Authorization: Bearer`, the language (its first two letters) as `Accept-Language`, `Content-Language` and `lang`; a request with a `noauth` header goes as it is. A read (GET) of the same URL as one in flight shares it, so two screens loading one record send one request; writes always go (one at a time per screen is `injectSaving`'s), and the reads in flight are the injector's (`ReadsInFlight`), not the module's: a spec that builds the app's providers (an `appConfig` spec) and calls `HttpTestingController.verify()` sees the reads its startup sent in that injector, and expects or flushes them first.
 - `errorInterceptor`: the API's refusals, recovered in one order the kit owns, the app's `SessionRecovery` (its `session`) answering each step:
   1. a read (GET) lost on the way is tried again: twice with no answer, up to five times on a proxy's 502/503/504 (`retryReads: false` turns it off). With `retryRefresh: true`, a refresh (the API's `refresh`) too: only with an API that takes the refresh token it just replaced again for a while (kit-server's sessions), as elsewhere a refresh it did receive, sent again, ends the session;
-  2. a coded refusal in the session's `renewals` (`"auth.passwordChangeRequired": () => passwordDialog.ask()`): its tokens, and the request once more with them;
+  2. a coded refusal in the session's `renewals` (`"auth.passwordChangeRequired": () => passwordDialog.ask()`): its tokens, and the request once more with them. Type the override as `SessionRecovery["renewals"]`, as above: a type of its own (or none, inferred from the object) would no longer check its keys against the app's error codes;
   3. a 401: new tokens (`refresh()`), or when the refresh fails `loginAgain(request)` (a login over the page, which keeps what the screen holds; it gets the request, to skip logging out), and the request once more with them;
   4. the request sent again isn't refreshed again: only a renewal its refusal asks for is answered; and after a 401 with the session's `accessChangedCode` (`"auth.accessChanged"`, kit-server's sessions), a guard's 403 calls `lostAccess()` (home, and the error the request fails with) instead of ending the session. After any other 401 a guard's 403 still ends it;
   5. what's left fails: a 401, or a 403 without a `code` (a guard's), ends the session (`end()`), but on login and refresh (`isAuthRequest`: by default the API's own, `API_URL` + `/login` and `/refresh` exactly, so a route like `users/me/login` refreshes as any other), whose callers decide; the caller gets the API's error with its `messages` in `language`, else `fallbackLanguage` (`inLanguage`), else as it came, or as `errorOf` makes it for an app that writes its texts itself (`errors.<code>`), and `unknownError()` for an answer that isn't the API's JSON.
@@ -106,24 +112,25 @@ Each option and each of the session's methods runs in the interceptor's injectio
 
 ## Screens' building blocks
 
-| Export                                                |                                                                                                                                                          |
-| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `injectSaving(log)`                                   | A save's requests, one at a time, a signal true meanwhile; a failure logged and its message shown through `ErrorNotifier`, unless `refused` takes it.    |
-| `ErrorNotifier`                                       | Where failures' messages go: the app provides it, `{ provide: ErrorNotifier, useExisting: NotificationService }` (a class with `errorMessage(message)`). |
-| `reportError(log, notify)`, `orNull(log, notify?)`    | A failed request logged and shown; a load that fails as null.                                                                                            |
-| `isChangedMeanwhile(error)`                           | The API refused a write because another save got there first (kit-server's `changedMeanwhileError`): reload before trying again.                         |
-| `Logger`, `LogLevel`                                  | A console logger by source; `Logger.enableProductionMode()` keeps warnings and errors; `Logger.outputs` for more outputs.                                |
-| `img[appAuthSrc]`                                     | `AuthSrcDirective`: an image behind the token, loaded through the interceptors and shown from an object URL, `fallback` meanwhile or when it fails.      |
-| `objectUrlOf(blob)`                                   | A blob signal's object URL, freed when it changes and when the component goes.                                                                           |
-| `*matCellDef="let row; dataSource: data"`             | `CellDefDirective`: a mat-table cell's row typed from the table's data.                                                                                  |
-| `[appTemplateContext]`, `templateContext<C>()`        | `TemplateContextDirective`: an `<ng-template>`'s `let-` variables typed.                                                                                 |
-| `injectIsSmallScreen()`, `smallScreenQuery`           | Whether the window is narrower than 768px, following resizes.                                                                                            |
-| `injectListLimit(max)`, `provideListLimit(n)`         | How many rows a long list draws; a spec lowers it for every list.                                                                                        |
-| `offered(entries, chosen)`                            | What a picker offers: the active entries plus those already chosen.                                                                                      |
-| `startFrom(record)`                                   | A form's starting values from the record it edits, or blanks.                                                                                            |
-| `pastedRows(text)`                                    | Rows pasted from a spreadsheet.                                                                                                                          |
-| `ExplicitRouteReuseStrategy`                          | Reuses a route's component when its config or component is the same.                                                                                     |
-| `button[appBusy]` (`@elvis8899/kit-angular/material`) | `BusyDirective`: a Material spinner over a button's label while its request runs.                                                                        |
+| Export                                                |                                                                                                                                                           |
+| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `injectSaving(log)`                                   | A save's requests, one at a time, a signal true meanwhile; a failure logged and its message shown through `ErrorNotifier`, unless `refused` takes it.     |
+| `ErrorNotifier`                                       | Where failures' messages go: the app provides it, `{ provide: ErrorNotifier, useExisting: NotificationService }` (a class with `errorMessage(message)`).  |
+| `reportError(log, notify)`, `orNull(log, notify?)`    | A failed request logged and shown; a load that fails as null.                                                                                             |
+| `isApiRefusal(error)`                                 | The error is the API's refusal (its body, with a `code`), not a request that never reached it: a refresh it refused ends the session, a lost one may not. |
+| `isChangedMeanwhile(error)`                           | The API refused a write because another save got there first (kit-server's `changedMeanwhileError`): reload before trying again.                          |
+| `Logger`, `LogLevel`                                  | A console logger by source; `Logger.enableProductionMode()` keeps warnings and errors; `Logger.outputs` for more outputs.                                 |
+| `img[appAuthSrc]`                                     | `AuthSrcDirective`: an image behind the token, loaded through the interceptors and shown from an object URL, `fallback` meanwhile or when it fails.       |
+| `objectUrlOf(blob)`                                   | A blob signal's object URL, freed when it changes and when the component goes.                                                                            |
+| `*matCellDef="let row; dataSource: data"`             | `CellDefDirective`: a mat-table cell's row typed from the table's data.                                                                                   |
+| `[appTemplateContext]`, `templateContext<C>()`        | `TemplateContextDirective`: an `<ng-template>`'s `let-` variables typed.                                                                                  |
+| `injectIsSmallScreen()`, `smallScreenQuery`           | Whether the window is narrower than 768px, following resizes.                                                                                             |
+| `injectListLimit(max)`, `provideListLimit(n)`         | How many rows a long list draws; a spec lowers it for every list.                                                                                         |
+| `offered(entries, chosen)`                            | What a picker offers: the active entries plus those already chosen.                                                                                       |
+| `startFrom(record)`                                   | A form's starting values from the record it edits, or blanks.                                                                                             |
+| `pastedRows(text)`                                    | Rows pasted from a spreadsheet.                                                                                                                           |
+| `ExplicitRouteReuseStrategy`                          | Reuses a route's component when its config or component is the same.                                                                                      |
+| `button[appBusy]` (`@elvis8899/kit-angular/material`) | `BusyDirective`: a Material spinner over a button's label while its request runs.                                                                         |
 
 The directives keep the `app` prefix the apps' templates already use.
 

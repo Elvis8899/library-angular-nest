@@ -15,6 +15,7 @@ export {
   type EndedOptions,
   type SparedSession,
 } from "./accessVersions.js";
+export { ClaimCheck, type ClaimRequest } from "./claimCheck.js";
 export {
   JwtService,
   type JwtClaimOptions,
@@ -22,6 +23,7 @@ export {
   type JwtSignOptions,
   type JwtVerifyOptions,
 } from "./jwtService.js";
+export { MemoryRefreshSessions } from "./memoryRefreshSessions.js";
 export {
   RefreshSessionStore,
   rotatedSession,
@@ -42,12 +44,18 @@ export {
   type AccessClaims,
   type SessionAccount,
   type SessionErrors,
+  type SessionHandshake,
   type SessionOptions,
   type SessionSettings,
   type SessionTokens,
 } from "./sessions.js";
 export {
   SocketSessions,
+  sessionRoom,
+  sessionRoomsOf,
+  toUsers,
+  userRoom,
+  type RoomSender,
   type SessionSocket,
   type SocketClaims,
 } from "./socketSessions.js";

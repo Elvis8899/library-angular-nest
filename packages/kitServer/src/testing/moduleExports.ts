@@ -9,7 +9,9 @@ export interface ModuleExports {
 /**
  * The exports of every file under `dir` (its subfolders' too) whose path
  * there matches `pattern`, each loaded by the app, so its own module
- * loader and aliases resolve it, given the path without its extension:
+ * loader and aliases resolve it, given the path without its extension (under
+ * Vite, the template's `import()` takes a `@vite-ignore` comment before its
+ * argument, the README's example, or Vite warns it can't analyse it):
  *
  *   moduleExports({
  *     dir: "src/modules",

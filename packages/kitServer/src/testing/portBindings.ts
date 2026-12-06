@@ -13,7 +13,9 @@ const isPortBinding = (value: unknown): value is PortBinding =>
  * Every port binding the app declares (`portBinding(…)`), from the files
  * under `dir` whose path matches `pattern`, each loaded by the app, so its
  * own module loader and aliases resolve it; one binding exported twice is
- * one. The harnesses bind them, so neither lists the ports:
+ * one. Under Vite (Vitest), the template's `import()` takes a `@vite-ignore`
+ * comment before its argument (the README's example), or Vite warns it
+ * can't analyse it. The harnesses bind them, so neither lists the ports:
  *
  *   findPortBindings({
  *     dir: "src/modules",

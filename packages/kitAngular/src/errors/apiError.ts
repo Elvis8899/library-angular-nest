@@ -36,6 +36,18 @@ export const detailsOf = <
 };
 
 /**
+ * Whether the error is the API's refusal, as the error interceptor passes
+ * it on: its body, with its `code` (a refresh refused: the session ended),
+ * unlike a request that didn't reach it (no connection, a proxy's 502),
+ * after which the session may still go on.
+ */
+export const isApiRefusal = (error: unknown): error is ApiError =>
+  typeof error === "object" &&
+  error !== null &&
+  "code" in error &&
+  typeof error.code === "string";
+
+/**
  * Whether the API refused a write because what it read changed meanwhile
  * (a 409 the API marks `changedMeanwhile`, kit-server's
  * `changedMeanwhileError`): another save got there first, and the screen

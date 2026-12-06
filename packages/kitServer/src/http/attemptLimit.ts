@@ -29,7 +29,8 @@ const fieldOf = (body: unknown, field: string): string => {
 };
 
 /** Who an attempt counts for: the limit's name, the client's IP and the
- * key fields of its body, joined by colons (`login:10.0.0.1:ana@x.com`). */
+ * key fields of its body, joined by colons, `name:ip:fields…`
+ * (`login:10.0.0.1:ana@x.com`); `name:ip` without key fields. */
 export const attemptKey =
   ({ name, keyFields = [] }: Pick<AttemptLimitOptions, "name" | "keyFields">) =>
   (request: { ip?: string; body?: unknown }): string =>

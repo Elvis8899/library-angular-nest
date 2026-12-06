@@ -50,7 +50,8 @@ export {
   typedGet,
   type TypedGet,
 } from "./handlerContainer.js";
-export { MemoryRefreshSessions } from "./memoryRefreshSessions.js";
+// The sessions' store in memory, now kit-server/sessions'; kept here too
+export { MemoryRefreshSessions } from "../sessions/memoryRefreshSessions.js";
 export {
   fakeProviders,
   findPortBindings,

@@ -3,7 +3,10 @@ import { FPF, T, TE } from "../application/monads.js";
 /**
  * Where the logins' access versions are read: the app's adapter over its
  * accounts (a column of its users). The app writes them itself, in the
- * same write as the change they follow.
+ * same write as the change they follow. It reads across tenants: a
+ * socket's handshake has no request context, so an app whose database
+ * client scopes reads by tenant (a request's school) reads these outside
+ * that scope (its ids are unique across tenants).
  */
 export abstract class AccessVersionStore {
   /** The current access versions of these logins; one that doesn't exist

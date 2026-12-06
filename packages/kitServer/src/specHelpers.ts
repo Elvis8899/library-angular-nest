@@ -12,13 +12,13 @@ import { announcedRuns } from "./events/afterCommand.js";
 import { DomainEventPublisher } from "./events/domainEventPublisher.js";
 import { Logger } from "./logger/logger.js";
 import { AccessVersionStore } from "./sessions/accessVersions.js";
+import { MemoryRefreshSessions } from "./sessions/memoryRefreshSessions.js";
 import { RefreshSessionStore } from "./sessions/refreshSessions.js";
 import {
   sessionProviders,
   type SessionProviderOptions,
 } from "./sessions/sessionProviders.js";
 import type { SessionAccount, SessionSettings } from "./sessions/sessions.js";
-import { MemoryRefreshSessions } from "./testing/memoryRefreshSessions.js";
 import { RealUUIDGeneratorService } from "./uuid/realUUIDGenerator.service.js";
 
 const levels = ["trace", "debug", "info", "warn", "error", "fatal"] as const;

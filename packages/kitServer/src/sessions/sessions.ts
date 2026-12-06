@@ -4,6 +4,7 @@ import { Clock } from "../clock/clock.js";
 import { unauthorized } from "../http/httpError.js";
 import { RealUUIDGeneratorService } from "../uuid/realUUIDGenerator.service.js";
 import { AccessVersions } from "./accessVersions.js";
+import type { ClaimCheck, ClaimRequest } from "./claimCheck.js";
 import { JwtService, type JwtOptions } from "./jwtService.js";
 import { RefreshSessionStore } from "./refreshSessions.js";
 
@@ -103,6 +104,25 @@ export type AccessCheck<Claims extends object = object> =
 
 const HandshakeAuth = z.object({ token: z.string().min(1) });
 
+// What a check is given when the caller gave nothing: no headers, so an
+// app's claim check sees nothing to accept
+const noRequest: ClaimRequest = { headers: {} };
+
+/**
+ * What a socket server asks of the sessions: its handshake's check. A
+ * gateway takes `Sessions` as this, typed by the app's claims
+ * (`constructor(private readonly sessions: SessionHandshake<Claims>)`,
+ * still `injectable(Gateway, [Sessions])`), so its spec stands in for it
+ * with `{ handshake: vi.fn(() => Promise.resolve(claims)) }`, without a
+ * cast.
+ */
+export interface SessionHandshake<Claims extends object = object> {
+  handshake: (
+    auth: unknown,
+    request?: ClaimRequest,
+  ) => Promise<Claims & AccessClaims>;
+}
+
 /** The default grace of a replaced refresh token: a minute. */
 export const refreshGraceMs = 60_000;
 
@@ -123,8 +143,9 @@ export const jwtOptionsOf = (settings: SessionSettings): JwtOptions => ({
  * rotated, with a grace for the token just replaced (`refreshClaims`, then
  * `rotate`), and the one check of an access token (`verifyAccess`), which
  * every request's (`AccessTokenCheck`) and every socket's handshake
- * (`handshake`) ask. The app keeps the accounts: it finds them, decides
- * who may log in or refresh, and moves their versions.
+ * (`handshake`) ask, with the app's claim check if it has one
+ * (`ClaimCheck`). The app keeps the accounts: it finds them, decides who
+ * may log in or refresh, and moves their versions.
  */
 export class Sessions {
   private readonly settings: SessionSettings;
@@ -139,6 +160,7 @@ export class Sessions {
     private readonly versions: AccessVersions,
     private readonly clock: Clock,
     private readonly uuids: RealUUIDGeneratorService,
+    private readonly claimCheck?: ClaimCheck,
   ) {
     this.settings = settings;
     this.graceMs = settings.refreshGraceMs ?? refreshGraceMs;
@@ -233,16 +255,22 @@ export class Sessions {
 
   /**
    * The one check of an access token: verified with the access secret,
-   * audience and issuer, then held to its login's current access version.
-   * Rejects only when the access versions can't be read.
+   * audience and issuer, given to the app's claim check with what sent it
+   * (`request`: its headers; none, the check sees no headers), then held
+   * to its login's current access version. A token the claim check refuses
+   * is `invalid`. Rejects only when the access versions can't be read, or
+   * the claim check rejects.
    */
   verifyAccess = async <Claims extends object = object>(
     token: string,
+    request: ClaimRequest = noRequest,
   ): Promise<AccessCheck<Claims>> => {
     const claims = await this.jwt
       .verifyAsync<Claims & AccessClaims>(token)
       .catch(() => undefined);
     if (claims === undefined) return { status: "invalid" };
+    if (this.claimCheck && !(await this.claimCheck.accepts(claims, request)))
+      return { status: "invalid" };
     const current = await this.versions.isCurrent(claims.sub, claims.av ?? 0)();
     if (E.isLeft(current)) throw current.left;
     return { status: current.right ? "current" : "outdated", claims };
@@ -252,17 +280,21 @@ export class Sessions {
    * The claims of the access token a socket's handshake sends
    * (`auth.token`), checked as every request's and current: an outdated
    * one is refused too, the client refreshing it and connecting again.
-   * Rejects with a 401 a missing, invalid or outdated token, or one whose
-   * access version can't be read.
+   * `request` is what the app's claim check reads, the handshake itself
+   * (Socket.IO's `socket.handshake`, its headers). Rejects with a 401 a
+   * missing, invalid or outdated token, one the claim check refuses, or
+   * one whose access version can't be read.
    */
   handshake = async <Claims extends object = object>(
     auth: unknown,
+    request?: ClaimRequest,
   ): Promise<Claims & AccessClaims> => {
     const parsed = HandshakeAuth.safeParse(auth);
     if (!parsed.success) throw unauthorized();
-    const checked = await this.verifyAccess<Claims>(parsed.data.token).catch(
-      () => undefined,
-    );
+    const checked = await this.verifyAccess<Claims>(
+      parsed.data.token,
+      request,
+    ).catch(() => undefined);
     if (checked?.status !== "current") throw unauthorized();
     return checked.claims;
   };

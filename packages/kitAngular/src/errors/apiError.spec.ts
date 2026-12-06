@@ -2,7 +2,33 @@
 import type { ErrorCode } from "@elvis8899/kit-routes";
 import { EMPTY } from "rxjs";
 import type { ApiCall } from "../api/apiRoutes";
-import { detailsOf, inLanguage, isChangedMeanwhile } from "./apiError";
+import {
+  detailsOf,
+  inLanguage,
+  isApiRefusal,
+  isChangedMeanwhile,
+} from "./apiError";
+
+describe("isApiRefusal", () => {
+  it("Should tell the API's refusals, by their code", () => {
+    expect(
+      isApiRefusal({ code: "auth.sessionExpired", message: "Sessão expirada" }),
+    ).toBe(true);
+  });
+
+  it("Should leave out what didn't come from the API", () => {
+    expect(
+      [
+        { message: "Http failure response: 0 Unknown Error" },
+        { code: 1 },
+        new Error("offline"),
+        "falhou",
+        null,
+        undefined,
+      ].map(isApiRefusal),
+    ).toEqual([false, false, false, false, false, false]);
+  });
+});
 
 describe("isChangedMeanwhile", () => {
   it("Should tell the refusals the API marks changed meanwhile", () => {

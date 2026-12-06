@@ -8,6 +8,8 @@ describe("The package's sessions entry", () => {
         "AccessTokenCheck",
         "AccessVersionStore",
         "AccessVersions",
+        "ClaimCheck",
+        "MemoryRefreshSessions",
         "JwtService",
         "RefreshClaims",
         "RefreshSessionStore",
@@ -19,6 +21,10 @@ describe("The package's sessions entry", () => {
         "rotatedSession",
         "rotationUpdates",
         "sessionProviders",
+        "sessionRoom",
+        "sessionRoomsOf",
+        "toUsers",
+        "userRoom",
       ].sort(),
     );
   });

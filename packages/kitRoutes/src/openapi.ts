@@ -1,7 +1,13 @@
 import { z } from "zod";
 import { contracts } from "./registry.js";
 
-/** The named contracts as OpenAPI 3.0 schemas, referencing each other. */
+/**
+ * The named contracts as OpenAPI 3.0 schemas, referencing each other: those
+ * registered so far, as `contract(…)` registers a schema when its file
+ * loads. A spec that reads them loads the files it expects first, a
+ * side-effect import (`import "@app/contracts/user/schemas";`) when it
+ * imports nothing else of them.
+ */
 export const contractSchemas = (): Record<string, object> =>
   Object.fromEntries(
     Object.entries(
