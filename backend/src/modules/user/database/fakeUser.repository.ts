@@ -1,25 +1,21 @@
 import {
+  afterWrite,
   D,
+  FakeRows,
   FPF,
   O,
   Ord,
+  Paginated,
+  repeatedKey,
   TE,
   validateFromUnknown,
+  validateMaybeRow,
+  validateRows,
 } from "@elvis8899/kit-server";
 import { UserRepository } from "@modules/user/database/user.repository.port";
 import { formatDocument } from "@modules/user/domain/document";
-import { User, UserRoleEnum } from "@modules/user/domain/user.entity";
-import {
-  userCPFAlreadyExistsException,
-  userEmailAlreadyExistsException,
-  userNotFoundException,
-} from "@modules/user/domain/user.errors";
-import { FakeRepository } from "@shared/utils/database/fakeRepository.base";
-import { Paginated } from "@shared/utils/database/repository.port";
-import {
-  validateMaybeRow,
-  validateRows,
-} from "@shared/utils/database/rowValidation";
+import { User, userKeys, UserRoleEnum } from "@modules/user/domain/user.entity";
+import { userNotFoundException } from "@modules/user/domain/user.errors";
 import { PaginatedQueryParams } from "@shared/utils/domain/query.base";
 
 // Newest first, as the Prisma repository lists them
@@ -31,7 +27,7 @@ const newestFirst: Ord.Ord<User> = Ord.reverse(
 );
 
 export class FakeUserRepository
-  extends FakeRepository<User>
+  extends FakeRows<User>
   implements UserRepository
 {
   protected readonly validate = validateFromUnknown(User, "User");
@@ -41,12 +37,14 @@ export class FakeUserRepository
       validateMaybeRow(this.validate)(O.toUndefined(this.first(matches))),
     );
 
-  override findAll = (): TE.TaskEither<Error, User[]> =>
+  findById = this.readById;
+
+  findAll = (): TE.TaskEither<Error, User[]> =>
     TE.fromEither(
       validateRows(this.validate)(this.list().sort(newestFirst.compare)),
     );
 
-  override findAllPaginated = (
+  findAllPaginated = (
     params: PaginatedQueryParams,
   ): TE.TaskEither<Error, Paginated<User>> =>
     this.pageOf(() => true, newestFirst)(params);
@@ -70,18 +68,15 @@ export class FakeUserRepository
   /** As the Prisma upsert: the email lowercased, the versions, state and
    * last access kept on an update, and an email or CPF another user holds refused (an empty CPF
    * is none, so any number of admins may lack one). */
-  override save = (
+  save = (
     row: Partial<User> & Pick<User, "id">,
   ): TE.TaskEither<Error, void> => {
     const stored = this.rows.get(row.id);
     // A partial merged into the stored row; reads validate it
     const user: User = FPF.unsafeCoerce({ ...stored, ...row });
     const email = user.email.toLowerCase();
-    const others = this.list(({ id }) => id !== user.id);
-    if (others.some((other) => other.email === email))
-      return TE.left(userEmailAlreadyExistsException());
-    if (user.cpf !== "" && others.some(({ cpf }) => cpf === user.cpf))
-      return TE.left(userCPFAlreadyExistsException());
+    const taken = repeatedKey(userKeys)(afterWrite(this.list(), [user]));
+    if (O.isSome(taken)) return TE.left(taken.value);
     this.rows.set(user.id, {
       ...user,
       email,
@@ -96,7 +91,7 @@ export class FakeUserRepository
   /** As the Prisma delete: a user that isn't there is a 404. Rentals are
    * the rental fakes' (lending example), so this one never refuses for
    * them. */
-  override deleteById = (id: string): TE.TaskEither<Error, void> =>
+  deleteById = (id: string): TE.TaskEither<Error, void> =>
     this.rows.delete(id) ? TE.of(undefined) : TE.left(userNotFoundException());
 
   recordAccess = ({

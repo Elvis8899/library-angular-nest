@@ -11,11 +11,11 @@ import {
 import { BookItem, BookItemStatus } from "@modules/book/domain/bookItem.entity";
 import { BookInfoBuilder } from "@test/modules/book/bookInfoBuilder";
 import { createTestId, TableNameEnum } from "@test/util/defaultIds";
-import { RepositoryKind, useRepositories } from "@test/util/repositoryContract";
+import { RepositoryKind, useRepositories } from "@test/util/repositorySuite";
 
 /** What BookInfoRepository promises, for the fake and the Prisma one. */
-export const bookInfoRepositoryContract = (kind: RepositoryKind) =>
-  describe(`[Contract] BookInfoRepository (${kind})`, () => {
+export const bookInfoRepositorySuite = (kind: RepositoryKind) =>
+  describe(`[Suite] BookInfoRepository (${kind})`, () => {
     const ctx = useRepositories(kind, (get) => ({
       books: get(BookInfoRepository),
     }));

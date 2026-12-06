@@ -3,7 +3,7 @@ import { RefreshSession } from "@elvis8899/kit-server/sessions";
 import { RealRefreshSessionRepository } from "@modules/auth/database/realRefreshSession.repository";
 import { PrismaService } from "@shared/prisma/prisma.service";
 import { UserBuilder } from "@test/dataBuilders/userBuilder";
-import { refreshSessionRepositoryContract } from "@test/modules/auth/refreshSessionRepository.contract";
+import { refreshSessionRepositorySuite } from "@test/modules/auth/refreshSessionRepository.port-suite";
 import { createTestId, TableNameEnum } from "@test/util/defaultIds";
 import { resetDatabase } from "@test/util/resetDatabase";
 
@@ -48,4 +48,4 @@ describe("[Integration] Refresh session repository", () => {
   });
 });
 
-refreshSessionRepositoryContract("real");
+refreshSessionRepositorySuite("real");

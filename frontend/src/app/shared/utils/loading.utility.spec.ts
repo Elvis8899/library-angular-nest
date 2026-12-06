@@ -1,73 +1,40 @@
-import { TestBed } from "@angular/core/testing";
-import { loading, reloaded } from "@app/shared/utils/loading.utility";
+import { NotificationService } from "@app/services/notification.service";
+import { afterChange } from "@app/shared/utils/loading.utility";
 import { Logger, LogLevel } from "@elvis8899/kit-angular";
-import { Observable, of, Subject, throwError } from "rxjs";
+import { of, throwError } from "rxjs";
 
 Logger.level = LogLevel.Off;
 
-describe("loading", () => {
+describe("afterChange", () => {
   const log = new Logger("test");
-  const notify = { errorMessage: vi.fn() };
-  const values = <T>(source: Observable<T>): T[] => {
-    const seen: T[] = [];
-    source.subscribe((value) => seen.push(value));
-    return seen;
-  };
+  const notify = { success: vi.fn(), errorMessage: vi.fn() };
+  const reload = vi.fn();
+  const observer = afterChange(
+    log,
+    notify as unknown as NotificationService,
+    reload,
+  );
 
-  beforeEach(() => notify.errorMessage.mockClear());
+  beforeEach(() => vi.clearAllMocks());
 
-  it("Should start undefined, then give the value", () => {
-    expect(values(of(1).pipe(loading(log)))).toEqual([undefined, 1]);
+  it("Should show the message with its params, then reload", () => {
+    // Act
+    of(undefined).subscribe(observer("users.deactivated", { name: "Ana" }));
+    // Assert
+    expect(notify.success).toHaveBeenCalledWith("users.deactivated", {
+      name: "Ana",
+    });
+    expect(reload).toHaveBeenCalledTimes(1);
   });
 
-  it("Should fail as null, logged without a message by default", () => {
+  it("Should report a failure without reloading", () => {
     // Act
-    const seen = values(
-      throwError(() => ({ message: "Falhou" })).pipe(loading(log)),
+    throwError(() => ({ message: "Falhou" })).subscribe(
+      observer("users.deactivated"),
     );
     // Assert
-    expect(seen).toEqual([undefined, null]);
-    expect(notify.errorMessage).not.toHaveBeenCalled();
-  });
-
-  it("Should show the API's message given the notifications", () => {
-    // Act
-    const failed = values(
-      throwError(() => ({ message: "Falhou" })).pipe(loading(log, notify)),
-    );
-    // Assert
-    expect(failed).toEqual([undefined, null]);
-    expect(notify.errorMessage.mock.calls).toEqual([["Falhou"]]);
-  });
-});
-
-describe("reloaded", () => {
-  const log = new Logger("test");
-
-  it("Should load at once, then again on each trigger, null when it fails", () => {
-    // Arrange
-    const trigger = new Subject<void>();
-    const answers = [of(1), throwError(() => null), of(3)];
-    let calls = 0;
-    const loaded = TestBed.runInInjectionContext(() =>
-      reloaded([trigger], () => answers[calls++] ?? of(0), log),
-    );
-    // Act & Assert
-    expect(loaded()).toBe(1);
-    trigger.next();
-    expect(loaded()).toBeNull();
-    trigger.next();
-    expect(loaded()).toBe(3);
-  });
-
-  it("Should be undefined while the first load runs", () => {
-    const pending = new Subject<number>();
-    const loaded = TestBed.runInInjectionContext(() =>
-      reloaded([], () => pending, log),
-    );
-
-    expect(loaded()).toBeUndefined();
-    pending.next(2);
-    expect(loaded()).toBe(2);
+    expect(notify.errorMessage).toHaveBeenCalledWith("Falhou");
+    expect(notify.success).not.toHaveBeenCalled();
+    expect(reload).not.toHaveBeenCalled();
   });
 });

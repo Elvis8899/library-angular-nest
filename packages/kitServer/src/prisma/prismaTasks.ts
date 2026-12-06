@@ -1,5 +1,5 @@
-import { FPF, TE } from "@elvis8899/kit-server";
-import { unknownException } from "@shared/utils/domain/shared.errors";
+import { FPF, TE } from "../application/monads.js";
+import { unknownException } from "../database/unknownException.js";
 
 type Query = (...args: unknown[]) => Promise<unknown>;
 type AsyncMethod = (...args: never[]) => Promise<unknown>;

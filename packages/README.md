@@ -3,13 +3,13 @@
 - `contracts/`: `@library/contracts`, this app's contracts (private, never published).
 - `kit*/`: the `@elvis8899/kit-*` packages, the toolkit the apps built from this seed share instead of copying code by hand. Public, on [npmjs.com](https://www.npmjs.com/), under the `@elvis8899` scope, all at one version number.
 
-| Package                                                         | Folder               |                                                                                                                                  |
-| --------------------------------------------------------------- | -------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| [`@elvis8899/kit-routes`](kitRoutes/README.md)                  | `kitRoutes/`         | An API's routes declared once with Zod, the named contracts' registry and OpenAPI pieces, the wire's helpers, the error body     |
-| [`@elvis8899/kit-server`](kitServer/README.md)                  | `kitServer/`         | The API server on Fastify: route tables served by use cases, a container, run hooks, domain events and errors, OpenAPI, sessions |
-| [`@elvis8899/kit-eslint-config`](kitEslintConfig/README.md)     | `kitEslintConfig/`   | The lint presets the apps share: Oxlint's for a kit-server and a kit-angular app, ESLint's for Angular templates                 |
-| [`@elvis8899/kit-angular`](kitAngular/README.md)                | `kitAngular/`        | The Angular client: `ApiService` typed by the app's routes, its interceptors, the screens' small building blocks                 |
-| [`@elvis8899/kit-angular-testing`](kitAngularTesting/README.md) | `kitAngularTesting/` | Angular specs on Vitest: Spectator's API on TestBed, DOM matchers, `apiTesting()` standing in for `ApiService`                   |
+| Package                                                         | Folder               |                                                                                                                                                                    |
+| --------------------------------------------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [`@elvis8899/kit-routes`](kitRoutes/README.md)                  | `kitRoutes/`         | An API's routes declared once with Zod, the named contracts' registry and OpenAPI pieces, the wire's helpers, the error body                                       |
+| [`@elvis8899/kit-server`](kitServer/README.md)                  | `kitServer/`         | The API server on Fastify: route tables served by use cases, a container, run hooks, domain events and errors, OpenAPI, repository ports, sessions, Prisma helpers |
+| [`@elvis8899/kit-eslint-config`](kitEslintConfig/README.md)     | `kitEslintConfig/`   | The lint presets the apps share: Oxlint's for a kit-server and a kit-angular app, ESLint's for Angular templates                                                   |
+| [`@elvis8899/kit-angular`](kitAngular/README.md)                | `kitAngular/`        | The Angular client: `ApiService` typed by the app's routes, its interceptors, the screens' small building blocks                                                   |
+| [`@elvis8899/kit-angular-testing`](kitAngularTesting/README.md) | `kitAngularTesting/` | Angular specs on Vitest: Spectator's API on TestBed, DOM matchers, `apiTesting()` standing in for `ApiService`                                                     |
 
 The seed's own apps use the kit through the workspace (`bun install` links and builds it), so a change to the kit reaches them at once; the other apps install the published versions.
 

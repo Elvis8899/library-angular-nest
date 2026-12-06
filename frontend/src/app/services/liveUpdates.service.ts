@@ -81,6 +81,11 @@ export class LiveUpdatesService {
     });
   }
 
+  /** Each reconnection after the first connection: a deploy restarts nginx,
+   * which carries the socket, so every open tab sees one when a new version
+   * is being served. */
+  readonly reconnected: Observable<void> = this._reconnected.asObservable();
+
   /** The changes of a resource, and one after each reconnection. */
   changes(resource: RESOURCE): Observable<ResourceChange> {
     return merge(

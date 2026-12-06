@@ -1,7 +1,7 @@
 import { inject, Injectable } from "@angular/core";
 import { Credentials } from "@app/models/credentials.entity";
 import { CredentialsService } from "@app/services/credentials.service";
-import { UserService } from "@app/services/user.http.service";
+import { ApiService } from "@elvis8899/kit-angular";
 import {
   catchError,
   defer,
@@ -36,7 +36,7 @@ export interface LoginContext {
   providedIn: "root",
 })
 export class AuthenticationService {
-  private readonly _userService = inject(UserService);
+  private readonly _api = inject(ApiService);
   private readonly _credentialsService = inject(CredentialsService);
   private _refreshInFlight$: Observable<Credentials> | null = null;
 
@@ -46,7 +46,7 @@ export class AuthenticationService {
    * @return The user credentials.
    */
   login(context: LoginContext): Observable<Credentials> {
-    return this._userService.login(context).pipe(
+    return this._api.post("login", { body: context }).pipe(
       map((credentials) => {
         this._credentialsService.setCredentials(credentials);
         return credentials;
@@ -85,7 +85,11 @@ export class AuthenticationService {
       return stored;
     }
     const credentials = await firstValueFrom(
-      this._userService.refresh(refreshToken),
+      this._api.post(
+        "refresh",
+        { body: { refreshToken } },
+        { headers: { noauth: "true" } },
+      ),
     );
     this._credentialsService.setCredentials(credentials);
     return credentials;
@@ -99,7 +103,7 @@ export class AuthenticationService {
    */
   logout(): Observable<boolean> {
     const revoke$ = this._credentialsService.isAuthenticated()
-      ? this._userService.logout().pipe(catchError(() => of(undefined)))
+      ? this._api.post("logout").pipe(catchError(() => of(undefined)))
       : of(undefined);
     return revoke$.pipe(
       map(() => {

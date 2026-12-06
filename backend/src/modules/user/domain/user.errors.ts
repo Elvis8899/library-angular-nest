@@ -6,13 +6,19 @@ import {
 export class UserCPFAlreadyExistsException extends domainError(
   DomainErrorKindEnum.Conflict,
   "user.cpfTaken",
-  "O CPF informado já está sendo utilizado por outro usuário.",
+  {
+    "pt-BR": "O CPF informado já está sendo usado por outro usuário.",
+    "en-US": "This CPF is already used by another user.",
+  },
 ) {}
 
 export class UserNotFoundException extends domainError(
   DomainErrorKindEnum.NotFound,
   "user.notFound",
-  "Usuário não encontrado.",
+  {
+    "pt-BR": "Usuário não encontrado.",
+    "en-US": "User not found.",
+  },
 ) {}
 
 export const userCPFAlreadyExistsException = () =>
@@ -23,7 +29,10 @@ export const userNotFoundException = () => new UserNotFoundException();
 export class UserEmailAlreadyExistsException extends domainError(
   DomainErrorKindEnum.Conflict,
   "user.emailTaken",
-  "O Email informado já está sendo utilizado por outro usuário.",
+  {
+    "pt-BR": "O email informado já está sendo usado por outro usuário.",
+    "en-US": "This email is already used by another user.",
+  },
 ) {}
 
 export const userEmailAlreadyExistsException = () =>
@@ -32,7 +41,10 @@ export const userEmailAlreadyExistsException = () =>
 export class UserDeactivatesSelfException extends domainError(
   DomainErrorKindEnum.Conflict,
   "user.deactivateSelf",
-  "Você não pode desativar a sua própria conta.",
+  {
+    "pt-BR": "Você não pode desativar a sua própria conta.",
+    "en-US": "You can't deactivate your own account.",
+  },
 ) {}
 
 export const userDeactivatesSelfException = () =>
@@ -42,7 +54,12 @@ export const userDeactivatesSelfException = () =>
 export class UserHasActiveRentalsException extends domainError(
   DomainErrorKindEnum.Conflict,
   "user.hasActiveRentals",
-  "O usuário tem empréstimos em andamento. Finalize-os antes de excluí-lo.",
+  {
+    "pt-BR":
+      "O usuário tem empréstimos em andamento. Finalize-os antes de excluí-lo.",
+    "en-US":
+      "This user has rentals in progress. Finish them before deleting the user.",
+  },
 ) {}
 
 export const userHasActiveRentalsException = () =>

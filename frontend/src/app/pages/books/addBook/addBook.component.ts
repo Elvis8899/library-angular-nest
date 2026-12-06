@@ -10,11 +10,15 @@ import {
   coverTypes,
   noCoverImage,
 } from "@app/pages/books/book.entity";
-import { BookService } from "@app/pages/books/book.http.service";
 import { NotificationService } from "@app/services/notification.service";
 import { FormCardComponent } from "@app/shared/components/formCard/formCard.component";
 import { t } from "@app/shared/i18n/translations/translationKey";
-import { injectSaving, Logger, objectUrlOf } from "@elvis8899/kit-angular";
+import {
+  ApiService,
+  injectSaving,
+  Logger,
+  objectUrlOf,
+} from "@elvis8899/kit-angular";
 import { BusyDirective } from "@elvis8899/kit-angular/material";
 import { TranslatePipe } from "@ngx-translate/core";
 import { catchError, map, of, switchMap } from "rxjs";
@@ -45,7 +49,7 @@ const coverProblems = {
 export class AddBooksComponent {
   private readonly _fb = inject(FormBuilder);
   private readonly _notify = inject(NotificationService);
-  private readonly _bookService = inject(BookService);
+  private readonly _api = inject(ApiService);
   private readonly _router = inject(Router);
 
   // As the API: a name and a price; the cover is optional
@@ -92,22 +96,29 @@ export class AddBooksComponent {
     const cover = this.cover();
     this.saving.run(
       // A valid form has a price
-      this._bookService.addBook({ ...book, price: Number(book.price) }).pipe(
-        // The book stands without its cover when the upload fails; the list
-        // can upload it again
-        switchMap(({ id }) =>
-          cover
-            ? this._bookService.changeCover(id, cover).pipe(
-                map(() => true),
-                catchError((error: unknown) => {
-                  log.error(error);
-                  this._notify.error("books.form.coverNotSaved");
-                  return of(false);
-                }),
-              )
-            : of(true),
+      this._api
+        .post("bookInfos", { body: { ...book, price: Number(book.price) } })
+        .pipe(
+          // The book stands without its cover when the upload fails; the list
+          // can upload it again
+          switchMap(({ id }) =>
+            cover
+              ? this._api
+                  .put("bookInfos/:id/cover", {
+                    params: { id },
+                    upload: { file: cover },
+                  })
+                  .pipe(
+                    map(() => true),
+                    catchError((error: unknown) => {
+                      log.error(error);
+                      this._notify.error("books.form.coverNotSaved");
+                      return of(false);
+                    }),
+                  )
+              : of(true),
+          ),
         ),
-      ),
       (withCover) => {
         if (withCover) this._notify.success("books.created");
         void this._router.navigate(["/books/list"]);

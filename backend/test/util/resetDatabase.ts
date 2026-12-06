@@ -1,13 +1,10 @@
 import { Prisma } from "@db/generated/client";
+import { resetDatabase as emptyTables } from "@elvis8899/kit-server/prisma";
 import { PrismaService } from "@shared/prisma/prisma.service";
 
 // Every model's table, so a new model is emptied too
-const tables = Object.values(Prisma.ModelName)
-  .map((table) => `"${table}"`)
-  .join(", ");
+const models = Object.values(Prisma.ModelName);
 
 /** Empties every table of the test database. */
-export const resetDatabase = async (prisma: PrismaService): Promise<void> => {
-  // Model names from Prisma's own enum, never user input
-  await prisma.$executeRawUnsafe(`TRUNCATE TABLE ${tables} CASCADE`);
-};
+export const resetDatabase = (prisma: PrismaService): Promise<void> =>
+  emptyTables(prisma, models);

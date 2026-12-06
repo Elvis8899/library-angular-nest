@@ -9,7 +9,6 @@ import {
   BookRentalStatusEnum,
 } from "@app/pages/rentals/bookRental.entity";
 import { ListRentalsComponent } from "@app/pages/rentals/listRentals/listRentals.component";
-import { RentalService } from "@app/pages/rentals/rental.http.service";
 import { CredentialsService } from "@app/services/credentials.service";
 import {
   LiveUpdatesService,
@@ -22,6 +21,7 @@ import { ptBR } from "@app/shared/i18n/translations/pt-BR";
 import { MockComponent } from "@app/shared/utils/test/mockComponent";
 import { Logger, LogLevel } from "@elvis8899/kit-angular";
 import {
+  apiTesting,
   createComponentFactory,
   Spectator,
 } from "@elvis8899/kit-angular-testing";
@@ -67,12 +67,12 @@ describe("ListRentalsComponent", () => {
       total: 0,
     }),
   ];
-  const rentalServiceMock = {
-    getPaginatedBookRentals: vi.fn(() =>
-      of({ data: rentals, count: 2, limit: 10, page: 0 }),
-    ),
-    returnBook: vi.fn(() => of({})),
-  };
+  // The routes the list calls, each a mock its tests set and check
+  const api = apiTesting();
+  const listRentals = api.fn("GET bookRentals", () =>
+    of({ data: rentals, count: 2, limit: 10, page: 0 }),
+  );
+  const returnBook = api.fn("PUT bookRentals/return/:id");
   const confirmDialogMock = { confirm: vi.fn(() => of(true)) };
   // A new one per test, so components from earlier tests don't hold it
   let breakpoints: BehaviorSubject<BreakpointState>;
@@ -90,7 +90,7 @@ describe("ListRentalsComponent", () => {
     providers: [
       provideTranslateService(),
       { provide: LiveUpdatesService, useValue: liveUpdatesMock },
-      { provide: RentalService, useValue: rentalServiceMock },
+      api.provider,
       { provide: ConfirmDialog, useValue: confirmDialogMock },
       {
         provide: BreakpointObserver,
@@ -114,8 +114,8 @@ describe("ListRentalsComponent", () => {
       matches: false,
       breakpoints: {},
     });
-    rentalServiceMock.getPaginatedBookRentals.mockClear();
-    rentalServiceMock.returnBook.mockClear();
+    listRentals.mockClear();
+    returnBook.mockClear();
     confirmDialogMock.confirm.mockClear();
     confirmDialogMock.confirm.mockReturnValue(of(true));
   });
@@ -133,14 +133,12 @@ describe("ListRentalsComponent", () => {
   it("Should reload when someone else changes the list", () => {
     // Arrange
     create();
-    const loads = rentalServiceMock.getPaginatedBookRentals.mock.calls.length;
+    const loads = listRentals.mock.calls.length;
     // Act
     changed.next({ resource: RESOURCE.RENTALS });
     // Assert
     expect(liveUpdatesMock.changes).toHaveBeenCalledWith(RESOURCE.RENTALS);
-    expect(rentalServiceMock.getPaginatedBookRentals).toHaveBeenCalledTimes(
-      loads + 1,
-    );
+    expect(listRentals).toHaveBeenCalledTimes(loads + 1);
   });
 
   it("Should list the rentals with the client for admins", () => {
@@ -233,9 +231,9 @@ describe("ListRentalsComponent", () => {
     expect(confirmDialogMock.confirm).toHaveBeenCalledWith(
       expect.objectContaining({ messageParams: { book: "Dom Casmurro" } }),
     );
-    expect(rentalServiceMock.returnBook).toHaveBeenCalledExactlyOnceWith("1");
+    expect(returnBook).toHaveBeenCalledExactlyOnceWith({ params: { id: "1" } });
     expect(notifications.success).toHaveBeenCalledTimes(1);
-    expect(rentalServiceMock.getPaginatedBookRentals).toHaveBeenCalledTimes(2);
+    expect(listRentals).toHaveBeenCalledTimes(2);
   });
 
   it("Should not return when the confirmation is cancelled", () => {
@@ -245,15 +243,13 @@ describe("ListRentalsComponent", () => {
     // Act
     spectator.click("button[name='returnBook']");
     // Assert
-    expect(rentalServiceMock.returnBook).not.toHaveBeenCalled();
+    expect(returnBook).not.toHaveBeenCalled();
   });
 
   it("Should show the error if returning fails", () => {
     // Arrange
     create();
-    rentalServiceMock.returnBook.mockReturnValueOnce(
-      throwError(() => new Error("test error")),
-    );
+    returnBook.mockReturnValueOnce(throwError(() => new Error("test error")));
     // Act
     spectator.click("button[name='returnBook']");
     // Assert

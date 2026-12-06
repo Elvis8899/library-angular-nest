@@ -1,4 +1,4 @@
-import { Component, computed, inject, OnInit, signal } from "@angular/core";
+import { Component, computed, effect, inject, signal } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { FormControl, ReactiveFormsModule } from "@angular/forms";
 import { MatAutocompleteModule } from "@angular/material/autocomplete";
@@ -10,18 +10,20 @@ import { MatProgressBar } from "@angular/material/progress-bar";
 import { ROLE } from "@app/models/credentials.entity";
 import { UserEntity } from "@app/models/user.entity";
 import { BookEntity } from "@app/pages/books/book.entity";
-import { UserService } from "@app/services/user.http.service";
+import { RESOURCE } from "@app/services/liveUpdates.service";
 import { DialogActionsComponent } from "@app/shared/components/dialogActions/dialogActions.component";
+import { injectScreenData } from "@app/shared/utils/screenData.utility";
 import { textKey } from "@app/shared/utils/textMatch.utility";
 import { StronglyTypedDialog } from "@app/shared/utils/typedDialog.utility";
-import { Logger } from "@elvis8899/kit-angular";
+import { ApiService, Logger } from "@elvis8899/kit-angular";
 import { TranslatePipe } from "@ngx-translate/core";
+import { map } from "rxjs";
 
 const log = new Logger("ChooseUserDialogComponent");
 
 // The API's largest page. The users endpoint has no search or role filter,
 // so the clients are loaded at once and searched here.
-const allUsersPage = { page: 0, limit: 1000 };
+const allUsersPage = { limit: 1000 };
 
 export interface ChooseUserDialogData {
   book: BookEntity;
@@ -45,15 +47,24 @@ export interface ChooseUserDialogData {
     TranslatePipe,
   ],
 })
-export class ChooseUserDialogComponent
-  extends StronglyTypedDialog<ChooseUserDialogData, string>
-  implements OnInit
-{
-  private readonly _userService = inject(UserService);
+export class ChooseUserDialogComponent extends StronglyTypedDialog<
+  ChooseUserDialogData,
+  string
+> {
+  private readonly _api = inject(ApiService);
 
   readonly bookName = this.data.book.name;
-  readonly loading = signal(true);
-  readonly clients = signal<UserEntity[]>([]);
+  // The clients, loaded again as the users change; the dialog closes when
+  // they can't be loaded, the failure's message shown
+  private readonly _clients = injectScreenData(log, {
+    watch: [RESOURCE.USERS],
+    load: () =>
+      this._api
+        .get("users", { query: allUsersPage })
+        .pipe(map(({ data }) => data.filter((u) => u.role !== ROLE.ADMIN))),
+  });
+  readonly loading = computed(() => this._clients() === undefined);
+  readonly clients = computed((): UserEntity[] => this._clients() ?? []);
 
   // The picked user. With requireSelection the control doesn't take the
   // typed text: it stays as it was while typing, and becomes null when the
@@ -64,6 +75,13 @@ export class ChooseUserDialogComponent
     initialValue: this.clientControl.value,
   });
 
+  constructor() {
+    super();
+    effect(() => {
+      if (this._clients() === null) this.dialogRef.close();
+    });
+  }
+
   readonly filteredClients = computed(() => {
     // Accents, case and extra spaces don't matter
     const search = textKey(this.search());
@@ -73,19 +91,6 @@ export class ChooseUserDialogComponent
         textKey(client.email).includes(search),
     );
   });
-
-  ngOnInit() {
-    this._userService.getPaginatedUsers(allUsersPage).subscribe({
-      next: (res) => {
-        this.clients.set(res.data.filter((u) => u.role !== ROLE.ADMIN));
-        this.loading.set(false);
-      },
-      error: (error) => {
-        log.error(error);
-        this.dialogRef.close();
-      },
-    });
-  }
 
   onSearch(event: Event) {
     this.search.set((event.target as HTMLInputElement).value);

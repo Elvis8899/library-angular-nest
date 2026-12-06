@@ -5,16 +5,18 @@ import { ROLE } from "@app/models/credentials.entity";
 import { UserEntity } from "@app/models/user.entity";
 import { PaginatedResponse } from "@app/models/utils/paginatedResponse.entity";
 import { ChooseUserDialogComponent } from "@app/pages/books/listBooks/chooseUserDialog/chooseUser.dialog.component";
-import { UserService } from "@app/services/user.http.service";
+import { RESOURCE } from "@app/services/liveUpdates.service";
+import { NotificationService } from "@app/services/notification.service";
+import { liveUpdatesTesting } from "@app/shared/utils/test/liveUpdates";
 import { Logger, LogLevel } from "@elvis8899/kit-angular";
 import {
-  apiCall,
+  apiError,
+  apiTesting,
   createComponentFactory,
-  createSpyObject,
   Spectator,
 } from "@elvis8899/kit-angular-testing";
 import { provideTranslateService } from "@ngx-translate/core";
-import { noop, of, Subject, throwError } from "rxjs";
+import { noop, Subject } from "rxjs";
 
 Logger.level = LogLevel.Off;
 
@@ -40,7 +42,8 @@ describe("ChooseUserDialogComponent", () => {
     user("2", "Bruno Lima"),
     user("3", "Admin", ROLE.ADMIN),
   ];
-  const userServiceMock = createSpyObject(UserService);
+  const api = apiTesting();
+  const live = liveUpdatesTesting();
   const dialogRefMock = { close: vi.fn(noop) };
 
   const createComponent = createComponentFactory({
@@ -48,21 +51,22 @@ describe("ChooseUserDialogComponent", () => {
     providers: [
       provideTranslateService(),
       provideHttpClientTesting(),
-      { provide: UserService, useValue: userServiceMock },
+      api.provider,
+      live.provider,
       {
         provide: MAT_DIALOG_DATA,
         useValue: { book: { name: "Dom Casmurro" } },
       },
       { provide: MatDialogRef, useValue: dialogRefMock },
     ],
+    mocks: [NotificationService],
   });
 
   beforeEach(() => {
     dialogRefMock.close.mockClear();
-    userServiceMock.getPaginatedUsers.mockReset();
-    userServiceMock.getPaginatedUsers.mockReturnValue(
-      apiCall(of({ data: users, count: 3, limit: 1000, page: 0 })),
-    );
+    api
+      .reset()
+      .answer("GET users", { data: users, count: 3, limit: 1000, page: 0 });
   });
 
   const optionTexts = () =>
@@ -85,26 +89,35 @@ describe("ChooseUserDialogComponent", () => {
     render();
   }
 
-  it("Should load every client at once, without admins", () => {
+  it("Should load every client at once, without admins, again as they change", () => {
     // Act
     spectator = createComponent();
     // Assert
-    expect(userServiceMock.getPaginatedUsers).toHaveBeenCalledWith({
-      page: 0,
-      limit: 1000,
-    });
+    expect(api.sent("GET users")).toEqual([{ query: { limit: 1000 } }]);
     expect(spectator.component.clients().map((u) => u.id)).toEqual(["1", "2"]);
     expect(spectator.query(".intro")).toContainText(
       "rentals.rent.chooseClient",
     );
     expect(spectator.query("mat-progress-bar")).toHaveClass("hidden");
+    // Act
+    api.answer("GET users", {
+      data: [...users, user("4", "Carla Dias")],
+      count: 4,
+      limit: 1000,
+      page: 0,
+    });
+    live.change(RESOURCE.USERS);
+    // Assert
+    expect(spectator.component.clients().map((u) => u.id)).toEqual([
+      "1",
+      "2",
+      "4",
+    ]);
   });
 
   it("Should show the progress bar while loading", () => {
     // Arrange
-    userServiceMock.getPaginatedUsers.mockReturnValue(
-      apiCall(new Subject<PaginatedResponse<UserEntity>>()),
-    );
+    api.answer("GET users", () => new Subject<PaginatedResponse<UserEntity>>());
     // Act
     spectator = createComponent();
     openOptions();
@@ -116,11 +129,10 @@ describe("ChooseUserDialogComponent", () => {
 
   it("If loading the users fails, should close", () => {
     // Arrange
-    userServiceMock.getPaginatedUsers.mockReturnValue(
-      apiCall(throwError(() => new Error())),
-    );
+    api.fail("GET users", apiError(500, { message: "Falhou" }));
     // Act
     spectator = createComponent();
+    spectator.detectChanges();
     // Assert
     expect(dialogRefMock.close).toHaveBeenCalledTimes(1);
   });

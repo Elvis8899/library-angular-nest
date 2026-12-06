@@ -16,14 +16,12 @@ import {
   ResourceChange,
 } from "@app/services/liveUpdates.service";
 import { NotificationService } from "@app/services/notification.service";
-import { UserService } from "@app/services/user.http.service";
 import { ConfirmDialog } from "@app/shared/components/confirmDialog/confirm.dialog.component";
 import { MockComponent } from "@app/shared/utils/test/mockComponent";
 import { Logger, LogLevel } from "@elvis8899/kit-angular";
 import {
-  apiCall,
+  apiTesting,
   createComponentFactory,
-  createSpyObject,
   Spectator,
 } from "@elvis8899/kit-angular-testing";
 import { provideTranslateService } from "@ngx-translate/core";
@@ -47,12 +45,13 @@ describe("ListUsersComponent", () => {
       updatedAt: new Date().toDateString(),
     },
   ];
-  const userServiceMock = createSpyObject(UserService);
-  userServiceMock.getPaginatedUsers.mockReturnValue(
-    apiCall(of({ data: users, count: 1, limit: 10, page: 0 })),
+  // The routes the list calls, each a mock its tests set and check
+  const api = apiTesting();
+  const listUsers = api.fn("GET users", () =>
+    of({ data: users, count: 1, limit: 10, page: 0 }),
   );
-  userServiceMock.deactivateUser.mockReturnValue(apiCall(of(undefined)));
-  userServiceMock.reactivateUser.mockReturnValue(apiCall(of(undefined)));
+  const deactivate = api.fn("POST users/:id/deactivate");
+  const reactivate = api.fn("POST users/:id/reactivate");
   const confirmDialogMock = { confirm: vi.fn(() => of(true)) };
   // The logged-in admin, who can't deactivate themselves
   const currentUserId = "me";
@@ -70,7 +69,7 @@ describe("ListUsersComponent", () => {
     providers: [
       provideTranslateService(),
       { provide: LiveUpdatesService, useValue: liveUpdatesMock },
-      { provide: UserService, useValue: userServiceMock },
+      api.provider,
       { provide: ConfirmDialog, useValue: confirmDialogMock },
       {
         provide: CredentialsService,
@@ -91,9 +90,9 @@ describe("ListUsersComponent", () => {
       matches: false,
       breakpoints: {},
     });
-    userServiceMock.getPaginatedUsers.mockClear();
-    userServiceMock.deactivateUser.mockClear();
-    userServiceMock.reactivateUser.mockClear();
+    listUsers.mockClear();
+    deactivate.mockClear();
+    reactivate.mockClear();
     confirmDialogMock.confirm.mockClear();
     confirmDialogMock.confirm.mockReturnValue(of(true));
     spectator = createComponent();
@@ -107,12 +106,12 @@ describe("ListUsersComponent", () => {
 
   it("Should reload when someone else changes the list", () => {
     // Arrange: the list has loaded
-    const loads = userServiceMock.getPaginatedUsers.mock.calls.length;
+    const loads = listUsers.mock.calls.length;
     // Act
     changed.next({ resource: RESOURCE.USERS });
     // Assert
     expect(liveUpdatesMock.changes).toHaveBeenCalledWith(RESOURCE.USERS);
-    expect(userServiceMock.getPaginatedUsers).toHaveBeenCalledTimes(loads + 1);
+    expect(listUsers).toHaveBeenCalledTimes(loads + 1);
   });
 
   it("Should list the users", () => {
@@ -217,7 +216,7 @@ describe("ListUsersComponent", () => {
           destructive: true,
         }),
       );
-      expect(userServiceMock.deactivateUser).toHaveBeenCalledWith(users[0]);
+      expect(deactivate).toHaveBeenCalledWith({ params: { id: users[0].id } });
       expect(
         spectator.inject(NotificationService).success,
       ).toHaveBeenCalledWith("users.deactivated");
@@ -230,7 +229,7 @@ describe("ListUsersComponent", () => {
 
       spectator.click("button[name='deactivate']");
 
-      expect(userServiceMock.deactivateUser).not.toHaveBeenCalled();
+      expect(deactivate).not.toHaveBeenCalled();
     });
 
     it("Should reactivate an inactive account", () => {
@@ -240,7 +239,7 @@ describe("ListUsersComponent", () => {
       expect(spectator.query("button[name='deactivate']")).toBeNull();
       spectator.click("button[name='reactivate']");
 
-      expect(userServiceMock.reactivateUser).toHaveBeenCalledWith(inactive);
+      expect(reactivate).toHaveBeenCalledWith({ params: { id: inactive.id } });
       expect(
         spectator.inject(NotificationService).success,
       ).toHaveBeenCalledWith("users.reactivated");
@@ -257,28 +256,28 @@ describe("ListUsersComponent", () => {
 
   it("should call getPaginatedUsers on init", () => {
     // Assert
-    expect(userServiceMock.getPaginatedUsers).toHaveBeenCalledTimes(1);
+    expect(listUsers).toHaveBeenCalledTimes(1);
   });
 
   it("should call getPaginatedUsers on refresh", () => {
-    expect(userServiceMock.getPaginatedUsers).toHaveBeenCalledTimes(1);
-    userServiceMock.getPaginatedUsers.mockReturnValueOnce(apiCall(returnError));
+    expect(listUsers).toHaveBeenCalledTimes(1);
+    listUsers.mockReturnValueOnce(returnError);
 
     spectator.component.refresh();
 
     //
-    expect(userServiceMock.getPaginatedUsers).toHaveBeenCalledTimes(2);
+    expect(listUsers).toHaveBeenCalledTimes(2);
   });
 
   it("should call getPaginatedUsers on refresh", () => {
-    expect(userServiceMock.getPaginatedUsers).toHaveBeenCalledTimes(1);
-    userServiceMock.getPaginatedUsers.mockReturnValueOnce(
-      apiCall(of({ data: [], count: 0, limit: 10, page: 1 })),
+    expect(listUsers).toHaveBeenCalledTimes(1);
+    listUsers.mockReturnValueOnce(
+      of({ data: [], count: 0, limit: 10, page: 1 }),
     );
 
     spectator.component.refresh();
     //
-    expect(userServiceMock.getPaginatedUsers).toHaveBeenCalledTimes(2);
+    expect(listUsers).toHaveBeenCalledTimes(2);
   });
 
   it('button click should call "goToAddUser"', () => {

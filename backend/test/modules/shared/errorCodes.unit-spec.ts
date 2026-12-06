@@ -1,9 +1,8 @@
-import { FPF } from "@elvis8899/kit-server";
+import { FPF, unknownException } from "@elvis8899/kit-server";
 import { errorAnswer } from "@elvis8899/kit-server/testing";
 import {
   DomainError,
   DomainErrorKindEnum,
-  unknownException,
 } from "@shared/utils/domain/shared.errors";
 import { ErrorCodeCase, itAnswersWithErrorCodes } from "@test/util/errorCodes";
 import { HttpStatus } from "@test/util/httpStatus";
@@ -33,7 +32,11 @@ describe("[Unit] Shared error codes", () => {
     ],
     ...kinds.map(([kind, status, error]): ErrorCodeCase => [
       `a ${kind} error`,
-      () => new DomainError(kind, "user.notFound", "Sem permissão."),
+      () =>
+        new DomainError(kind, "user.notFound", {
+          "pt-BR": "Sem permissão.",
+          "en-US": "Not allowed.",
+        }),
       status,
       error,
       "user.notFound",
@@ -61,7 +64,7 @@ describe("[Unit] A domain error's body", () => {
     const withDetails = new DomainError(
       DomainErrorKindEnum.Conflict,
       "user.cpfTaken",
-      "Com detalhes.",
+      { "pt-BR": "Com detalhes.", "en-US": "With details." },
       { details: FPF.unsafeCoerce<object, never>({ available: 2 }) },
     );
 

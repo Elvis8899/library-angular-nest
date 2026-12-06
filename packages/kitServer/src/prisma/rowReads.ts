@@ -1,13 +1,13 @@
-import { FPF, O, TE } from "@elvis8899/kit-server";
-import { prismaTasks } from "@shared/utils/database/prismaTasks";
-import { Paginated } from "@shared/utils/database/repository.port";
+import { FPF, O, TE } from "../application/monads.js";
 import {
   loadPage,
-  RowValidator,
   validateMaybeRow,
   validateRows,
-} from "@shared/utils/database/rowValidation";
-import { PaginatedQueryParams } from "@shared/utils/domain/query.base";
+  type PageWindow,
+  type Paginated,
+  type RowValidator,
+} from "../database/rows.js";
+import { prismaTasks } from "./prismaTasks.js";
 
 // The queries every model's delegate has, as the reads below call them
 interface ReadDelegate {
@@ -90,7 +90,7 @@ export const rowReads = <T, Delegate extends object = object>(
         TE.chainEitherK(validateMaybeRow(validate)),
       ),
     findPage: (
-      params: PaginatedQueryParams,
+      window: PageWindow,
       where: WhereOf<Delegate> | Record<string, never> = {},
     ): TE.TaskEither<Error, Paginated<T>> =>
       loadPage(
@@ -106,6 +106,6 @@ export const rowReads = <T, Delegate extends object = object>(
           total: () => rows.count({ where }),
         },
         validate,
-      )(params),
+      )(window),
   };
 };

@@ -1,3 +1,3 @@
-import { bookInfoRepositoryContract } from "@test/modules/book/bookInfoRepository.contract";
+import { bookInfoRepositorySuite } from "@test/modules/book/bookInfoRepository.port-suite";
 
-bookInfoRepositoryContract("fake");
+bookInfoRepositorySuite("fake");

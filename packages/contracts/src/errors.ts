@@ -1,10 +1,12 @@
-// The codes the API's errors carry and the details some send, without Zod.
-// The backend's errors take only these codes (domainError), the frontend
-// translates each (errors.<code>) and reads the details typed
+// The codes the API's errors carry, the details some send and the languages
+// every error's text is written in, without Zod. The backend's errors take
+// only these codes and hold their texts (domainError); the frontend shows
+// an error's text in the screen's language and reads the details typed
 
 import type {
   ApiErrorBody as KitApiErrorBody,
   ErrorDetails as KitErrorDetails,
+  Locale,
 } from "@elvis8899/kit-routes";
 
 /** Every code an API error answers with. */
@@ -51,6 +53,19 @@ export type ErrorCode = (typeof errorCodes)[number];
 //
 // which makes that error take them and the frontend's `detailsOf` read them
 // typed. None does yet.
+
+declare module "@elvis8899/kit-routes" {
+  /** The languages the screens show, which every error's text is written
+   * in. */
+  interface ErrorLocales {
+    "pt-BR": true;
+    "en-US": true;
+  }
+}
+
+/** The languages the screens show, Portuguese first: an error's `message` is
+ * its pt-BR text. */
+export const locales = ["pt-BR", "en-US"] as const satisfies readonly Locale[];
 
 /** What an error of the code sends as `details`: undefined for most. */
 export type ErrorDetails<C extends ErrorCode> = KitErrorDetails<C>;

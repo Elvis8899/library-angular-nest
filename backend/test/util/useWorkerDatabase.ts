@@ -1,4 +1,4 @@
-import { workerDatabaseUrl } from "@test/util/workerDatabase";
+import { workerDatabaseUrl } from "@elvis8899/kit-server/testing";
 import { workerBucket } from "@test/util/workerStorage";
 import { get } from "env-var";
 import { inject } from "vitest";

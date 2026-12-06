@@ -80,40 +80,10 @@ export const enUS: CoreTranslations = {
     },
     accessLost: "Your access changed and no longer opens this page.",
   },
+  // The API sends its errors' texts in each language; this one is for a
+  // failure without its answer (a proxy's page, no network)
   errors: {
     unknown: "Something went wrong. Please try again.",
-    auth: {
-      wrongCredentials: "The email or password is incorrect.",
-      sessionExpired: "Your session expired. Please log in again.",
-      accessChanged:
-        "Your access changed. If your session ended, log in again.",
-      accountDeactivated: "This account is deactivated. Ask an administrator.",
-    },
-    // Lending example
-    book: {
-      notFound: "Book not found.",
-      noAvailableCopy: "No copy of this book is available.",
-      copyNotFound: "Copy not found.",
-      coverNotFound: "The book has no cover.",
-      coverType: "The cover must be a JPG, PNG, WEBP or GIF image.",
-      coverTooLarge: "The cover must be up to 5 MB.",
-      coverChanged:
-        "The book's cover changed while this one was sent; reload and try again.",
-    },
-    rental: {
-      notFound: "Rental not found.",
-      finished: "This rental has already ended.",
-      unavailable: "Book unavailable.",
-    },
-    user: {
-      notFound: "User not found.",
-      cpfTaken: "This CPF is already used by another user.",
-      emailTaken: "This email is already used by another user.",
-      deactivateSelf: "You can't deactivate your own account.",
-      // Lending example
-      hasActiveRentals:
-        "This user has rentals in progress. Finish them before deleting the user.",
-    },
   },
   update: {
     available: "A new version is available.",

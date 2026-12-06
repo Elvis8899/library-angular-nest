@@ -1,7 +1,6 @@
-import { TE } from "@elvis8899/kit-server";
+import { Paginated, TE } from "@elvis8899/kit-server";
 import { AuditEntry, NewAuditEntry } from "@shared/audit/auditEntry";
 import { AuditFilter, AuditLog } from "@shared/audit/auditLog";
-import { Paginated } from "@shared/utils/database/repository.port";
 import { PageWindow } from "@shared/utils/domain/query.base";
 import { randomUUID } from "node:crypto";
 

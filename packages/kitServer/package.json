@@ -1,7 +1,7 @@
 {
   "name": "@elvis8899/kit-server",
   "version": "0.3.1",
-  "description": "A typed API server on Fastify: kit-routes' route tables served by use cases, with a small container, run hooks, domain events and errors, and a login's sessions",
+  "description": "A typed API server on Fastify: kit-routes' route tables served by use cases, with a small container, run hooks, domain events and errors, repository ports, a login's sessions and Prisma helpers",
   "keywords": [
     "fastify",
     "zod",
@@ -30,6 +30,10 @@
     "./sessions": {
       "types": "./dist/sessions/index.d.ts",
       "default": "./dist/sessions/index.js"
+    },
+    "./prisma": {
+      "types": "./dist/prisma/index.d.ts",
+      "default": "./dist/prisma/index.js"
     }
   },
   "files": [
@@ -46,7 +50,7 @@
     "build": "tsc6 --build",
     "watch": "tsc6 --build --watch",
     "typecheck": "tsc -p tsconfig.spec.json",
-    "test": "vitest run --coverage && node dist/index.js && node dist/testing/index.js && node dist/sessions/index.js",
+    "test": "vitest run --coverage && node dist/index.js && node dist/testing/index.js && node dist/sessions/index.js && node dist/prisma/index.js",
     "format": "prettier --write src",
     "format:check": "prettier --check src",
     "prepack": "tsc6 --build"

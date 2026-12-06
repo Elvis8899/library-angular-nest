@@ -8,6 +8,7 @@ import {
 } from "@angular/core";
 import { ɵSharedStylesHost as SharedStylesHost } from "@angular/platform-browser";
 import { NotificationService } from "@app/services/notification.service";
+import { CHANGE_SETTLE_MS } from "@app/shared/utils/screenData.utility";
 import { ErrorNotifier } from "@elvis8899/kit-angular";
 import {
   defineGlobalsInjections,
@@ -52,6 +53,8 @@ defineGlobalsInjections({
   providers: [
     // As app.config.ts: a failed save's message (the kit's injectSaving)
     { provide: ErrorNotifier, useExisting: NotificationService },
+    // A screen's data loads again at once on a change (injectScreenData)
+    { provide: CHANGE_SETTLE_MS, useValue: 0 },
     {
       provide: SHARED_STYLES_HOST,
       useFactory: () =>

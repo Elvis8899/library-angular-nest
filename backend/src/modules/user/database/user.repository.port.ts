@@ -1,12 +1,8 @@
-import { O, TE } from "@elvis8899/kit-server";
+import { O, Paginated, TE } from "@elvis8899/kit-server";
 import { User } from "@modules/user/domain/user.entity";
-import {
-  Paginated,
-  RepositoryDefaultPort,
-} from "@shared/utils/database/repository.port";
 import { PaginatedQueryParams } from "@shared/utils/domain/query.base";
 
-export abstract class UserRepository implements RepositoryDefaultPort<User> {
+export abstract class UserRepository {
   findById!: (id: string) => TE.TaskEither<Error, O.Option<User>>;
   /** The users with these ids; missing ones are left out. */
   findByIds!: (ids: readonly string[]) => TE.TaskEither<Error, User[]>;

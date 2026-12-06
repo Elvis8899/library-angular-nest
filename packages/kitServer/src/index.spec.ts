@@ -20,6 +20,10 @@ describe("The package's entry", () => {
         "Clock",
         "useCaseRuntime",
         "attemptLimit",
+        "portBindings",
+        "FakeRows",
+        "uniqueKeys",
+        "unknownException",
       ]),
     );
   });
@@ -53,6 +57,12 @@ describe("The package's entry", () => {
       "servedPath",
       "runChecks",
       "moduleBoundaries",
+      // Prisma's, in /prisma
+      "prismaTasks",
+      "rowReads",
+      "transactionTask",
+      "mapUniqueViolations",
+      "resetDatabase",
       // A login's, in /sessions
       "JwtService",
       "Sessions",

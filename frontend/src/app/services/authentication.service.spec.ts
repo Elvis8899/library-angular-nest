@@ -4,9 +4,8 @@ import {
   LoginContext,
 } from "@app/services/authentication.service";
 import { CredentialsService } from "@app/services/credentials.service";
-import { UserService } from "@app/services/user.http.service";
 import {
-  apiCall,
+  apiTesting,
   createServiceFactory,
   SpectatorService,
   SpyObject,
@@ -33,18 +32,25 @@ describe("AuthService", () => {
   };
   //
 
-  let userServiceMock: SpyObject<UserService>;
+  // The session's routes, each a mock its tests set and check
+  const api = apiTesting();
+  const login = api.fn("POST login");
+  const refresh = api.fn("POST refresh");
+  const logout = api.fn("POST logout");
   let credentialServiceMock: SpyObject<CredentialsService>;
   let spectator: SpectatorService<AuthenticationService>;
   const createService = createServiceFactory({
     service: AuthenticationService,
-    mocks: [UserService, CredentialsService],
+    providers: [api.provider],
+    mocks: [CredentialsService],
   });
 
   beforeEach(() => {
     spectator = createService();
-    userServiceMock = spectator.inject(UserService);
-    userServiceMock.login.mockReturnValue(apiCall(of(credential)));
+    api.clearCalls();
+    login.mockReset().mockReturnValue(of(credential));
+    refresh.mockReset();
+    logout.mockReset();
     credentialServiceMock = spectator.inject(CredentialsService);
     credentialServiceMock.setCredentials.mockReturnValue(undefined);
     credentialServiceMock.clearCredentials.mockReturnValue(undefined);
@@ -56,6 +62,7 @@ describe("AuthService", () => {
     // When saving the credentials
     spectator.service.login(loginContext).subscribe();
 
+    expect(login).toHaveBeenCalledWith({ body: loginContext });
     expect(credentialServiceMock.setCredentials).toHaveBeenCalledWith(
       credential,
     );
@@ -74,14 +81,18 @@ describe("AuthService", () => {
     // Given stored credentials with a refresh token
     credentialServiceMock.castToWritable().credentials = credential;
     const newCredential = { ...credential, accessToken: "new" };
-    userServiceMock.refresh.mockReturnValue(apiCall(of(newCredential)));
+    refresh.mockReturnValue(of(newCredential));
 
     // When refreshing
     const res = await firstValueFrom(spectator.service.refresh());
 
-    expect(userServiceMock.refresh).toHaveBeenCalledWith(
-      credential.refreshToken,
-    );
+    // Without the access token, which may have expired
+    expect(refresh).toHaveBeenCalledWith({
+      body: { refreshToken: credential.refreshToken },
+    });
+    expect(api.lastOptions("POST refresh")).toEqual({
+      headers: { noauth: "true" },
+    });
     expect(credentialServiceMock.setCredentials).toHaveBeenCalledWith(
       newCredential,
     );
@@ -90,7 +101,7 @@ describe("AuthService", () => {
 
   it("On concurrent refresh, should send a single request", async () => {
     credentialServiceMock.castToWritable().credentials = credential;
-    userServiceMock.refresh.mockReturnValue(apiCall(of(credential)));
+    refresh.mockReturnValue(of(credential));
 
     // When refreshing twice before the first response arrives
     const results = await Promise.all([
@@ -98,7 +109,7 @@ describe("AuthService", () => {
       firstValueFrom(spectator.service.refresh()),
     ]);
 
-    expect(userServiceMock.refresh).toHaveBeenCalledTimes(1);
+    expect(refresh).toHaveBeenCalledTimes(1);
     expect(results).toEqual([credential, credential]);
   });
 
@@ -113,7 +124,7 @@ describe("AuthService", () => {
     const res = await firstValueFrom(spectator.service.refresh());
 
     // Then the single-use token is not sent again
-    expect(userServiceMock.refresh).not.toHaveBeenCalled();
+    expect(refresh).not.toHaveBeenCalled();
     expect(res).toEqual(otherTabCredential);
   });
 
@@ -124,7 +135,7 @@ describe("AuthService", () => {
     });
 
     await expect(firstValueFrom(spectator.service.refresh())).rejects.toThrow();
-    expect(userServiceMock.refresh).not.toHaveBeenCalled();
+    expect(refresh).not.toHaveBeenCalled();
   });
 
   it("On refresh, should hold the lock shared between tabs", async () => {
@@ -134,7 +145,7 @@ describe("AuthService", () => {
     );
     vi.stubGlobal("navigator", { locks: { request } });
     credentialServiceMock.castToWritable().credentials = credential;
-    userServiceMock.refresh.mockReturnValue(apiCall(of(credential)));
+    refresh.mockReturnValue(of(credential));
 
     await firstValueFrom(spectator.service.refresh());
 
@@ -148,26 +159,24 @@ describe("AuthService", () => {
     spectator.service.refresh().subscribe({ error: () => (failed = true) });
 
     expect(failed).toBe(true);
-    expect(userServiceMock.refresh).not.toHaveBeenCalled();
+    expect(refresh).not.toHaveBeenCalled();
   });
 
   it("On logout while authenticated, should revoke tokens on the server", () => {
     credentialServiceMock.isAuthenticated.mockReturnValue(true);
-    userServiceMock.logout.mockReturnValue(apiCall(of(undefined)));
+    logout.mockReturnValue(of(undefined));
 
     let res = false;
     spectator.service.logout().subscribe({ next: (v) => (res = v) });
 
-    expect(userServiceMock.logout).toHaveBeenCalledTimes(1);
+    expect(logout).toHaveBeenCalledTimes(1);
     expect(credentialServiceMock.clearCredentials).toHaveBeenCalled();
     expect(res).toBe(true);
   });
 
   it("On logout, should clear credentials even if the server call fails", () => {
     credentialServiceMock.isAuthenticated.mockReturnValue(true);
-    userServiceMock.logout.mockReturnValue(
-      apiCall(throwError(() => new Error("offline"))),
-    );
+    logout.mockReturnValue(throwError(() => new Error("offline")));
 
     let res = false;
     spectator.service.logout().subscribe({ next: (v) => (res = v) });

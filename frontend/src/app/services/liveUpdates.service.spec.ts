@@ -119,11 +119,15 @@ describe("LiveUpdatesService", () => {
     const users = collect(RESOURCE.USERS);
     // Lending example: another resource
     const books = collect(RESOURCE.BOOKS);
+    let reconnections = 0;
+    spectator.service.reconnected.subscribe(() => reconnections++);
 
     socket.serverSends("connect");
 
     expect(users).toEqual([{ resource: RESOURCE.USERS }]);
     expect(books).toEqual([{ resource: RESOURCE.BOOKS }]);
+    // What the update check listens to: a deploy drops every socket
+    expect(reconnections).toBe(1);
   });
 
   it("Should refresh an expired token once, then connect again", () => {

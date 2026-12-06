@@ -1,3 +1,3 @@
-import { userRepositoryContract } from "@test/modules/user/userRepository.contract";
+import { userRepositorySuite } from "@test/modules/user/userRepository.port-suite";
 
-userRepositoryContract("real");
+userRepositorySuite("real");

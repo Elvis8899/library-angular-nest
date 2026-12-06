@@ -6,13 +6,13 @@ import {
 import { UserRepository } from "@modules/user/database/user.repository.port";
 import { UserBuilder } from "@test/dataBuilders/userBuilder";
 import { createTestId, TableNameEnum } from "@test/util/defaultIds";
-import { RepositoryKind, useRepositories } from "@test/util/repositoryContract";
+import { RepositoryKind, useRepositories } from "@test/util/repositorySuite";
 
 /** What the kit's RefreshSessionStore promises, for its memory store and
  * the Prisma one. The port has no read: a session is there while rotate
  * takes it. */
-export const refreshSessionRepositoryContract = (kind: RepositoryKind) =>
-  describe(`[Contract] RefreshSessionStore (${kind})`, () => {
+export const refreshSessionRepositorySuite = (kind: RepositoryKind) =>
+  describe(`[Suite] RefreshSessionStore (${kind})`, () => {
     const ctx = useRepositories(kind, (get) => ({
       sessions: get(RefreshSessionStore),
       users: get(UserRepository),

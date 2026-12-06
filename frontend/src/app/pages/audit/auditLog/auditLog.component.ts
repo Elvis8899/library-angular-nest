@@ -1,6 +1,5 @@
 import { DatePipe } from "@angular/common";
 import { Component, computed, inject } from "@angular/core";
-import { toSignal } from "@angular/core/rxjs-interop";
 import { FormBuilder, ReactiveFormsModule } from "@angular/forms";
 import { MatButton } from "@angular/material/button";
 import { MatFormFieldModule } from "@angular/material/form-field";
@@ -9,23 +8,26 @@ import { MatSelectModule } from "@angular/material/select";
 import { MatTableModule } from "@angular/material/table";
 import {
   AuditEntryEntity,
+  auditParams,
   AuditQuery,
   inputText,
   noAuditFilters,
 } from "@app/pages/audit/audit.entity";
-import { AuditService } from "@app/pages/audit/audit.http.service";
-import { UserService } from "@app/services/user.http.service";
+import { RESOURCE } from "@app/services/liveUpdates.service";
 import { CustomizedTableComponent } from "@app/shared/components/customizedTable/customizedTable.component";
 import { PaginatedDataSource } from "@app/shared/components/customizedTable/paginatedDataSource";
 import { PageHeaderComponent } from "@app/shared/components/pageHeader/pageHeader.component";
 import { injectCurrentLocale } from "@app/shared/i18n/currentLocale";
+import { pageQuery } from "@app/shared/utils/pageRequest.utility";
+import { injectScreenData } from "@app/shared/utils/screenData.utility";
 import {
+  ApiService,
   CellDefDirective,
   injectIsSmallScreen,
   Logger,
 } from "@elvis8899/kit-angular";
 import { TranslatePipe } from "@ngx-translate/core";
-import { catchError, map, of } from "rxjs";
+import { map } from "rxjs";
 
 const log = new Logger("AuditLogComponent");
 
@@ -56,7 +58,7 @@ const ALL_USERS = 1000;
   ],
 })
 export class AuditLogComponent {
-  private readonly _audit = inject(AuditService);
+  private readonly _api = inject(ApiService);
   private readonly _fb = inject(FormBuilder);
 
   readonly locale = injectCurrentLocale();
@@ -69,25 +71,31 @@ export class AuditLogComponent {
   );
   readonly inputText = inputText;
 
-  readonly users = toSignal(
-    inject(UserService)
-      .getPaginatedUsers({ page: 0, limit: ALL_USERS })
-      .pipe(
-        map(({ data }) => data),
-        catchError((error: unknown) => {
-          log.error(error);
-          return of([]);
-        }),
-      ),
-    { initialValue: [] },
-  );
+  // The filter's users, none while they load or when they fail (the
+  // filter then takes none), again as they change
+  private readonly _users = injectScreenData(log, {
+    watch: [RESOURCE.USERS],
+    quiet: true,
+    load: () =>
+      this._api
+        .get("users", { query: { limit: ALL_USERS } })
+        .pipe(map(({ data }) => data)),
+  });
+  readonly users = computed(() => this._users() ?? []);
 
   readonly filters = this._fb.nonNullable.group<AuditQuery>({
     ...noAuditFilters,
   });
 
   readonly data = new PaginatedDataSource<AuditEntryEntity, AuditQuery>(
-    (request) => this._audit.getEntries(request),
+    // A page of the entries, newest first, with the filters filled in
+    (request) =>
+      this._api.get("audit", {
+        query: {
+          ...pageQuery(request),
+          ...(request.query && auditParams(request.query)),
+        },
+      }),
     {
       log,
       query: noAuditFilters,

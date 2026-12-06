@@ -1,12 +1,16 @@
 import {
   D,
+  FakeRows,
   FPF,
   M,
   O,
   Ord,
+  Paginated,
   S,
   TE,
+  unknownException,
   validateFromUnknown,
+  validateMaybeRow,
 } from "@elvis8899/kit-server";
 import {
   BookInfoFindAllQuery,
@@ -18,23 +22,23 @@ import {
   bookCoverChangedException,
 } from "@modules/book/domain/bookInfo.errors";
 import { BookItem, BookItemStatus } from "@modules/book/domain/bookItem.entity";
-import { FakeRepository } from "@shared/utils/database/fakeRepository.base";
-import { Paginated } from "@shared/utils/database/repository.port";
-import { validateMaybeRow } from "@shared/utils/database/rowValidation";
 import { PaginatedQueryParams } from "@shared/utils/domain/query.base";
-import { unknownException } from "@shared/utils/domain/shared.errors";
 
 // What Prisma answers for a row a write needs and doesn't find
 const missing = (model: string, id: string) =>
   unknownException(new Error(`No ${model} ${id}`));
 
 export class FakeBookInfoRepository
-  extends FakeRepository<BookInfo, BookInfoFindAllQuery>
+  extends FakeRows<BookInfo>
   implements BookInfoRepository
 {
   protected readonly validate = validateFromUnknown(BookInfo, "BookInfo");
 
   private validateItem = validateFromUnknown(BookItem, "BookItem");
+
+  findById = this.readById;
+
+  findAll = (): TE.TaskEither<Error, BookInfo[]> => this.read();
 
   findAllPaginated = (
     params: PaginatedQueryParams<BookInfoFindAllQuery>,
@@ -75,7 +79,7 @@ export class FakeBookInfoRepository
   /** As the Prisma upsert: the book's copies are its own rows, which a save
    * keeps (a new book starts with none), and so is its cover
    * (changeCover). */
-  override save = (
+  save = (
     row: Partial<BookInfo> & Pick<BookInfo, "id">,
   ): TE.TaskEither<Error, void> => {
     const stored = this.rows.get(row.id);
@@ -102,7 +106,7 @@ export class FakeBookInfoRepository
   };
 
   /** As Prisma's delete, which fails on a row that isn't there. */
-  override deleteById = (id: string): TE.TaskEither<Error, void> =>
+  deleteById = (id: string): TE.TaskEither<Error, void> =>
     this.rows.delete(id) ? TE.of(undefined) : TE.left(missing("BookInfo", id));
 
   /** A copy of a book that isn't there breaks the foreign key, and a copy

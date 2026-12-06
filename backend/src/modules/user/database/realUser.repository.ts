@@ -3,23 +3,24 @@ import {
   FPF,
   injectable,
   O,
+  Paginated,
   TE,
   validateFromUnknown,
 } from "@elvis8899/kit-server";
+import {
+  indexesOf,
+  mapUniqueViolations,
+  prismaTasks,
+  rowReads,
+} from "@elvis8899/kit-server/prisma";
 import { UserRepository } from "@modules/user/database/user.repository.port";
 import { formatDocument } from "@modules/user/domain/document";
-import { User, UserRoleEnum } from "@modules/user/domain/user.entity";
+import { User, userKeys, UserRoleEnum } from "@modules/user/domain/user.entity";
 import {
-  userCPFAlreadyExistsException,
-  userEmailAlreadyExistsException,
   userHasActiveRentalsException,
   userNotFoundException,
 } from "@modules/user/domain/user.errors";
 import { PrismaService } from "@shared/prisma/prisma.service";
-import { prismaTasks } from "@shared/utils/database/prismaTasks";
-import { Paginated } from "@shared/utils/database/repository.port";
-import { rowReads } from "@shared/utils/database/rowReads";
-import { mapUniqueViolations } from "@shared/utils/database/uniqueViolation";
 import { PaginatedQueryParams } from "@shared/utils/domain/query.base";
 
 // What ending a user's sessions writes
@@ -101,10 +102,9 @@ export class RealUserRepository implements UserRepository {
         create: { ...user, email, cpf },
       }),
       TE.mapError(
-        mapUniqueViolations({
-          User_email_key: userEmailAlreadyExistsException,
-          User_cpf_key: userCPFAlreadyExistsException,
-        }),
+        mapUniqueViolations(
+          indexesOf(userKeys, { email: "User_email_key", cpf: "User_cpf_key" }),
+        ),
       ),
       TE.asUnit,
     );

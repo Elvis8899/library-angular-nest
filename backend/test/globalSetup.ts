@@ -1,10 +1,10 @@
 import { ListBucketsCommand } from "@aws-sdk/client-s3";
 import { PrismaClient } from "@db/generated/client";
+import { workerDatabaseUrl } from "@elvis8899/kit-server/testing";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { s3BucketOf } from "@shared/storage/s3FileStorage";
 import { storageConfig } from "@shared/storage/storage.config";
 import { newTestRun, testRunStart } from "@test/util/testRun";
-import { workerDatabaseUrl } from "@test/util/workerDatabase";
 import { deleteBucket } from "@test/util/workerStorage";
 import type { TestProject } from "vitest/node";
 

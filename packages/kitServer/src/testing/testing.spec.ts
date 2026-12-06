@@ -15,12 +15,15 @@ describe("The package's testing entry", () => {
         "domainErrorProblems",
         "domainErrorStatuses",
         "errorAnswer",
+        "fakeProviders",
+        "findPortBindings",
         "handlerContainer",
         "isUseCase",
         "moduleBoundaries",
         "moduleExports",
         "passes",
         "presentLiteral",
+        "realProviders",
         "routeErrorCheck",
         "routeUseCases",
         "runChecks",
@@ -33,6 +36,7 @@ describe("The package's testing entry", () => {
         "unprovidedUseCases",
         "unservedRoutes",
         "useCasesOf",
+        "workerDatabaseUrl",
       ].sort(),
     );
   });

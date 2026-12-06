@@ -5,15 +5,13 @@ import {
 import { ApplicationRef } from "@angular/core";
 import { Router, RouterModule } from "@angular/router";
 import { AddBooksComponent } from "@app/pages/books/addBook/addBook.component";
-import { BookService } from "@app/pages/books/book.http.service";
 import { NotificationService } from "@app/services/notification.service";
 import { MockComponent } from "@app/shared/utils/test/mockComponent";
 import { Logger, LogLevel } from "@elvis8899/kit-angular";
 import {
-  apiCall,
+  apiTesting,
   createComponentFactory,
   Spectator,
-  SpyObject,
 } from "@elvis8899/kit-angular-testing";
 import { provideTranslateService } from "@ngx-translate/core";
 import { defer, of, Subject, throwError } from "rxjs";
@@ -23,23 +21,28 @@ Logger.level = LogLevel.Off;
 describe("AddBooksComponent", () => {
   let spectator: Spectator<AddBooksComponent>;
   let httpMock: HttpTestingController;
-  let bookServiceMock: SpyObject<BookService>;
+  const api = apiTesting();
+  const addBook = api.fn("POST bookInfos", () => of({ id: "b1" }));
+  const changeCover = api.fn("PUT bookInfos/:id/cover");
   let inputs: Record<"name" | "price" | "cover", HTMLInputElement>;
   const createComponent = createComponentFactory({
     component: AddBooksComponent,
     imports: [
       RouterModule.forRoot([{ path: "books/list", component: MockComponent }]),
     ],
-    mocks: [BookService, NotificationService],
-    providers: [provideTranslateService(), provideHttpClientTesting()],
+    mocks: [NotificationService],
+    providers: [
+      provideTranslateService(),
+      provideHttpClientTesting(),
+      api.provider,
+    ],
   });
 
   beforeEach(() => {
     spectator = createComponent();
     httpMock = spectator.inject(HttpTestingController);
-    bookServiceMock = spectator.inject(BookService);
-    bookServiceMock.addBook.mockReturnValue(apiCall(of({ id: "b1" })));
-    bookServiceMock.changeCover.mockReturnValue(apiCall(of(undefined)));
+    addBook.mockReset();
+    changeCover.mockReset();
     inputs = {
       name: spectator.query("input[name='name']")!,
       price: spectator.query("input[name='price']")!,
@@ -82,14 +85,13 @@ describe("AddBooksComponent", () => {
     // Act
     spectator.click("button[name='save']");
     // Assert
-    expect(bookServiceMock.addBook).toHaveBeenCalledExactlyOnceWith({
-      name: "Dom Casmurro",
-      price: 39.9,
+    expect(addBook).toHaveBeenCalledExactlyOnceWith({
+      body: { name: "Dom Casmurro", price: 39.9 },
     });
-    expect(bookServiceMock.changeCover).toHaveBeenCalledExactlyOnceWith(
-      "b1",
-      png,
-    );
+    expect(changeCover).toHaveBeenCalledExactlyOnceWith({
+      params: { id: "b1" },
+      upload: { file: png },
+    });
     expect(notifications.success).toHaveBeenCalledExactlyOnceWith(
       "books.created",
     );
@@ -103,11 +105,10 @@ describe("AddBooksComponent", () => {
     // Act
     spectator.click("button[name='save']");
     // Assert
-    expect(bookServiceMock.addBook).toHaveBeenCalledWith({
-      name: "Dom Casmurro",
-      price: 0,
+    expect(addBook).toHaveBeenCalledWith({
+      body: { name: "Dom Casmurro", price: 0 },
     });
-    expect(bookServiceMock.changeCover).not.toHaveBeenCalled();
+    expect(changeCover).not.toHaveBeenCalled();
   });
 
   it("Should keep the book and say so when its cover doesn't go", () => {
@@ -115,8 +116,8 @@ describe("AddBooksComponent", () => {
     vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:capa");
     const navigateSpy = vi.spyOn(spectator.inject(Router), "navigate");
     const notifications = spectator.inject(NotificationService);
-    bookServiceMock.changeCover.mockReturnValue(
-      apiCall(throwError(() => new Error("A capa deve ter até 5 MB."))),
+    changeCover.mockReturnValue(
+      throwError(() => new Error("A capa deve ter até 5 MB.")),
     );
     fillIn("Dom Casmurro", "10");
     pick(png);
@@ -179,9 +180,7 @@ describe("AddBooksComponent", () => {
   it("Should show the error when adding fails", () => {
     // Arrange
     const notifications = spectator.inject(NotificationService);
-    bookServiceMock.addBook.mockReturnValueOnce(
-      apiCall(throwError(() => new Error("Erro"))),
-    );
+    addBook.mockReturnValueOnce(throwError(() => new Error("Erro")));
     fillIn("Dom Casmurro", "100");
     // Act
     spectator.click("button[name='save']");
@@ -194,7 +193,7 @@ describe("AddBooksComponent", () => {
     // Act
     spectator.click("button[name='save']");
     // Assert
-    expect(bookServiceMock.addBook).not.toHaveBeenCalled();
+    expect(addBook).not.toHaveBeenCalled();
     const errors = spectator.queryAll("mat-error");
     expect(errors.map((error) => error.textContent?.trim())).toEqual([
       "validation.name.required",
@@ -208,7 +207,7 @@ describe("AddBooksComponent", () => {
     // Act
     spectator.click("button[name='save']");
     // Assert
-    expect(bookServiceMock.addBook).not.toHaveBeenCalled();
+    expect(addBook).not.toHaveBeenCalled();
     expect(
       spectator.queryAll("mat-error").map((e) => e.textContent?.trim()),
     ).toEqual(["books.form.priceInvalid"]);
@@ -219,13 +218,11 @@ describe("AddBooksComponent", () => {
     const response = new Subject<{ id: string }>();
     // Counts the requests that go out, not the ones built
     let sent = 0;
-    bookServiceMock.addBook.mockImplementation(() =>
-      apiCall(
-        defer(() => {
-          sent++;
-          return response;
-        }),
-      ),
+    addBook.mockImplementation(() =>
+      defer(() => {
+        sent++;
+        return response;
+      }),
     );
     fillIn("Dom Casmurro", "100");
     // Act

@@ -12,18 +12,13 @@ import {
   RefreshSessionStore,
 } from "@elvis8899/kit-server/sessions";
 import {
+  fakeProviders,
   handlerContainer,
   MemoryRefreshSessions,
   subscribeAll,
   TypedGet,
 } from "@elvis8899/kit-server/testing";
 import { authSessionProviders } from "@modules/auth/utils/sessions";
-import { BookInfoRepository } from "@modules/book/database/bookInfo.repository.port";
-import { FakeBookInfoRepository } from "@modules/book/database/fakeBookInfo.repository";
-import { BookRentalRepository } from "@modules/rental/database/bookRental.repository.port";
-import { FakeBookRentalRepository } from "@modules/rental/database/fakeBookRental.repository";
-import { FakeUserRepository } from "@modules/user/database/fakeUser.repository";
-import { UserRepository } from "@modules/user/database/user.repository.port";
 import { UserAccessVersions } from "@modules/user/database/userAccessVersions";
 import { PasswordHasher } from "@modules/user/domain/passwordHasher.port";
 import { BcryptPasswordHasher } from "@modules/user/utils/bcryptPasswordHasher";
@@ -33,10 +28,11 @@ import { FakeFileStorage } from "@shared/storage/fakeFileStorage";
 import { FileStorage } from "@shared/storage/fileStorage";
 import { useCaseRunProviders } from "@shared/useCaseRuns.providers";
 import { FakeClock } from "@test/util/fakeClock";
+import { portBindings } from "@test/util/portBindings";
 import { appRunChecks } from "@test/util/runChecks";
 
-// A port bound to its fake, which get(FakeUserRepository) also returns,
-// typed, for specs that inspect it
+// A port bound to its fake, which get(FakeFileStorage) also returns, typed,
+// for specs that inspect it
 const fakeRepository = <Port>(
   port: abstract new (...args: never) => Port,
   fake: Class<Port>,
@@ -44,8 +40,10 @@ const fakeRepository = <Port>(
 
 // The providers every handler module has: the app's use case runs (its
 // logger, silent at the specs' level, LOG_LEVEL; the metrics, the UUIDs,
-// the events and the runs' hooks), then the fakes
-const defaultProviders: readonly Provider[] = [
+// the events and the runs' hooks), then the fakes: each port declared with
+// portBinding bound to its fake, which get(FakeUserRepository) also
+// returns, typed (`fakeProviders`), and the rest by hand
+const defaultProviders = async (): Promise<readonly Provider[]> => [
   ...useCaseRunProviders,
   // Specs read what was audited with get(FakeAuditLog)
   ...fakeRepository(AuditLog, FakeAuditLog),
@@ -54,13 +52,10 @@ const defaultProviders: readonly Provider[] = [
   // The app's sessions, signing and verifying with the specs' secrets, over
   // the kit's sessions in memory and the fake users' access versions
   ...authSessionProviders,
-  ...fakeRepository(UserRepository, FakeUserRepository),
+  ...fakeProviders(await portBindings()),
   ...fakeRepository(RefreshSessionStore, MemoryRefreshSessions),
   { provide: AccessVersionStore, useClass: UserAccessVersions },
   ...fakeRepository(FileStorage, FakeFileStorage),
-  // Lending example
-  ...fakeRepository(BookInfoRepository, FakeBookInfoRepository),
-  ...fakeRepository(BookRentalRepository, FakeBookRentalRepository),
 ];
 
 /**
@@ -72,11 +67,11 @@ const defaultProviders: readonly Provider[] = [
  * provider given here replaces the default for its token, as the last
  * binding wins. Get providers with the typed `get(UserRepository)`.
  */
-export const createHandlerModule = (
+export const createHandlerModule = async (
   providers: readonly Provider[],
-): { module: Container; get: TypedGet } => {
+): Promise<{ module: Container; get: TypedGet }> => {
   const { container, get } = handlerContainer({
-    defaults: defaultProviders,
+    defaults: await defaultProviders(),
     providers,
     // The specs' checks of every run
     observer: appRunChecks,
@@ -110,7 +105,7 @@ export const useHandlerModule = <Context extends object>(
   // Filled in by beforeEach, before any test or later hook reads it
   const context: Context = FPF.unsafeCoerce({});
   beforeEach(async () => {
-    const { module, get } = createHandlerModule(options.providers);
+    const { module, get } = await createHandlerModule(options.providers);
     if (options.init) await module.init();
     subscribeAll(get(DomainEventPublisher), get, options.subscriptions ?? []);
     Object.assign(context, select(get));

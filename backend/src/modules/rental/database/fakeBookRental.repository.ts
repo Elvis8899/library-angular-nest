@@ -1,12 +1,18 @@
 import {
   A,
   D,
+  FakeRows,
   FPF,
   injectable,
+  loadPage,
   O,
   Ord,
+  Paginated,
   TE,
+  unknownException,
   validateFromUnknown,
+  validateMaybeRow,
+  validateRows,
 } from "@elvis8899/kit-server";
 import { FakeBookInfoRepository } from "@modules/book/database/fakeBookInfo.repository";
 import { BookItemStatus } from "@modules/book/domain/bookItem.entity";
@@ -23,15 +29,7 @@ import {
   bookRentalNotAvailableException,
 } from "@modules/rental/domain/bookRental.errors";
 import { FakeUserRepository } from "@modules/user/database/fakeUser.repository";
-import { FakeRepository } from "@shared/utils/database/fakeRepository.base";
-import { Paginated } from "@shared/utils/database/repository.port";
-import {
-  loadPage,
-  validateMaybeRow,
-  validateRows,
-} from "@shared/utils/database/rowValidation";
 import { PaginatedQueryParams } from "@shared/utils/domain/query.base";
-import { unknownException } from "@shared/utils/domain/shared.errors";
 
 // Newest first, as the Prisma repository lists them
 const newestFirst: Ord.Ord<BookRental> = Ord.reverse(
@@ -49,7 +47,7 @@ const newestFirst: Ord.Ord<BookRental> = Ord.reverse(
  * status as their transactions do.
  */
 export class FakeBookRentalRepository
-  extends FakeRepository<BookRental, BookRentalFindAllQuery>
+  extends FakeRows<BookRental>
   implements BookRentalRepository
 {
   protected readonly validate = validateFromUnknown(BookRental, "BookRental");
@@ -103,15 +101,13 @@ export class FakeBookRentalRepository
       TE.map((rentals) => A.compact([...rentals]).sort(newestFirst.compare)),
     );
 
-  override findAll = (): TE.TaskEither<Error, BookRental[]> =>
+  findAll = (): TE.TaskEither<Error, BookRental[]> =>
     FPF.pipe(
       this.visible(() => true),
       TE.chainEitherK(validateRows(this.validate)),
     );
 
-  override findById = (
-    id: string,
-  ): TE.TaskEither<Error, O.Option<BookRental>> =>
+  findById = (id: string): TE.TaskEither<Error, O.Option<BookRental>> =>
     FPF.pipe(
       this.visible((rental) => rental.id === id),
       TE.chainEitherK((found) =>
@@ -119,7 +115,7 @@ export class FakeBookRentalRepository
       ),
     );
 
-  override findAllPaginated = (
+  findAllPaginated = (
     params: PaginatedQueryParams<BookRentalFindAllQuery>,
   ): TE.TaskEither<Error, Paginated<BookRental>> => {
     const { status, userId } = params.query;
@@ -150,7 +146,7 @@ export class FakeBookRentalRepository
 
   /** As the Prisma upsert: a new rental needs its copy and user (the
    * foreign keys); a saved one changes only its status and dates. */
-  override save = (
+  save = (
     row: Partial<BookRental> & Pick<BookRental, "id">,
   ): TE.TaskEither<Error, void> => {
     const before = this.rows.get(row.id);
@@ -180,7 +176,7 @@ export class FakeBookRentalRepository
   };
 
   /** As Prisma's delete, which fails on a row that isn't there. */
-  override deleteById = (id: string): TE.TaskEither<Error, void> =>
+  deleteById = (id: string): TE.TaskEither<Error, void> =>
     this.rows.delete(id)
       ? TE.of(undefined)
       : TE.left(unknownException(new Error(`No BookRental ${id}`)));

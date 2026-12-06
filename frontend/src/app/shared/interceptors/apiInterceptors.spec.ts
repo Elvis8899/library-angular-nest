@@ -49,10 +49,8 @@ describe("apiInterceptors", () => {
     failure = undefined;
     const translate = spectator.inject(TranslateService);
     translate.getCurrentLang.mockReturnValue("pt-BR");
-    // A missing translation returns its key, as ngx-translate does
-    translate.instant.mockImplementation((key: string) =>
-      key === "errors.user.cpfTaken" ? "CPF já usado" : key,
-    );
+    // The key, as ngx-translate answers one it has no text for
+    translate.instant.mockImplementation((key: string) => key);
   });
 
   afterEach(() => http.verify());
@@ -80,17 +78,19 @@ describe("apiInterceptors", () => {
   });
 
   it.each([
-    ["translated when there's a translation", "user.cpfTaken", "CPF já usado"],
-    ["the API's when there's none", "user.unknownCode", "Mensagem da API"],
-  ])("Should show an API error's message %s", (_, code, message) => {
+    ["in the screen's language", "en-US", "CPF already used"],
+    ["in Portuguese when it has none in the screen's", "es", "CPF já usado"],
+  ])("Should show an API error's text %s", (_, language, message) => {
+    spectator.inject(TranslateService).getCurrentLang.mockReturnValue(language);
+    const messages = { "pt-BR": "CPF já usado", "en-US": "CPF already used" };
     send();
     http
       .expectOne("/v1/users")
       .flush(
-        { message: "Mensagem da API", code },
+        { message: "CPF já usado", messages, code: "user.cpfTaken" },
         { status: HttpStatusCode.Conflict, statusText: "Conflict" },
       );
-    expect(failure).toEqual({ message, code });
+    expect(failure).toEqual({ message, messages, code: "user.cpfTaken" });
   });
 
   it("Should pass on an API error without a code, and an unknown one for what isn't the API's", () => {

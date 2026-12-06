@@ -3,9 +3,12 @@ import {
   E,
   FPF,
   injectable,
+  loadPage,
+  Paginated,
   TE,
   validateFromUnknown,
 } from "@elvis8899/kit-server";
+import { prismaTasks, rowReads } from "@elvis8899/kit-server/prisma";
 import {
   BookInfoFindAllQuery,
   BookInfoRepository,
@@ -21,10 +24,6 @@ import {
 } from "@modules/book/domain/bookInfo.errors";
 import { BookItem, BookItemStatus } from "@modules/book/domain/bookItem.entity";
 import { PrismaService } from "@shared/prisma/prisma.service";
-import { prismaTasks } from "@shared/utils/database/prismaTasks";
-import { Paginated } from "@shared/utils/database/repository.port";
-import { rowReads } from "@shared/utils/database/rowReads";
-import { loadPage } from "@shared/utils/database/rowValidation";
 import { PaginatedQueryParams } from "@shared/utils/domain/query.base";
 import { z } from "zod";
 

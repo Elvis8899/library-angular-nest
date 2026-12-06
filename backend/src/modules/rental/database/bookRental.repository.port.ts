@@ -1,12 +1,8 @@
-import { O, TE } from "@elvis8899/kit-server";
+import { O, Paginated, TE } from "@elvis8899/kit-server";
 import {
   BookRental,
   RentalStatusEnum,
 } from "@modules/rental/domain/bookRental.entity";
-import {
-  Paginated,
-  RepositoryDefaultPort,
-} from "@shared/utils/database/repository.port";
 import { PaginatedQueryParams } from "@shared/utils/domain/query.base";
 
 export interface BookRentalFindAllQuery {
@@ -14,7 +10,7 @@ export interface BookRentalFindAllQuery {
   status?: RentalStatusEnum;
 }
 
-export abstract class BookRentalRepository implements RepositoryDefaultPort<BookRental> {
+export abstract class BookRentalRepository {
   findById!: (id: string) => TE.TaskEither<Error, O.Option<BookRental>>;
   findAll!: () => TE.TaskEither<Error, BookRental[]>;
   findAllPaginated!: (

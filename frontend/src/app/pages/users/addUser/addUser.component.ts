@@ -7,11 +7,10 @@ import { MatInput } from "@angular/material/input";
 import { Router, RouterLink } from "@angular/router";
 import { ROLE } from "@app/models/credentials.entity";
 import { NotificationService } from "@app/services/notification.service";
-import { UserService } from "@app/services/user.http.service";
 import { FormCardComponent } from "@app/shared/components/formCard/formCard.component";
 import { HasUnsavedChanges } from "@app/shared/guards/unsavedChanges.guard";
 import { FormValidatorUtility } from "@app/shared/utils/formValidators.utility";
-import { injectSaving, Logger } from "@elvis8899/kit-angular";
+import { ApiService, injectSaving, Logger } from "@elvis8899/kit-angular";
 import { BusyDirective } from "@elvis8899/kit-angular/material";
 import { TranslatePipe } from "@ngx-translate/core";
 
@@ -34,7 +33,7 @@ const log = new Logger("AddUsersComponent");
   ],
 })
 export class AddUsersComponent implements HasUnsavedChanges {
-  private readonly _userService = inject(UserService);
+  private readonly _api = inject(ApiService);
   private readonly _router = inject(Router);
   private readonly _fb = inject(FormBuilder);
   private readonly _notify = inject(NotificationService);
@@ -65,9 +64,8 @@ export class AddUsersComponent implements HasUnsavedChanges {
       return;
     }
     this.saving.run(
-      this._userService.addUser({
-        ...this.addUserForm.getRawValue(),
-        role: ROLE.CLIENT,
+      this._api.post("users", {
+        body: { ...this.addUserForm.getRawValue(), role: ROLE.CLIENT },
       }),
       () => {
         this._notify.success("users.created");

@@ -18,11 +18,12 @@ Part of the `@elvis8899/kit-*` packages, which share one version number (see [`p
 - **Events**: `DomainEventPublisher` (each event checked against the app's schema, subscribers awaited, their errors logged), `onDomainEvent(key, Provider, handle)`, `afterCommand(Command, Provider, handle)`, and the `DomainEvents` interface an app merges its events into.
 - **Errors**: `domainError(kind, code, text)` and `changedMeanwhileError(code, text)` (one class per error, a `DomainErrorClass` of `DomainError`s; the code's HTTP status comes from its kind), `HttpError` with `unauthorized()`, `forbidden()`, `unprocessable()`, `tooManyRequests()`.
 - **HTTP**: `bindRoutes(tag, routes, bindings)` (every route of a table bound: its OpenAPI texts, `public`, `checks`, `rateLimit`, `headers`, and `run: bind(UseCase, (call, request) => input)` or `bindBy({...}, choose)`), `RouteCheck`, the `BindingOptions` interface an app merges its own binding fields into, `serveApi(options)` (which writes the OpenAPI document), `readUpload(request, maxBytes)`, `FileContent` for a route answering a file's bytes (served under its `name` to open in the browser, or without one as it is), `attemptLimit({ name, max, windowSeconds, keyFields, message })` for a binding's `rateLimit` (attempts per client IP and the body's key fields, each use naming what it limits and saying so in its 429).
+- **Repositories**: `portBindings(DatabaseToken)` gives `portBinding({ port, real, fake, reads?, exported? })` (a port's adapters, declared once beside it, its Reads and what its module exports checked to be classes the port extends), `repositoryOf` (the owner module's binding, the port to its database repository), `readsOf` (the Reads another module takes, over a repository of its own, one provider per binding whichever module lists it) and `exportedOf`; `FakeRows<Entity>` (a fake's rows by id, in insertion order: `given`, `held`, and `read`, `readById`, `first`, `pageOf` for its methods), `uniqueKeys<T>()({ key: { key, error } })` with `clashOf`, `ensureFree`, `repeatedKey`, `afterWrite` and `scoped` (a row's unique keys declared once, which the domain's checks, the fake and the Prisma adapter all read), `validateRows`, `validateMaybeRow`, `loadPage`, `Paginated`, `PageWindow`, `RowValidator`, and `unknownException` (a 500 coded `unknown`, its cause kept for the logs, its text in Portuguese and English).
 - **Infrastructure**: `Logger` (pino, its lines carrying the request being answered), `Clock` with `SystemClock(timeZone)` and `clockProviders(timeZone)`, `RealUUIDGeneratorService` and `uuidProviders`, `UUID`.
 
 The OpenAPI document's fixed texts (an error body's fields, a file's answer) are in Portuguese.
 
-The index exports only these, by what an app does: the routes' registration, the OpenAPI document's pieces and the error answers' internals are the kit's own, and change without a breaking release. What only an app's specs need is in `@elvis8899/kit-server/testing` ([Testing](#testing)), and a login's tokens in `@elvis8899/kit-server/sessions` ([Sessions](#sessions)).
+The index exports only these, by what an app does: the routes' registration, the OpenAPI document's pieces and the error answers' internals are the kit's own, and change without a breaking release. What only an app's specs need is in `@elvis8899/kit-server/testing` ([Testing](#testing)), a login's tokens in `@elvis8899/kit-server/sessions` ([Sessions](#sessions)), and the helpers of an app on Prisma in `@elvis8899/kit-server/prisma` ([Prisma](#prisma)).
 
 ## Usage
 
@@ -189,13 +190,59 @@ const user = await sessions.handshake<Claims>(socket.handshake.auth); // a 401 u
 - `AccessVersionStore`: `versionsOf(userIds)`, the current versions, an account that doesn't exist left out; the app's adapter reads a column of its accounts, which its own writes move.
 - `Sessions`: `start(account)`, `refreshClaims(token)`, `rotate(claims, account)` (refused when the token is another account's, its `ver` is past, or it was used before), `verifyAccess(token)` (`current`, `outdated` or `invalid`), `handshake(auth)`, `errors`. Times come from the app's `Clock`, ids from `RealUUIDGeneratorService`.
 
+## Repositories
+
+A port is an abstract class; its adapters are a repository on the database and a fake in memory, declared once beside it and bound by the module, while the specs' harnesses find every declaration themselves. The binding is generic over the app's database token, given once, so a repository's constructor takes exactly that token's instance, a client extended per request or per tenant included (the token's class may return the extended client from its constructor: the kit reads nothing of it).
+
+```ts
+// shared/utils/database/portBinding.ts
+export const { portBinding, repositoryOf, readsOf, exportedOf } = portBindings(PrismaService);
+
+// user/database/user.ports.ts
+export const userPorts = portBinding({ port: UserRepository, real: RealUserRepository, fake: FakeUserRepository });
+
+// user/user.module.ts
+defineModule({ name: "user", providers: [...commands, repositoryOf(userPorts)], routes: userBindings });
+
+// user/domain/user.entity.ts: the keys the fake checks and the Prisma adapter maps
+export const userKeys = uniqueKeys<User>()({
+  email: { key: ({ email }) => email.toLowerCase(), error: userEmailTakenException },
+});
+
+// user/database/fakeUser.repository.ts
+export class FakeUserRepository extends FakeRows<User> implements UserRepository {
+  protected readonly validate = validateFromUnknown(User, "User");
+  findById = this.readById;
+  save = (user: User) => {
+    const taken = repeatedKey(userKeys)(afterWrite(this.list(), [user]));
+    return O.isSome(taken) ? TE.left(taken.value) : this.saveRow(user);
+  };
+}
+```
+
+## Prisma
+
+`@elvis8899/kit-server/prisma` holds the database helpers of an app on Prisma 7 through its pg adapter. They are structural: each reads the shape of what it's given (a model's delegate, `$transaction`, `$executeRawUnsafe`) and of Prisma's errors (their `code` and the pg adapter's `meta.driverAdapterError`), and imports nothing of Prisma, so the kit takes no Prisma dependency, not even a peer one, and a client extended with `$extends` works as the generated one does.
+
+- `prismaTasks(() => this.prisma.user)`: a delegate's methods as TaskEithers, a rejection a 500 (`unknownException`, Prisma's error its cause).
+- `rowReads(() => this.prisma.user, validate, { include?, orderBy? })`: `findById`, `findByIds`, `findAll`, `findWhere`, `findFirstWhere` and `findPage`, every row validated, the filters typed by the delegate's own.
+- `transactionTask(this.prisma, async (tx) => …)`: writes in one transaction, `tx` typed as the client's own (`TransactionOf<Db>`); a domain error the writes throw rolls it back and is the task's error, anything else a 500. `ensureWritten({ count }, changed)` stops one whose conditional write matched nothing.
+- `mapUniqueViolations({ Index_name: () => error })` (a broken unique index, read from the error's cause, as its domain error), `indexesOf(keys, { key: "Index_name" })` (each of `uniqueKeys`' keys to its index, a key without one not compiling), `mapForeignKeyViolation(() => error)` (a write pointing to a row that's gone), `violatedUniqueIndex(error)`; `rethrowConflicts(map)` for writes inside a transaction, whose errors aren't wrapped yet: what `map` turns into a domain error is thrown as it, rolling the transaction back, anything else as it was.
+- `WritesSide`, `Written` and `Refusable`: the types of what another module's transaction writes into a module's tables, in the transaction (`"prisma"`) and in its fake.
+- `resetDatabase(db, Object.values(Prisma.ModelName))`: empties every model's table (Postgres' `TRUNCATE … CASCADE`), a spec's database before each test.
+
+```ts
+const conflicts = mapUniqueViolations(indexesOf(userKeys, { email: "User_email_key" }));
+save = (user: User) => FPF.pipe(this.users.upsert({ … }), TE.mapError(conflicts), TE.asUnit);
+```
+
 ## Testing
 
 `@elvis8899/kit-server/testing` holds the checks of what the kit promises, which every app's specs run, and the pieces of their harnesses. It imports no test runner: each check answers the problems it finds (none when the app holds), and the app's specs expect them empty, so it works with any runner; its setup file registers the run checks' hooks.
 
 - **Every use case's run**: `runChecks(...checks)` is the specs' `UseCaseObserver`, which the harnesses give each container (`container.override(UseCaseObserver, checks)`, or `handlerContainer`'s `observer`); its `ready()` reads what the checks need, once per worker, and `failures()` takes the failures of the test that just ran. The checks: `changeCheck({ eventKey, exempt })` (a command that succeeded published `eventKey`, or said it changed nothing with `nothingChangedRTE`; `exempt` names the commands that change no screen) and `routeErrorCheck(modules, { user })` (a refusal is one the run's own route documents in its contract's `errors`: its route is the one whose binding's literals the run's input holds, found by calling each binding with a request standing for any, uploads included; `user` builds the user the app's checks set, from a text standing for any value). `RunCheck` is the shape of an app's own.
 - **The app as a whole**: `unservedRoutes(modules, tables)` (the modules serve the contracts' tables exactly), `undocumentedRoutes(document, tables, prefix)` (the OpenAPI document has each route), `unprovidedUseCases(container, files)` (the container builds every command and query the files export), `domainErrorProblems(files, { locales })` (each domain error class is the kind and code it declares, its message readable and, where the app names its languages, written in each, every factory builds one from anything, no two share a code) and `moduleBoundaries(modules, { shared, open })` (each class takes only its module's providers, the shared module's, the `open` tokens, the container and its module's `uses`; the shared module takes nothing of the others'; every use is another module's provider that some class takes; no two modules share a name). `moduleExports({ dir, pattern, load })` reads the files these take, each loaded by the app's own `import()` so its aliases resolve.
-- **Harnesses**: `handlerContainer({ defaults, providers, observer })` (a spec's container: the app's defaults, the spec's providers replacing them, the run checks), `typedGet`, `MemoryRefreshSessions` (the sessions' store in memory, `find(id)` reading one), and `boundRoute`, `checkedRequest` and `passes` for a `RouteCheck`'s spec. `routeUseCases(modules, options)` lists each route's use cases with their literals (`presentLiteral` for what the request gave), for a spec of the app's bindings.
+- **Harnesses**: `handlerContainer({ defaults, providers, observer })` (a spec's container: the app's defaults, the spec's providers replacing them, the run checks), `typedGet`, `findPortBindings({ dir, pattern, load })` (every `portBinding` the matching files export, each once), `fakeProviders(bindings)` (each port, its Reads and what it exports bound to its fake, the fake under its own class too) and `realProviders(bindings)` (to its database repository, beside the database's token: a port suite's other side), `workerDatabaseUrl(base, run, worker)` (a test worker's copy of the test database), `MemoryRefreshSessions` (the sessions' store in memory, `find(id)` reading one), and `boundRoute`, `checkedRequest` and `passes` for a `RouteCheck`'s spec. `routeUseCases(modules, options)` lists each route's use cases with their literals (`presentLiteral` for what the request gave), for a spec of the app's bindings.
 - **The kit's internals a spec reads**: `runNameOf`, `useCasesOf`, `documentedCodes`, `isUseCase`, `subscribeAll`, `tokenOf`, `dependenciesOf`, `errorAnswer`, `domainErrorStatuses`, `servedPath`.
 
 ```ts
@@ -207,6 +254,9 @@ beforeAll(() => appRunChecks.ready());
 afterEach(() => {
   expect(appRunChecks.failures(), "use case runs the run checks refuse").toEqual([]);
 });
+
+// test/util/portBindings.ts: every port's binding, which the harnesses bind
+export const portBindings = () => findPortBindings({ dir: "src/modules", pattern: /^\w+\/database\/\w+\.ports\.ts$/, load: (path) => import(`@modules/${path}`) });
 
 // test/modules/shared/moduleBoundaries.unit-spec.ts
 it("Should keep every module to its uses", () => {
@@ -221,6 +271,7 @@ The failures wait on `globalThis`, so a setup file a runner loads again before e
 - **Peers**, which the app installs and configures itself, one copy shared with the kit: `fastify`, `zod`, `fp-ts` (the app writes its pipelines with the same types), `pino` and `pino-http` (the app builds its request logger; the kit only reads their types), `@fastify/request-context` (registered by `serveApi`, read by the app).
 - **Dependencies**, the plugins `serveApi` registers itself: `@fastify/helmet`, `@fastify/multipart`, `@fastify/rate-limit`, `@fastify/swagger`, `@fastify/swagger-ui`; `jsonwebtoken`, the sessions' (their options are the kit's own types); and `@elvis8899/kit-routes`, at the kit's version.
 - `@types/node`, for the types of `Buffer` and `node:http`'s `Server`.
+- No Prisma: `/prisma` reads the shapes of Prisma's client and errors (Prisma 7 and its pg adapter), so an app on another database installs nothing for it.
 
 ## Development
 

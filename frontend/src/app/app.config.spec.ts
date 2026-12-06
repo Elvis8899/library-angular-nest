@@ -10,6 +10,10 @@ import { appConfig } from "@app/app.config";
 import { NotificationService } from "@app/services/notification.service";
 import { TranslatedPaginatorIntl } from "@app/shared/i18n/translatedPaginatorIntl.service";
 import {
+  CHANGE_SETTLE_MS,
+  changeSettleMs,
+} from "@app/shared/utils/screenData.utility";
+import {
   ErrorNotifier,
   ExplicitRouteReuseStrategy,
   Logger,
@@ -46,6 +50,12 @@ describe("appConfig", () => {
     expect(spectator.inject(ErrorNotifier)).toBe(
       spectator.inject(NotificationService),
     );
+  });
+
+  it("should let a screen's data wait for a change's followers", () => {
+    const spectator = createContext();
+
+    expect(spectator.inject(CHANGE_SETTLE_MS)).toBe(changeSettleMs);
   });
 
   it("should let the selects show a null option as chosen", () => {

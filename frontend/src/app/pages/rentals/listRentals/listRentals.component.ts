@@ -6,7 +6,6 @@ import { MatIcon } from "@angular/material/icon";
 import { MatTableModule } from "@angular/material/table";
 import { MatTooltip } from "@angular/material/tooltip";
 import { BookRentalEntity } from "@app/pages/rentals/bookRental.entity";
-import { RentalService } from "@app/pages/rentals/rental.http.service";
 import { CredentialsService } from "@app/services/credentials.service";
 import {
   LiveUpdatesService,
@@ -20,7 +19,9 @@ import { PageHeaderComponent } from "@app/shared/components/pageHeader/pageHeade
 import { injectCurrentLocale } from "@app/shared/i18n/currentLocale";
 import { MoneyPipe } from "@app/shared/pipes/number.pipes";
 import { moneyFormat } from "@app/shared/utils/numberFormat.utility";
+import { pageQuery } from "@app/shared/utils/pageRequest.utility";
 import {
+  ApiService,
   CellDefDirective,
   injectIsSmallScreen,
   injectSaving,
@@ -74,13 +75,13 @@ export class ListRentalsComponent implements OnInit {
 
   private readonly _liveUpdates = inject(LiveUpdatesService);
   private readonly _destroyRef = inject(DestroyRef);
-  private readonly _rentalService = inject(RentalService);
+  private readonly _api = inject(ApiService);
   private readonly _confirmDialog = inject(ConfirmDialog);
   private readonly _notify = inject(NotificationService);
 
   ngOnInit() {
     this.data = new PaginatedDataSource<BookRentalEntity, object>(
-      (r) => this._rentalService.getPaginatedBookRentals(r),
+      (request) => this._api.get("bookRentals", { query: pageQuery(request) }),
       {
         log: log,
         query: {},
@@ -121,10 +122,15 @@ export class ListRentalsComponent implements OnInit {
       })
       .pipe(filter(Boolean))
       .subscribe(() =>
-        this.saving.run(this._rentalService.returnBook(rental.id), () => {
-          this._notify.success("rentals.return.done");
-          this.refresh();
-        }),
+        this.saving.run(
+          this._api.put("bookRentals/return/:id", {
+            params: { id: rental.id },
+          }),
+          () => {
+            this._notify.success("rentals.return.done");
+            this.refresh();
+          },
+        ),
       );
   }
 }

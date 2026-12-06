@@ -1,6 +1,6 @@
 import {
-  DomainError,
   DomainErrorKindEnum,
+  ErrorText,
   domainError as kitDomainError,
 } from "@elvis8899/kit-server";
 import { ErrorCode } from "@library/contracts";
@@ -18,28 +18,17 @@ export {
  * The base of one domain error, so each module's error is one class:
  *
  *   export class UserEmailAlreadyExistsException extends domainError(
- *     DomainErrorKindEnum.Conflict, "user.emailTaken", "O Email…",
+ *     DomainErrorKindEnum.Conflict, "user.emailTaken",
+ *     { "pt-BR": "O email…", "en-US": "This email…" },
  *   ) {}
  *
- * built with `new UserEmailAlreadyExistsException()`, or with `{ details }`.
+ * its text in each of the contracts' `locales`, built with
+ * `new UserEmailAlreadyExistsException()`, or with `{ details }`.
  * Its code is one of the contracts' errorCodes; a route lists it in its
  * `errors`.
  */
 export const domainError = <C extends ErrorCode>(
   kind: DomainErrorKindEnum,
   code: C,
-  message: string,
-) => kitDomainError(kind, code, message);
-
-// The original error is kept as the cause, which the logs show. Sent as the
-// body, it would show clients the database's messages and constraint names
-export class UnknownException extends DomainError {
-  constructor(cause: unknown) {
-    super(DomainErrorKindEnum.Unknown, "unknown", "Erro interno do servidor.", {
-      cause,
-    });
-  }
-}
-
-export const unknownException = (error: unknown): UnknownException =>
-  new UnknownException(error);
+  text: ErrorText,
+) => kitDomainError(kind, code, text);

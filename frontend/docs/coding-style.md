@@ -54,7 +54,7 @@ New components should use `ChangeDetectionStrategy.OnPush`. Older components are
 ```
 src/app/
   pages/<feature>/        Lazy-loaded routes: <feature>.routes.ts plus one folder per screen
-  services/               HTTP services (*.http.service.ts) and app services (auth, credentials, logger)
+  services/               app services (auth, credentials, live updates, notifications); screens call ApiService themselves
   models/                 Interfaces and enums for API data (*.entity.ts)
   layouts/                Shell: layout, header, sidebar and navigation menu items
   shared/
@@ -75,7 +75,7 @@ src/environments/         Environment config
 
 Each component has its own folder holding its `.ts`, `.html`, `.scss` and `.spec.ts` files.
 
-**File and folder names are camelCase**, followed by a role suffix: `listBooks/listBooks.component.ts`, `customizedTable/customizedTable.component.ts`, `chooseUser.dialog.component.ts`, `dateTime.utility.ts`, `book.http.service.ts`.
+**File and folder names are camelCase**, followed by a role suffix: `listBooks/listBooks.component.ts`, `customizedTable/customizedTable.component.ts`, `chooseUser.dialog.component.ts`, `dateTime.utility.ts`, `screenData.utility.ts`.
 
 Lint enforces this (`eslint-plugin-check-file`, as an Oxlint JS plugin) for `.ts` and `.html` files and all folders under `src/`; the suffixes after the first dot aren't checked. The translation files are the one exception: they keep their locale codes (`en-US.ts`, `pt-BR.ts`).
 
@@ -107,7 +107,7 @@ Both files are typed as `AllTranslations`, so the build fails if a language is m
   - `createComponentFactory` for components
   - `createServiceFactory` for services
   - `createInjectionContextFactory` for guards and interceptors
-- Mock dependencies with `mocks: [...]` and stub them with `spectator.inject(Service).method.mockReturnValue(...)`; a method answering an `ApiCall` takes `apiCall(of(x))`.
+- Mock dependencies with `mocks: [...]` and stub them with `spectator.inject(Service).method.mockReturnValue(...)`; the API with `apiTesting()` (`api.answer("GET users", page)`, `api.fn("POST users")` for a call a test checks).
 - `toHaveText` matches the whole text (spaces collapsed); `toContainText` a part of it.
 - Test HTTP calls with `provideHttpClientTesting()` and `HttpTestingController`, and call `httpMock.verify()` in `afterEach`.
 - Coverage must stay at or above 80% (`angular.json`).

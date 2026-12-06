@@ -1,7 +1,23 @@
-import { A, E, FPF, O, TE } from "@elvis8899/kit-server";
-import { Paginated } from "@shared/utils/database/repository.port";
-import { PaginatedQueryParams } from "@shared/utils/domain/query.base";
+import { A, E, FPF, O, TE } from "../application/monads.js";
 
+/** A page of a list, as a paginated read answers it. */
+export interface Paginated<T> {
+  count: number;
+  limit: number;
+  page: number;
+  data: T[];
+}
+
+/** A page's window: its number, its size and the rows before it. An app's
+ * paging parameters (`{ ...window, query }`) are one. */
+export interface PageWindow {
+  page: number;
+  limit: number;
+  offset: number;
+}
+
+/** A row read from storage, checked: the entity, or why it isn't one
+ * (`validateFromUnknown(Entity, "Entity")`). */
 export type RowValidator<T> = (row: unknown) => E.Either<Error, T>;
 
 /** Validates every row, failing on the first one that doesn't match. */
@@ -18,7 +34,8 @@ export const validateMaybeRow =
       ? E.right(O.none)
       : FPF.pipe(validate(row), E.map(O.some));
 
-interface PageSource {
+/** Where a page's rows and the total come from. */
+export interface PageSource {
   rows: (window: {
     skip: number;
     take: number;
@@ -26,14 +43,11 @@ interface PageSource {
   total: () => TE.TaskEither<Error, number>;
 }
 
-/** Loads one page of rows and the total row count, in parallel. */
+/** Loads one page of rows, validated, and the total row count, in
+ * parallel. */
 export const loadPage =
   <T>(source: PageSource, validate: RowValidator<T>) =>
-  ({
-    page,
-    limit,
-    offset,
-  }: PaginatedQueryParams): TE.TaskEither<Error, Paginated<T>> =>
+  ({ page, limit, offset }: PageWindow): TE.TaskEither<Error, Paginated<T>> =>
     FPF.pipe(
       TE.Do,
       TE.apS(
@@ -44,10 +58,5 @@ export const loadPage =
         ),
       ),
       TE.apS("count", source.total()),
-      TE.map(({ data, count }) => ({
-        data,
-        count,
-        page,
-        limit,
-      })),
+      TE.map(({ data, count }) => ({ data, count, page, limit })),
     );

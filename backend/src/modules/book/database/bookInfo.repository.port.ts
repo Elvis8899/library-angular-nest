@@ -1,10 +1,6 @@
-import { O, TE } from "@elvis8899/kit-server";
+import { O, Paginated, TE } from "@elvis8899/kit-server";
 import { BookInfo } from "@modules/book/domain/bookInfo.entity";
 import { BookItem } from "@modules/book/domain/bookItem.entity";
-import {
-  Paginated,
-  RepositoryDefaultPort,
-} from "@shared/utils/database/repository.port";
 import { PaginatedQueryParams } from "@shared/utils/domain/query.base";
 
 export interface BookInfoSort {
@@ -21,7 +17,7 @@ export interface BookInfoFindAllQuery {
   sort: BookInfoSort;
 }
 
-export abstract class BookInfoRepository implements RepositoryDefaultPort<BookInfo> {
+export abstract class BookInfoRepository {
   findById!: (id: string) => TE.TaskEither<Error, O.Option<BookInfo>>;
   findAll!: () => TE.TaskEither<Error, BookInfo[]>;
   findAllPaginated!: (

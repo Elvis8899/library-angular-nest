@@ -6,7 +6,10 @@ import {
 export class WrongAuthException extends domainError(
   DomainErrorKindEnum.Unauthorized,
   "auth.wrongCredentials",
-  "O email e/ou senha estão incorretos.",
+  {
+    "pt-BR": "O email e/ou senha estão incorretos.",
+    "en-US": "The email or password is incorrect.",
+  },
 ) {}
 
 export const wrongAuthException = () => new WrongAuthException();
@@ -14,7 +17,10 @@ export const wrongAuthException = () => new WrongAuthException();
 export class InvalidRefreshTokenException extends domainError(
   DomainErrorKindEnum.Unauthorized,
   "auth.sessionExpired",
-  "Sessão expirada. Faça login novamente.",
+  {
+    "pt-BR": "Sessão expirada. Faça login novamente.",
+    "en-US": "Your session expired. Please log in again.",
+  },
 ) {}
 
 export const invalidRefreshTokenException = () =>
@@ -27,7 +33,10 @@ export const invalidRefreshTokenException = () =>
 export class AccessChangedException extends domainError(
   DomainErrorKindEnum.Unauthorized,
   "auth.accessChanged",
-  "Seu acesso mudou. Se a sessão terminou, entre novamente.",
+  {
+    "pt-BR": "Seu acesso mudou. Se a sessão terminou, entre novamente.",
+    "en-US": "Your access changed. If your session ended, log in again.",
+  },
 ) {}
 
 export const accessChangedException = () => new AccessChangedException();
@@ -35,7 +44,10 @@ export const accessChangedException = () => new AccessChangedException();
 export class AccountDeactivatedException extends domainError(
   DomainErrorKindEnum.Unauthorized,
   "auth.accountDeactivated",
-  "Esta conta está desativada. Fale com um administrador.",
+  {
+    "pt-BR": "Esta conta está desativada. Fale com um administrador.",
+    "en-US": "This account is deactivated. Ask an administrator.",
+  },
 ) {}
 
 export const accountDeactivatedException = () =>

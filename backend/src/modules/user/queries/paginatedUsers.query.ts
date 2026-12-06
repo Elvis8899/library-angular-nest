@@ -1,7 +1,13 @@
-import { FPF, injectable, perform, Query, RTE } from "@elvis8899/kit-server";
+import {
+  FPF,
+  injectable,
+  Paginated,
+  perform,
+  Query,
+  RTE,
+} from "@elvis8899/kit-server";
 import { UserRepository } from "@modules/user/database/user.repository.port";
 import { toUserResponse, UserResponse } from "@modules/user/domain/userViews";
-import { Paginated } from "@shared/utils/database/repository.port";
 import { PageRequestSchema } from "@shared/utils/domain/query.base";
 import { z } from "zod";
 

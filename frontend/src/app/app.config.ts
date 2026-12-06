@@ -30,6 +30,10 @@ import { I18nService } from "@app/shared/i18n/i18n.service";
 import { TranslatedPaginatorIntl } from "@app/shared/i18n/translatedPaginatorIntl.service";
 import { apiInterceptors } from "@app/shared/interceptors/apiInterceptors";
 import {
+  CHANGE_SETTLE_MS,
+  changeSettleMs,
+} from "@app/shared/utils/screenData.utility";
+import {
   ErrorNotifier,
   ExplicitRouteReuseStrategy,
   Logger,
@@ -87,6 +91,9 @@ export const appConfig: ApplicationConfig = {
     },
     // Where a failed save's message goes (the kit's injectSaving)
     { provide: ErrorNotifier, useExisting: NotificationService },
+    // How long a screen's data waits for a change's followers
+    // (injectScreenData)
+    { provide: CHANGE_SETTLE_MS, useValue: changeSettleMs },
     {
       provide: RouteReuseStrategy,
       useClass: ExplicitRouteReuseStrategy,

@@ -2,7 +2,7 @@ import { Container, executeTask } from "@elvis8899/kit-server";
 import { RealBookInfoRepository } from "@modules/book/database/realBookInfo.repository";
 import { PrismaService } from "@shared/prisma/prisma.service";
 import { BookInfoBuilder } from "@test/modules/book/bookInfoBuilder";
-import { bookInfoRepositoryContract } from "@test/modules/book/bookInfoRepository.contract";
+import { bookInfoRepositorySuite } from "@test/modules/book/bookInfoRepository.port-suite";
 import { resetDatabase } from "@test/util/resetDatabase";
 
 let prismaService: PrismaService;
@@ -37,4 +37,4 @@ describe("[Integration] BookInfo repository", () => {
   });
 });
 
-bookInfoRepositoryContract("real");
+bookInfoRepositorySuite("real");

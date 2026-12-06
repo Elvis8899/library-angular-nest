@@ -1,4 +1,5 @@
 import { FPF, injectable, TE } from "@elvis8899/kit-server";
+import { prismaTasks } from "@elvis8899/kit-server/prisma";
 import {
   RefreshSession,
   RefreshSessionStore,
@@ -6,7 +7,6 @@ import {
   SessionRotation,
 } from "@elvis8899/kit-server/sessions";
 import { PrismaService } from "@shared/prisma/prisma.service";
-import { prismaTasks } from "@shared/utils/database/prismaTasks";
 
 /** The kit's refresh sessions in their table. */
 export class RealRefreshSessionRepository implements RefreshSessionStore {

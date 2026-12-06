@@ -8,11 +8,11 @@ import {
 } from "@modules/user/domain/user.errors";
 import { UserBuilder } from "@test/dataBuilders/userBuilder";
 import { createTestId, TableNameEnum } from "@test/util/defaultIds";
-import { RepositoryKind, useRepositories } from "@test/util/repositoryContract";
+import { RepositoryKind, useRepositories } from "@test/util/repositorySuite";
 
 /** What UserRepository promises, for the fake and the Prisma one. */
-export const userRepositoryContract = (kind: RepositoryKind) =>
-  describe(`[Contract] UserRepository (${kind})`, () => {
+export const userRepositorySuite = (kind: RepositoryKind) =>
+  describe(`[Suite] UserRepository (${kind})`, () => {
     const ctx = useRepositories(kind, (get) => ({
       users: get(UserRepository),
     }));

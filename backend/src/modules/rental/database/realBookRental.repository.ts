@@ -2,9 +2,16 @@ import { Prisma } from "@db/generated/client";
 import {
   FPF,
   injectable,
+  Paginated,
   TE,
   validateFromUnknown,
 } from "@elvis8899/kit-server";
+import {
+  ensureWritten,
+  prismaTasks,
+  rowReads,
+  transactionTask,
+} from "@elvis8899/kit-server/prisma";
 import { bookItemPriceFromCents } from "@modules/book/database/priceColumn";
 import { BookItemStatus } from "@modules/book/domain/bookItem.entity";
 import {
@@ -20,13 +27,6 @@ import {
   bookRentalNotAvailableException,
 } from "@modules/rental/domain/bookRental.errors";
 import { PrismaService } from "@shared/prisma/prisma.service";
-import { prismaTasks } from "@shared/utils/database/prismaTasks";
-import { Paginated } from "@shared/utils/database/repository.port";
-import { rowReads } from "@shared/utils/database/rowReads";
-import {
-  ensureWritten,
-  transactionTask,
-} from "@shared/utils/database/transaction";
 import { PaginatedQueryParams } from "@shared/utils/domain/query.base";
 import { z } from "zod";
 

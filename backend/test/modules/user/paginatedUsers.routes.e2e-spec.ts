@@ -60,7 +60,11 @@ describe("[e2e] GET /v1/users", () => {
     expect(response.body).toEqual({
       statusCode: HttpStatus.INTERNAL_SERVER_ERROR,
       error: "Internal Server Error",
-      message: "Erro interno do servidor.",
+      message: "Algo deu errado. Tente novamente.",
+      messages: {
+        "pt-BR": "Algo deu errado. Tente novamente.",
+        "en-US": "Something went wrong. Please try again.",
+      },
       code: "unknown",
     });
   });

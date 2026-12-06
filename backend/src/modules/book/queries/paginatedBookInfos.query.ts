@@ -1,8 +1,14 @@
-import { FPF, injectable, perform, Query, RTE } from "@elvis8899/kit-server";
+import {
+  FPF,
+  injectable,
+  Paginated,
+  perform,
+  Query,
+  RTE,
+} from "@elvis8899/kit-server";
 import { BookInfoQuery } from "@library/contracts";
 import { BookInfoRepository } from "@modules/book/database/bookInfo.repository.port";
 import { BookInfo } from "@modules/book/domain/bookInfo.entity";
-import { Paginated } from "@shared/utils/database/repository.port";
 import { PageRequestSchema } from "@shared/utils/domain/query.base";
 import { z } from "zod";
 

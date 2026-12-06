@@ -22,9 +22,7 @@ import {
   BookItemStatus,
   noCoverImage,
 } from "@app/pages/books/book.entity";
-import { BookService } from "@app/pages/books/book.http.service";
 import { ListBooksComponent } from "@app/pages/books/listBooks/listBooks.component";
-import { RentalService } from "@app/pages/rentals/rental.http.service";
 import { CredentialsService } from "@app/services/credentials.service";
 import {
   LiveUpdatesService,
@@ -32,15 +30,12 @@ import {
   ResourceChange,
 } from "@app/services/liveUpdates.service";
 import { NotificationService } from "@app/services/notification.service";
-import { UserService } from "@app/services/user.http.service";
 import { ConfirmDialog } from "@app/shared/components/confirmDialog/confirm.dialog.component";
 import { Logger, LogLevel } from "@elvis8899/kit-angular";
 import {
-  apiCall,
+  apiTesting,
   createComponentFactory,
-  createSpyObject,
   Spectator,
-  SpyObject,
 } from "@elvis8899/kit-angular-testing";
 import { provideTranslateService, TranslateService } from "@ngx-translate/core";
 import { BehaviorSubject, of, Subject, throwError } from "rxjs";
@@ -94,11 +89,16 @@ describe("ListBooksComponent", () => {
     },
   ];
 
-  const bookServiceMock = createSpyObject(BookService);
-  bookServiceMock.getPaginatedBooks.mockReturnValue(
-    apiCall(of({ data: books, count: 2, limit: 10, page: 0 })),
+  // The routes the list calls, each a mock its tests set and check
+  const api = apiTesting();
+  const listBooks = api.fn("GET bookInfos", () =>
+    of({ data: books, count: 2, limit: 10, page: 0 }),
   );
-  let rentalService: SpyObject<RentalService>;
+  const rentBook = api.fn("POST bookRentals/rent");
+  const addBookItem = api.fn("POST bookInfos/item");
+  const deleteBookItem = api.fn("DELETE bookInfos/item/:id");
+  const changeCover = api.fn("PUT bookInfos/:id/cover");
+  const removeCover = api.fn("DELETE bookInfos/:id/cover");
   const dialogReturn = vi.fn(() => of("1" as string | undefined));
   const matDialogMock = {
     open: vi.fn(() => ({
@@ -118,7 +118,7 @@ describe("ListBooksComponent", () => {
       provideTranslateService(),
       provideHttpClientTesting(),
       { provide: LiveUpdatesService, useValue: liveUpdatesMock },
-      { provide: BookService, useValue: bookServiceMock },
+      api.provider,
       { provide: MatDialog, useValue: matDialogMock },
       { provide: ConfirmDialog, useValue: confirmDialogMock },
       {
@@ -126,13 +126,7 @@ describe("ListBooksComponent", () => {
         useFactory: () => ({ observe: () => breakpoints }),
       },
     ],
-    mocks: [
-      NotificationService,
-      UserService,
-      RentalService,
-      CredentialsService,
-      Router,
-    ],
+    mocks: [NotificationService, CredentialsService, Router],
   });
 
   beforeEach(() => {
@@ -142,12 +136,8 @@ describe("ListBooksComponent", () => {
     });
     spectator = createComponent();
     httpMock = spectator.inject(HttpTestingController);
-    rentalService = spectator.inject(RentalService);
-    rentalService.rentBook.mockReturnValue(apiCall(of(undefined)));
-    bookServiceMock.addBookItem.mockReset();
-    bookServiceMock.addBookItem.mockReturnValue(apiCall(of(undefined)));
-    bookServiceMock.deleteBookItem.mockReset();
-    bookServiceMock.deleteBookItem.mockReturnValue(apiCall(of(undefined)));
+    for (const write of [rentBook, addBookItem, deleteBookItem])
+      write.mockReset();
     confirmDialogMock.confirm.mockClear();
     confirmDialogMock.confirm.mockReturnValue(of(true));
     matDialogMock.open.mockClear();
@@ -161,12 +151,12 @@ describe("ListBooksComponent", () => {
 
   it("Should reload when someone else changes the list", () => {
     // Arrange: the list has loaded
-    const loads = bookServiceMock.getPaginatedBooks.mock.calls.length;
+    const loads = listBooks.mock.calls.length;
     // Act
     changed.next({ resource: RESOURCE.BOOKS });
     // Assert
     expect(liveUpdatesMock.changes).toHaveBeenCalledWith(RESOURCE.BOOKS);
-    expect(bookServiceMock.getPaginatedBooks).toHaveBeenCalledTimes(loads + 1);
+    expect(listBooks).toHaveBeenCalledTimes(loads + 1);
   });
 
   it("Should have a title and a row per book", () => {
@@ -320,7 +310,7 @@ describe("ListBooksComponent", () => {
     expect(notifications.error).toHaveBeenCalledExactlyOnceWith(
       "rentals.rent.noneAvailable",
     );
-    expect(rentalService.rentBook).not.toHaveBeenCalled();
+    expect(rentBook).not.toHaveBeenCalled();
   });
 
   describe("When client", () => {
@@ -339,9 +329,8 @@ describe("ListBooksComponent", () => {
         expect.objectContaining({ messageParams: { book: "Book Name" } }),
       );
       expect(matDialogMock.open).not.toHaveBeenCalled();
-      expect(rentalService.rentBook).toHaveBeenCalledExactlyOnceWith({
-        bookItemId: "1",
-        userId: "client-id",
+      expect(rentBook).toHaveBeenCalledExactlyOnceWith({
+        body: { bookItemId: "1", userId: "client-id" },
       });
       expect(spectator.inject(NotificationService).success).toHaveBeenCalled();
     });
@@ -352,15 +341,13 @@ describe("ListBooksComponent", () => {
       // Act
       spectator.click("button[name='rentBook']");
       // Assert
-      expect(rentalService.rentBook).not.toHaveBeenCalled();
+      expect(rentBook).not.toHaveBeenCalled();
     });
 
     it("Should show the error when renting fails", () => {
       // Arrange
       const notifications = spectator.inject(NotificationService);
-      rentalService.rentBook.mockReturnValue(
-        apiCall(throwError(() => new Error("Error"))),
-      );
+      rentBook.mockReturnValue(throwError(() => new Error("Error")));
       // Act
       spectator.click("button[name='rentBook']");
       // Assert
@@ -401,10 +388,10 @@ describe("ListBooksComponent", () => {
       };
 
       beforeEach(() => {
-        bookServiceMock.changeCover.mockReset();
-        bookServiceMock.changeCover.mockReturnValue(apiCall(of(undefined)));
-        bookServiceMock.removeCover.mockReset();
-        bookServiceMock.removeCover.mockReturnValue(apiCall(of(undefined)));
+        changeCover.mockReset();
+        changeCover.mockReturnValue(of(undefined));
+        removeCover.mockReset();
+        removeCover.mockReturnValue(of(undefined));
       });
 
       it("Should upload the cover picked from the cover's menu", () => {
@@ -419,10 +406,10 @@ describe("ListBooksComponent", () => {
         pick(png);
         // Assert
         expect(clicked).toHaveBeenCalledOnce();
-        expect(bookServiceMock.changeCover).toHaveBeenCalledExactlyOnceWith(
-          "1",
-          png,
-        );
+        expect(changeCover).toHaveBeenCalledExactlyOnceWith({
+          params: { id: "1" },
+          upload: { file: png },
+        });
         expect(notifications.success).toHaveBeenCalledWith(
           "books.cover.changed",
         );
@@ -446,14 +433,14 @@ describe("ListBooksComponent", () => {
         expect(notifications.error).toHaveBeenCalledExactlyOnceWith(
           "books.form.coverType",
         );
-        expect(bookServiceMock.changeCover).not.toHaveBeenCalled();
+        expect(changeCover).not.toHaveBeenCalled();
       });
 
       it("Should show the API's message when the upload fails", () => {
         // Arrange
         const notifications = spectator.inject(NotificationService);
-        bookServiceMock.changeCover.mockReturnValue(
-          apiCall(throwError(() => new Error("A capa deve ter até 5 MB."))),
+        changeCover.mockReturnValue(
+          throwError(() => new Error("A capa deve ter até 5 MB.")),
         );
         // Act
         spectator.component.pickCover(books[0], coverInput());
@@ -480,15 +467,15 @@ describe("ListBooksComponent", () => {
         expect(confirmDialogMock.confirm).toHaveBeenCalledWith(
           expect.objectContaining({ message: "books.cover.removeConfirm" }),
         );
-        expect(bookServiceMock.removeCover).toHaveBeenCalledExactlyOnceWith(
-          "1",
-        );
+        expect(removeCover).toHaveBeenCalledExactlyOnceWith({
+          params: { id: "1" },
+        });
         expect(notifications.success).toHaveBeenCalledWith(
           "books.cover.removed",
         );
         // Act: a failure shows the API's message
-        bookServiceMock.removeCover.mockReturnValue(
-          apiCall(throwError(() => new Error("Livro sem capa."))),
+        removeCover.mockReturnValue(
+          throwError(() => new Error("Livro sem capa.")),
         );
         spectator.component.removeCover(books[0]);
         // Assert
@@ -504,9 +491,8 @@ describe("ListBooksComponent", () => {
       spectator.click("button[name='rentBook']");
       // Assert
       expect(matDialogMock.open).toHaveBeenCalledTimes(1);
-      expect(rentalService.rentBook).toHaveBeenCalledExactlyOnceWith({
-        bookItemId: "1",
-        userId: "1",
+      expect(rentBook).toHaveBeenCalledExactlyOnceWith({
+        body: { bookItemId: "1", userId: "1" },
       });
     });
 
@@ -516,7 +502,7 @@ describe("ListBooksComponent", () => {
       // Act
       spectator.click("button[name='rentBook']");
       // Assert
-      expect(rentalService.rentBook).not.toHaveBeenCalled();
+      expect(rentBook).not.toHaveBeenCalled();
     });
 
     it("On createBook click, should go to add book page", () => {
@@ -532,8 +518,8 @@ describe("ListBooksComponent", () => {
       // Act
       spectator.click("button[name='addBook']");
       // Assert
-      expect(bookServiceMock.addBookItem).toHaveBeenCalledExactlyOnceWith({
-        bookId: "1",
+      expect(addBookItem).toHaveBeenCalledExactlyOnceWith({
+        body: { bookId: "1" },
       });
       expect(spectator.inject(NotificationService).success).toHaveBeenCalled();
     });
@@ -545,9 +531,9 @@ describe("ListBooksComponent", () => {
       expect(confirmDialogMock.confirm).toHaveBeenCalledWith(
         expect.objectContaining({ destructive: true }),
       );
-      expect(bookServiceMock.deleteBookItem).toHaveBeenCalledExactlyOnceWith(
-        "1",
-      );
+      expect(deleteBookItem).toHaveBeenCalledExactlyOnceWith({
+        params: { id: "1" },
+      });
       expect(spectator.inject(NotificationService).success).toHaveBeenCalled();
     });
 
@@ -557,17 +543,15 @@ describe("ListBooksComponent", () => {
       // Act
       spectator.click("button[name='removeBook']");
       // Assert
-      expect(bookServiceMock.deleteBookItem).not.toHaveBeenCalled();
+      expect(deleteBookItem).not.toHaveBeenCalled();
     });
 
     it("Should show the error when adding or removing a copy fails", () => {
       // Arrange
       const notifications = spectator.inject(NotificationService);
-      bookServiceMock.addBookItem.mockReturnValueOnce(
-        apiCall(throwError(() => new Error("Add error"))),
-      );
-      bookServiceMock.deleteBookItem.mockReturnValueOnce(
-        apiCall(throwError(() => new Error("Remove error"))),
+      addBookItem.mockReturnValueOnce(throwError(() => new Error("Add error")));
+      deleteBookItem.mockReturnValueOnce(
+        throwError(() => new Error("Remove error")),
       );
       // Act
       spectator.click("button[name='addBook']");
@@ -590,8 +574,8 @@ describe("ListBooksComponent", () => {
         spectator.query("button[name='addBook']", { root: true }),
       );
       // Assert
-      expect(bookServiceMock.addBookItem).toHaveBeenCalledExactlyOnceWith({
-        bookId: "1",
+      expect(addBookItem).toHaveBeenCalledExactlyOnceWith({
+        body: { bookId: "1" },
       });
       // Act
       spectator.click("button[name='more']");
@@ -600,9 +584,9 @@ describe("ListBooksComponent", () => {
         spectator.query("button[name='removeBook']", { root: true }),
       );
       // Assert
-      expect(bookServiceMock.deleteBookItem).toHaveBeenCalledExactlyOnceWith(
-        "1",
-      );
+      expect(deleteBookItem).toHaveBeenCalledExactlyOnceWith({
+        params: { id: "1" },
+      });
     });
 
     it("Should leave removing out of the menu of a book with no available copy", () => {
@@ -633,7 +617,7 @@ describe("ListBooksComponent", () => {
         "books.copies.noneToRemove",
       );
       expect(confirmDialogMock.confirm).not.toHaveBeenCalled();
-      expect(bookServiceMock.deleteBookItem).not.toHaveBeenCalled();
+      expect(deleteBookItem).not.toHaveBeenCalled();
     });
   });
 });

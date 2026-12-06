@@ -2,6 +2,7 @@ import {
   Clock,
   FPF,
   injectable,
+  Paginated,
   perform,
   Query,
   RTE,
@@ -14,7 +15,6 @@ import {
   RentalStatusEnum,
 } from "@modules/rental/domain/bookRental.entity";
 import { toBookRentalResponse } from "@modules/rental/domain/bookRentalViews";
-import { Paginated } from "@shared/utils/database/repository.port";
 import { PageRequestSchema } from "@shared/utils/domain/query.base";
 import { z } from "zod";
 

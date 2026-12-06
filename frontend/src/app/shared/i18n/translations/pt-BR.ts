@@ -1,6 +1,6 @@
 // The source of the translation keys, with pages.pt-BR.ts: TranslationKey is
 // derived from both, and every other language must have the same keys. This
-// half is in the bundle: what the login, the layout and the API's errors show.
+// half is in the bundle: what the login and the layout show.
 // No imports, so the template check (translationKeys.spec.ts) can read it too.
 export const ptBR = {
   app: {
@@ -84,40 +84,10 @@ export const ptBR = {
   },
   // The API's error codes (the contracts' errorCodes);
   // the error interceptor shows these instead of the API's message
+  // The API sends its errors' texts in each language; this one is for a
+  // failure without its answer (a proxy's page, no network)
   errors: {
     unknown: "Algo deu errado. Tente novamente.",
-    auth: {
-      wrongCredentials: "O email e/ou senha estão incorretos.",
-      sessionExpired: "Sessão expirada. Faça login novamente.",
-      accessChanged: "Seu acesso mudou. Se a sessão terminou, entre novamente.",
-      accountDeactivated:
-        "Esta conta está desativada. Fale com um administrador.",
-    },
-    // Lending example
-    book: {
-      notFound: "Livro não encontrado.",
-      noAvailableCopy: "Nenhum exemplar livre deste livro.",
-      copyNotFound: "Exemplar não encontrado.",
-      coverNotFound: "Livro sem capa.",
-      coverType: "A capa deve ser uma imagem JPG, PNG, WEBP ou GIF.",
-      coverTooLarge: "A capa deve ter até 5 MB.",
-      coverChanged:
-        "A capa do livro mudou enquanto esta era enviada; recarregue e tente de novo.",
-    },
-    rental: {
-      notFound: "Empréstimo não encontrado.",
-      finished: "Este empréstimo já foi finalizado.",
-      unavailable: "Livro indisponível.",
-    },
-    user: {
-      notFound: "Usuário não encontrado.",
-      cpfTaken: "O CPF informado já está sendo usado por outro usuário.",
-      emailTaken: "O email informado já está sendo usado por outro usuário.",
-      deactivateSelf: "Você não pode desativar a sua própria conta.",
-      // Lending example
-      hasActiveRentals:
-        "O usuário tem empréstimos em andamento. Finalize-os antes de excluí-lo.",
-    },
   },
   update: {
     available: "Uma nova versão está disponível.",

@@ -28,16 +28,15 @@ import { Router } from "@angular/router";
 import {
   BookEntity,
   BookItemStatus,
+  bookListQuery,
   BookQuery,
   coverPath,
   coverProblem,
   coverTypes,
   noCoverImage,
 } from "@app/pages/books/book.entity";
-import { BookService } from "@app/pages/books/book.http.service";
 import { ChooseUserDialogComponent } from "@app/pages/books/listBooks/chooseUserDialog/chooseUser.dialog.component";
 import { BookRentEntity } from "@app/pages/rentals/bookRental.entity";
-import { RentalService } from "@app/pages/rentals/rental.http.service";
 import { CredentialsService } from "@app/services/credentials.service";
 import {
   LiveUpdatesService,
@@ -57,6 +56,7 @@ import { t } from "@app/shared/i18n/translations/translationKey";
 import { MoneyPipe } from "@app/shared/pipes/number.pipes";
 import { TypedDialog } from "@app/shared/utils/typedDialog.utility";
 import {
+  ApiService,
   AuthSrcDirective,
   CellDefDirective,
   injectIsSmallScreen,
@@ -131,8 +131,7 @@ export class ListBooksComponent implements OnInit {
 
   private readonly _liveUpdates = inject(LiveUpdatesService);
   private readonly _destroyRef = inject(DestroyRef);
-  private readonly _bookService = inject(BookService);
-  private readonly _rentalService = inject(RentalService);
+  private readonly _api = inject(ApiService);
   private readonly _router = inject(Router);
   private readonly _credentialsService = inject(CredentialsService);
   private readonly _confirmDialog = inject(ConfirmDialog);
@@ -149,7 +148,8 @@ export class ListBooksComponent implements OnInit {
 
   ngOnInit(): void {
     this.data = new PaginatedDataSource<BookEntity, BookQuery>(
-      (request) => this._bookService.getPaginatedBooks(request),
+      (request) =>
+        this._api.get("bookInfos", { query: bookListQuery(request) }),
       {
         log: log,
         query: { name: "" },
@@ -266,7 +266,11 @@ export class ListBooksComponent implements OnInit {
       this._notify.error(coverProblems[problem]);
       return;
     }
-    this.saving.run(this._bookService.changeCover(book.id, file), () => {
+    const change = this._api.put("bookInfos/:id/cover", {
+      params: { id: book.id },
+      upload: { file },
+    });
+    this.saving.run(change, () => {
       this._notify.success("books.cover.changed");
       this.refresh();
     });
@@ -283,10 +287,13 @@ export class ListBooksComponent implements OnInit {
       })
       .pipe(filter(Boolean))
       .subscribe(() =>
-        this.saving.run(this._bookService.removeCover(book.id), () => {
-          this._notify.success("books.cover.removed");
-          this.refresh();
-        }),
+        this.saving.run(
+          this._api.delete("bookInfos/:id/cover", { params: { id: book.id } }),
+          () => {
+            this._notify.success("books.cover.removed");
+            this.refresh();
+          },
+        ),
       );
   }
 
@@ -295,14 +302,15 @@ export class ListBooksComponent implements OnInit {
   }
 
   rentBook(book: BookRentEntity) {
-    this.saving.run(this._rentalService.rentBook(book), () => {
+    this.saving.run(this._api.post("bookRentals/rent", { body: book }), () => {
       this._notify.success("rentals.rent.done");
       this.refresh();
     });
   }
 
   addBookItem(book: BookEntity) {
-    this.saving.run(this._bookService.addBookItem({ bookId: book.id }), () => {
+    const add = this._api.post("bookInfos/item", { body: { bookId: book.id } });
+    this.saving.run(add, () => {
       this._notify.success("books.copies.added");
       this.refresh();
     });
@@ -324,10 +332,15 @@ export class ListBooksComponent implements OnInit {
       })
       .pipe(filter(Boolean))
       .subscribe(() =>
-        this.saving.run(this._bookService.deleteBookItem(bookItem.id), () => {
-          this._notify.success("books.copies.removed");
-          this.refresh();
-        }),
+        this.saving.run(
+          this._api.delete("bookInfos/item/:id", {
+            params: { id: bookItem.id },
+          }),
+          () => {
+            this._notify.success("books.copies.removed");
+            this.refresh();
+          },
+        ),
       );
   }
 

@@ -1,35 +1,22 @@
-import { Signal } from "@angular/core";
-import { toSignal } from "@angular/core/rxjs-interop";
-import { ErrorNotifier, Logger, orNull } from "@elvis8899/kit-angular";
-import {
-  merge,
-  Observable,
-  OperatorFunction,
-  pipe,
-  startWith,
-  switchMap,
-} from "rxjs";
+import { NotificationService } from "@app/services/notification.service";
+import { TranslationKey } from "@app/shared/i18n/translations/translationKey";
+import { Logger, reportError } from "@elvis8899/kit-angular";
+import { Observer } from "rxjs";
 
-/** A screen's load as `*appLoaded` reads it: undefined while it loads, then
- * the value, or null when it fails. */
-export const loading = <T>(
-  log: Logger,
-  notify?: ErrorNotifier,
-): OperatorFunction<T, T | null | undefined> =>
-  pipe(startWith(undefined), orNull<T | undefined>(log, notify));
+// A failed request logged and shown (reportError) and a load that fails as
+// null (orNull) are @elvis8899/kit-angular's
 
-/** A screen's load, made again whenever a trigger fires (a live change, a
- * reload): undefined while the first one loads, then the value, or null when
- * it fails. Built in an injection context, as `toSignal` is. */
-export const reloaded = <T>(
-  triggers: readonly Observable<unknown>[],
-  request: () => Observable<T>,
-  log: Logger,
-  notify?: ErrorNotifier,
-): Signal<T | null | undefined> =>
-  toSignal(
-    merge(...triggers).pipe(
-      startWith(null),
-      switchMap(() => request().pipe(orNull(log, notify))),
-    ),
-  );
+/** What a list subscribes a change to one of its rows with: once it's done,
+ * the message (with its params) and the list's reload; a failure reported. */
+export const afterChange =
+  (log: Logger, notify: NotificationService, reload: () => void) =>
+  (
+    message: TranslationKey,
+    params?: Record<string, unknown>,
+  ): Partial<Observer<unknown>> => ({
+    next: () => {
+      notify.success(message, params);
+      reload();
+    },
+    error: reportError(log, notify),
+  });

@@ -8,14 +8,14 @@ import { DeactivateUser } from "@modules/user/commands/deactivateUser.command";
 import { DeleteUser } from "@modules/user/commands/deleteUser.command";
 import { ReactivateUser } from "@modules/user/commands/reactivateUser.command";
 import { UpdateUser } from "@modules/user/commands/updateUser.command";
-import { RealUserRepository } from "@modules/user/database/realUser.repository";
-import { UserRepository } from "@modules/user/database/user.repository.port";
+import { userPorts } from "@modules/user/database/user.ports";
 import { UserAccessVersions } from "@modules/user/database/userAccessVersions";
 import { PasswordHasher } from "@modules/user/domain/passwordHasher.port";
 import { GetUserByIdQuery } from "@modules/user/queries/getUserById.query";
 import { PaginatedUsersQuery } from "@modules/user/queries/paginatedUsers.query";
 import { userBindings } from "@modules/user/user.bindings";
 import { BcryptPasswordHasher } from "@modules/user/utils/bcryptPasswordHasher";
+import { repositoryOf } from "@shared/utils/database/portBinding";
 
 const commands = [
   CreateUser,
@@ -29,7 +29,7 @@ const queries = [PaginatedUsersQuery, GetUserByIdQuery];
 // them; AccessVersionStore: its sessions read the users' access versions
 const services = [{ provide: PasswordHasher, useClass: BcryptPasswordHasher }];
 const repositories = [
-  { provide: UserRepository, useClass: RealUserRepository },
+  repositoryOf(userPorts),
   { provide: AccessVersionStore, useClass: UserAccessVersions },
 ];
 

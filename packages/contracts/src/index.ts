@@ -13,6 +13,7 @@ export * from "./dates.js";
 // The app's codes, narrower than the kit's, win over its names
 export {
   errorCodes,
+  locales,
   type ApiErrorBody,
   type ErrorCode,
   type ErrorDetails,

@@ -13,13 +13,13 @@ import { BookInfoBuilder } from "@test/modules/book/bookInfoBuilder";
 import { seedBook } from "@test/modules/book/createBook";
 import { BookRentalBuilder } from "@test/modules/rental/bookRentalBuilder";
 import { createTestId, TableNameEnum } from "@test/util/defaultIds";
-import { RepositoryKind, useRepositories } from "@test/util/repositoryContract";
+import { RepositoryKind, useRepositories } from "@test/util/repositorySuite";
 
 /** What BookRentalRepository promises, for the fake and the Prisma one: a
  * rental is of a copy, by a user, and renting and returning change the
  * copy's status with it. */
-export const bookRentalRepositoryContract = (kind: RepositoryKind) =>
-  describe(`[Contract] BookRentalRepository (${kind})`, () => {
+export const bookRentalRepositorySuite = (kind: RepositoryKind) =>
+  describe(`[Suite] BookRentalRepository (${kind})`, () => {
     const ctx = useRepositories(kind, (get) => ({
       rentals: get(BookRentalRepository),
       books: get(BookInfoRepository),

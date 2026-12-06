@@ -45,7 +45,7 @@ const keysIn = (file: string) =>
   [...readFileSync(file, "utf8").matchAll(keyPattern)].map((match) => match[1]);
 
 // An API error's code ("auth.accessChanged", the session's) is no key, even
-// in a namespace's name: its text is errors.<code>
+// in a namespace's name: its text is the API's
 const usedKeys = new Set(
   sourceFiles("src/app")
     .flatMap(keysIn)
@@ -64,10 +64,6 @@ const outsidePages = [
   ...sourceFiles("src/app/shared/i18n"),
 ].filter((file) => existsSync(file));
 
-// errors.unknown is both the API's code for what it didn't expect and the
-// interceptor's own, for errors without a body
-const apiErrorKeys = keys.filter((key) => key.startsWith("errors."));
-
 describe("Translation keys", () => {
   it("Should find the templates and the code", () => {
     expect(usedKeys.size).toBeGreaterThan(50);
@@ -78,17 +74,14 @@ describe("Translation keys", () => {
   });
 
   it("Should use every key", () => {
-    // errors.<code> keys are built from the API's codes, checked below
-    const unused = keys.filter(
-      (key) => !usedKeys.has(key) && !apiErrorKeys.includes(key),
-    );
-    expect(unused).toEqual([]);
+    expect(keys.filter((key) => !usedKeys.has(key))).toEqual([]);
   });
 
-  it("Should translate every API error code, and only those", () => {
-    expect([...apiErrorKeys].sort()).toEqual(
-      errorCodes.map((code) => `errors.${code}`).sort(),
-    );
+  it("Should leave the API's errors' texts to the API", () => {
+    // Only the interceptor's own, for a failure without the API's answer
+    expect(keys.filter((key) => key.startsWith("errors."))).toEqual([
+      "errors.unknown",
+    ]);
   });
 
   it("Should have the same keys in every language", () => {

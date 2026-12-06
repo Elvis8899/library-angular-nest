@@ -37,7 +37,13 @@ export {
   type TypedGet,
 } from "./handlerContainer.js";
 export { MemoryRefreshSessions } from "./memoryRefreshSessions.js";
+export {
+  fakeProviders,
+  findPortBindings,
+  realProviders,
+} from "./portBindings.js";
 export { boundRoute, checkedRequest, passes } from "./routeChecks.js";
+export { workerDatabaseUrl } from "./workerDatabase.js";
 
 // The kit's internals a spec reads, out of the package's main entry
 export { dependenciesOf, tokenOf } from "../application/container.js";

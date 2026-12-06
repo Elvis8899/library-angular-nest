@@ -1,8 +1,9 @@
 // The server's interface, by what an app does with it. The files' other
 // exports (the routes' registration, the OpenAPI document's pieces, the
 // error answers' internals) are the kit's own and may change in any release;
-// what only specs read is in @elvis8899/kit-server/testing, and a login's
-// sessions in @elvis8899/kit-server/sessions.
+// what only specs read is in @elvis8899/kit-server/testing, a login's
+// sessions in @elvis8899/kit-server/sessions, and the Prisma helpers in
+// @elvis8899/kit-server/prisma.
 
 // fp-ts, by its modules' usual names
 export * from "./application/monads.js";
@@ -156,6 +157,40 @@ export {
   type Attached,
 } from "./http/serveApi.js";
 export { readUpload, type Upload } from "./http/upload.js";
+
+// Repositories: a port's adapters, its fake's rows, its unique keys
+export { FakeRows } from "./database/fakeRows.js";
+export {
+  portBindings,
+  type PortBinding,
+  type PortBindingOf,
+  type PortBindings,
+} from "./database/portBindings.js";
+export {
+  loadPage,
+  validateMaybeRow,
+  validateRows,
+  type PageSource,
+  type PageWindow,
+  type Paginated,
+  type RowValidator,
+} from "./database/rows.js";
+export {
+  afterWrite,
+  clashOf,
+  ensureFree,
+  repeatedKey,
+  scoped,
+  uniqueKeys,
+  type Clash,
+  type Probe,
+  type UniqueKey,
+  type UniqueKeys,
+} from "./database/uniqueKeys.js";
+export {
+  UnknownException,
+  unknownException,
+} from "./database/unknownException.js";
 
 // Infrastructure
 export { Clock, SystemClock } from "./clock/clock.js";

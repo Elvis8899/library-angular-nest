@@ -6,7 +6,10 @@ import {
 export class BookRentalNotFoundException extends domainError(
   DomainErrorKindEnum.NotFound,
   "rental.notFound",
-  "Empréstimo não encontrado.",
+  {
+    "pt-BR": "Empréstimo não encontrado.",
+    "en-US": "Rental not found.",
+  },
 ) {}
 
 export const bookRentalNotFoundException = () =>
@@ -15,7 +18,10 @@ export const bookRentalNotFoundException = () =>
 export class BookRentalFinishedException extends domainError(
   DomainErrorKindEnum.Conflict,
   "rental.finished",
-  "Empréstimo finalizado.",
+  {
+    "pt-BR": "Este empréstimo já foi finalizado.",
+    "en-US": "This rental has already ended.",
+  },
 ) {}
 
 export const bookRentalFinishedException = () =>
@@ -24,7 +30,10 @@ export const bookRentalFinishedException = () =>
 export class BookRentalNotAvailableException extends domainError(
   DomainErrorKindEnum.Conflict,
   "rental.unavailable",
-  "Livro indisponível.",
+  {
+    "pt-BR": "Livro indisponível.",
+    "en-US": "Book unavailable.",
+  },
 ) {}
 
 export const bookRentalNotAvailableException = () =>

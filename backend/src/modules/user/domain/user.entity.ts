@@ -1,9 +1,13 @@
-import { E, O, UUID } from "@elvis8899/kit-server";
+import { E, O, uniqueKeys, UUID } from "@elvis8899/kit-server";
 import { UserChangesRequest, UserRequest, UserRole } from "@library/contracts";
 import { DocumentType } from "@modules/user/domain/document";
 import { Email } from "@modules/user/domain/email";
 import { PasswordHash } from "@modules/user/domain/password";
-import { userDeactivatesSelfException } from "@modules/user/domain/user.errors";
+import {
+  userCPFAlreadyExistsException,
+  userDeactivatesSelfException,
+  userEmailAlreadyExistsException,
+} from "@modules/user/domain/user.errors";
 import { BaseDateEntity } from "@shared/utils/domain/dateEntity.base";
 import { z } from "zod";
 
@@ -43,6 +47,20 @@ export const User = z
   .refine(hasRequiredDocument, "CPF ou CNPJ inválido");
 
 export type User = z.infer<typeof User>;
+
+/** A user's unique keys, as its indexes keep them: the email (stored
+ * lowercased) and the CPF, when it has one (an admin may have none, stored
+ * as null). */
+export const userKeys = uniqueKeys<User>()({
+  email: {
+    key: ({ email }) => email.toLowerCase(),
+    error: userEmailAlreadyExistsException,
+  },
+  cpf: {
+    key: ({ cpf }) => (cpf === "" ? null : cpf),
+    error: userCPFAlreadyExistsException,
+  },
+});
 
 // What an admin gives for a user. Unlike User, which also validates stored
 // rows, a new document must have valid check digits (the request checks them)

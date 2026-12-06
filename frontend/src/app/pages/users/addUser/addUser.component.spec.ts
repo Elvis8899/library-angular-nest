@@ -6,17 +6,15 @@ import { Router, RouterModule } from "@angular/router";
 import { ROLE } from "@app/models/credentials.entity";
 import { AddUsersComponent } from "@app/pages/users/addUser/addUser.component";
 import { NotificationService } from "@app/services/notification.service";
-import { UserService } from "@app/services/user.http.service";
 import { MockComponent } from "@app/shared/utils/test/mockComponent";
 import { Logger, LogLevel } from "@elvis8899/kit-angular";
 import {
-  apiCall,
+  apiTesting,
   createComponentFactory,
   Spectator,
-  SpyObject,
 } from "@elvis8899/kit-angular-testing";
 import { provideTranslateService } from "@ngx-translate/core";
-import { defer, of, Subject, throwError } from "rxjs";
+import { defer, Subject, throwError } from "rxjs";
 
 Logger.level = LogLevel.Off;
 
@@ -24,21 +22,25 @@ describe("AddUsersComponent", () => {
   let spectator: Spectator<AddUsersComponent>;
   let httpMock: HttpTestingController;
   let inputs: Record<"name" | "email" | "cpf" | "password", HTMLInputElement>;
-  let userServiceMock: SpyObject<UserService>;
+  const api = apiTesting();
+  const addUser = api.fn("POST users");
 
   const createComponent = createComponentFactory({
     component: AddUsersComponent,
     imports: [
       RouterModule.forRoot([{ path: "users/list", component: MockComponent }]),
     ],
-    mocks: [NotificationService, UserService],
-    providers: [provideTranslateService(), provideHttpClientTesting()],
+    mocks: [NotificationService],
+    providers: [
+      provideTranslateService(),
+      provideHttpClientTesting(),
+      api.provider,
+    ],
   });
 
   beforeEach(() => {
     spectator = createComponent();
-    userServiceMock = spectator.inject(UserService);
-    userServiceMock.addUser.mockReturnValue(apiCall(of(undefined)));
+    addUser.mockReset();
     httpMock = spectator.inject(HttpTestingController);
     inputs = {
       name: spectator.query("input[name='name']")!,
@@ -75,12 +77,14 @@ describe("AddUsersComponent", () => {
     // Act
     spectator.click("button[name='save']");
     // Assert
-    expect(userServiceMock.addUser).toHaveBeenCalledExactlyOnceWith({
-      name: "João da Silva",
-      email: "joao@example.com",
-      cpf: "529.982.247-25",
-      password: "senha123",
-      role: ROLE.CLIENT,
+    expect(addUser).toHaveBeenCalledExactlyOnceWith({
+      body: {
+        name: "João da Silva",
+        email: "joao@example.com",
+        cpf: "529.982.247-25",
+        password: "senha123",
+        role: ROLE.CLIENT,
+      },
     });
     expect(notifications.success).toHaveBeenCalledTimes(1);
     expect(navigateSpy).toHaveBeenCalledWith(["/users/list"]);
@@ -102,14 +106,14 @@ describe("AddUsersComponent", () => {
     // Act
     spectator.click("button[name='save']");
     // Assert
-    expect(userServiceMock.addUser).toHaveBeenCalledTimes(1);
+    expect(addUser).toHaveBeenCalledTimes(1);
   });
 
   it("Should show the error when adding fails", () => {
     // Arrange
     const notifications = spectator.inject(NotificationService);
-    userServiceMock.addUser.mockReturnValueOnce(
-      apiCall(throwError(() => new Error("Email já cadastrado"))),
+    addUser.mockReturnValueOnce(
+      throwError(() => new Error("Email já cadastrado")),
     );
     fillIn();
     // Act
@@ -125,7 +129,7 @@ describe("AddUsersComponent", () => {
     // Act
     spectator.click("button[name='save']");
     // Assert
-    expect(userServiceMock.addUser).not.toHaveBeenCalled();
+    expect(addUser).not.toHaveBeenCalled();
     expect(errorTexts()).toEqual([
       "validation.name.required",
       "validation.email.required",
@@ -143,7 +147,7 @@ describe("AddUsersComponent", () => {
     // Act
     spectator.click("button[name='save']");
     // Assert
-    expect(userServiceMock.addUser).not.toHaveBeenCalled();
+    expect(addUser).not.toHaveBeenCalled();
     expect(errorTexts()).toEqual([
       "validation.email.invalid",
       "users.document.invalid",
@@ -171,13 +175,11 @@ describe("AddUsersComponent", () => {
     const response = new Subject<void>();
     // Counts the requests that go out, not the ones built
     let sent = 0;
-    userServiceMock.addUser.mockImplementation(() =>
-      apiCall(
-        defer(() => {
-          sent++;
-          return response;
-        }),
-      ),
+    addUser.mockImplementation(() =>
+      defer(() => {
+        sent++;
+        return response;
+      }),
     );
     fillIn();
     // Act

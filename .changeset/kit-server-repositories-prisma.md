@@ -1,0 +1,16 @@
+---
+"@elvis8899/kit-server": minor
+---
+
+Repository ports and the Prisma helpers, which Grupo Terra and Quintal Mágico had each copied (README, "Repositories" and "Prisma").
+
+- In the main entry: `portBindings(DatabaseToken)`, generic over the app's database token, gives `portBinding({ port, real, fake, reads?, exported? })`, `repositoryOf`, `readsOf` (one provider per binding, whichever module lists it) and `exportedOf`; `FakeRows` (a fake's rows: `given`, `held`, `read`, `readById`, `first`, `pageOf`, `saveRow`); `uniqueKeys` with `clashOf`, `ensureFree`, `repeatedKey`, `afterWrite` and `scoped`; `validateRows`, `validateMaybeRow`, `loadPage`, `Paginated`, `PageWindow`, `RowValidator`; `UnknownException` and `unknownException` (a 500 coded `unknown`, its cause kept, its text in pt-BR and en-US).
+- `@elvis8899/kit-server/prisma`, a fourth entry point: `prismaTasks`, `rowReads`, `transactionTask` (its `tx` the client's own, `TransactionOf<Db>`) and `ensureWritten`, `mapUniqueViolations`, `indexesOf`, `violatedUniqueIndex`, `mapForeignKeyViolation`, `rethrowConflicts` (any mapping, unique or foreign key, rethrown inside a transaction), the `WritesSide`, `Written` and `Refusable` types, and `resetDatabase(db, models)`. They read the shapes of Prisma 7's client and errors (its pg adapter's), never import Prisma: the kit takes no Prisma dependency, not even a peer one, and a client extended with `$extends` (a per-tenant scope) works as the generated one.
+- In `/testing`: `findPortBindings({ dir, pattern, load })` (every binding the app's `*.ports.ts` export), `fakeProviders(bindings)` and `realProviders(bindings)` (each port, its Reads and what it exports, bound to its fake or to its database repository), `workerDatabaseUrl(base, run, worker)`.
+
+To migrate an app's backend:
+
+- `shared/utils/database/portBinding.ts` becomes `export const { portBinding, repositoryOf, readsOf, exportedOf } = portBindings(PrismaService);`, so the `*.ports.ts` files and modules keep their imports.
+- Delete `fakeRows.base.ts`, `paginated.ts`, `unknownException.ts`, `uniqueViolation.ts`, `moduleWrites.ts`, `prismaTasks.ts`, `rowReads.ts`, `rowValidation.ts`, `transaction.ts` (`shared/utils/database/`) and `shared/utils/domain/uniqueKeys.ts`, and import their names from `@elvis8899/kit-server` (`FakeRows`, `Paginated`, `unknownException`, `uniqueKeys` and its functions, `validateRows`, `loadPage`…) or `@elvis8899/kit-server/prisma` (the rest). A paging parameter typed `PaginatedQueryParams` still fits: the kit's helpers take its `PageWindow`.
+- `test/util/portBindings.ts`: `findPortBindings({ dir: "src/modules", pattern: /^\w+\/database\/\w+\.ports\.ts$/, load: (path) => import(`@modules/${path}`) })`, kept in a promise per worker. The handler container's fakes are `...fakeProviders(await portBindings())`, the port suites' real side `new Container([PrismaService, ...realProviders(await portBindings())])`. `test/util/resetDatabase.ts` calls `resetDatabase(prisma, Object.values(Prisma.ModelName))` (and seeds what every test needs after it); `workerDatabase.ts` goes, for `workerDatabaseUrl` from `/testing`.
+- Delete the specs of the moved helpers (`fakeRows`, `uniqueKeys`, `uniqueViolation`, `prismaTasks`, `rowReads`, the transaction's and `rethrowConflicts`' cases): the kit's own cover them.

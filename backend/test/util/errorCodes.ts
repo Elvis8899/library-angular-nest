@@ -1,8 +1,9 @@
 import { errorAnswer } from "@elvis8899/kit-server/testing";
 import { DomainError } from "@shared/utils/domain/shared.errors";
 
-// The frontend translates errors by code (errors.<code> in its pt-BR.ts), and
-// its translationKeys.spec.ts checks every code has a translation
+// An error's body carries its code and its text in each language, which the
+// frontend shows in the screen's (domainErrors.unit-spec.ts checks each
+// error has them all)
 export type ErrorCodeCase = [
   name: string,
   createError: () => DomainError,

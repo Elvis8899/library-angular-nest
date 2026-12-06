@@ -14,13 +14,14 @@ import {
   RESOURCE,
 } from "@app/services/liveUpdates.service";
 import { NotificationService } from "@app/services/notification.service";
-import { UserService } from "@app/services/user.http.service";
 import { ConfirmDialog } from "@app/shared/components/confirmDialog/confirm.dialog.component";
 import { CustomizedTableComponent } from "@app/shared/components/customizedTable/customizedTable.component";
 import { PaginatedDataSource } from "@app/shared/components/customizedTable/paginatedDataSource";
 import { PageHeaderComponent } from "@app/shared/components/pageHeader/pageHeader.component";
 import { injectCurrentLocale } from "@app/shared/i18n/currentLocale";
+import { pageQuery } from "@app/shared/utils/pageRequest.utility";
 import {
+  ApiService,
   CellDefDirective,
   injectIsSmallScreen,
   injectSaving,
@@ -75,14 +76,14 @@ export class ListUsersComponent implements OnInit {
 
   private readonly _liveUpdates = inject(LiveUpdatesService);
   private readonly _destroyRef = inject(DestroyRef);
-  private readonly _userService = inject(UserService);
+  private readonly _api = inject(ApiService);
   private readonly _router = inject(Router);
   private readonly _confirm = inject(ConfirmDialog);
   private readonly _notify = inject(NotificationService);
 
   ngOnInit() {
     this.data = new PaginatedDataSource<UserEntity, object>(
-      (r) => this._userService.getPaginatedUsers(r),
+      (request) => this._api.get("users", { query: pageQuery(request) }),
       {
         log: log,
         query: {},
@@ -123,15 +124,21 @@ export class ListUsersComponent implements OnInit {
       })
       .pipe(filter(Boolean))
       .subscribe(() =>
-        this.saving.run(this._userService.deactivateUser(user), () => {
-          this._notify.success("users.deactivated");
-          this.refresh();
-        }),
+        this.saving.run(
+          this._api.post("users/:id/deactivate", { params: { id: user.id } }),
+          () => {
+            this._notify.success("users.deactivated");
+            this.refresh();
+          },
+        ),
       );
   }
 
   reactivate(user: UserEntity) {
-    this.saving.run(this._userService.reactivateUser(user), () => {
+    const reactivate = this._api.post("users/:id/reactivate", {
+      params: { id: user.id },
+    });
+    this.saving.run(reactivate, () => {
       this._notify.success("users.reactivated");
       this.refresh();
     });

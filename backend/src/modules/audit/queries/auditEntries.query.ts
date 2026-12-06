@@ -1,4 +1,11 @@
-import { FPF, injectable, perform, Query, RTE } from "@elvis8899/kit-server";
+import {
+  FPF,
+  injectable,
+  Paginated,
+  perform,
+  Query,
+  RTE,
+} from "@elvis8899/kit-server";
 import { AuditEntry as AuditEntryContract, Sent } from "@library/contracts";
 import {
   auditEntryView,
@@ -7,7 +14,6 @@ import {
 import { UserRepository } from "@modules/user/database/user.repository.port";
 import { userNamesRTE } from "@modules/user/database/userNames";
 import { AuditLog } from "@shared/audit/auditLog";
-import { Paginated } from "@shared/utils/database/repository.port";
 import { PageRequestSchema } from "@shared/utils/domain/query.base";
 import { z } from "zod";
 

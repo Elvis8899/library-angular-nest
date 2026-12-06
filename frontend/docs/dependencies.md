@@ -10,7 +10,7 @@ This app has third-party dependencies (both production and development). These d
 
 ## Dev Dependencies
 
-- [@elvis8899/kit-angular-testing](../../packages/kitAngularTesting/README.md): The kit's test helpers: a TestBed wrapper with Spectator's API, DOM matchers, `apiTesting()` and `apiCall()`.
+- [@elvis8899/kit-angular-testing](../../packages/kitAngularTesting/README.md): The kit's test helpers: a TestBed wrapper with Spectator's API, DOM matchers and `apiTesting()`.
 - [@elvis8899/kit-eslint-config](../../packages/kitEslintConfig/README.md): The kit's lint presets: Oxlint's Angular preset and the templates' ESLint config.
 - [oxlint](https://oxc.rs/docs/guide/usage/linter.html) and [oxlint-tsgolint](https://www.npmjs.com/package/oxlint-tsgolint): The linter, type-aware through TypeScript 7.
 - [eslint](https://www.npmjs.com/package/eslint): Lints the Angular templates, which Oxlint can't parse.

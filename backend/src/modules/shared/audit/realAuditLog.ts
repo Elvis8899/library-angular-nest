@@ -2,16 +2,16 @@ import { Prisma } from "@db/generated/client";
 import {
   FPF,
   injectable,
+  loadPage,
+  Paginated,
   RealUUIDGeneratorService,
   TE,
   validateFromUnknown,
 } from "@elvis8899/kit-server";
+import { prismaTasks } from "@elvis8899/kit-server/prisma";
 import { AuditEntry, NewAuditEntry } from "@shared/audit/auditEntry";
 import { AuditFilter, AuditLog } from "@shared/audit/auditLog";
 import { PrismaService } from "@shared/prisma/prisma.service";
-import { prismaTasks } from "@shared/utils/database/prismaTasks";
-import { Paginated } from "@shared/utils/database/repository.port";
-import { loadPage } from "@shared/utils/database/rowValidation";
 import { PageWindow } from "@shared/utils/domain/query.base";
 
 export const auditWhere = ({
