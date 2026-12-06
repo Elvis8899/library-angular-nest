@@ -44,6 +44,11 @@ describe("The package's entry", () => {
       "answerError",
       "logRequests",
       "contractRef",
+      // Preparing use cases is every container's own
+      "preparation",
+      "useCaseRunContext",
+      "useCaseProviders",
+      "uuidProviders",
       // The specs', in /testing
       "runNameOf",
       "useCasesOf",

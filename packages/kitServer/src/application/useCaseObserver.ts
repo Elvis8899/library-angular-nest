@@ -28,7 +28,8 @@ export abstract class UseCaseObserver {
   abstract ran(run: UseCaseRun): void;
 }
 
-/** Tells the observer each run, once it ended: the app's last hook. */
+/** Tells the observer each run, once it ended: the last hook, which
+ * `useCaseRuntime` adds after the app's. */
 export const observedRuns =
   (observer: UseCaseObserver): RunHook =>
   ({ name, command, given }) =>

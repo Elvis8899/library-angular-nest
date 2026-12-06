@@ -16,7 +16,6 @@ import {
   mapForeignKeyViolation,
   mapUniqueViolations,
   prismaTasks,
-  resetDatabase,
   rethrowConflicts,
   rowReads,
   transactionTask,
@@ -33,7 +32,6 @@ describe("The package's prisma entry", () => {
         "mapForeignKeyViolation",
         "mapUniqueViolations",
         "prismaTasks",
-        "resetDatabase",
         "rethrowConflicts",
         "rowReads",
         "transactionTask",
@@ -362,17 +360,6 @@ describe("Violations", () => {
         Promise.reject(uniqueViolation("User_email_key")).catch(rethrow),
       )(),
     ).toEqual(E.left(taken));
-  });
-});
-
-describe("resetDatabase", () => {
-  it("Should empty every model's table in one statement", async () => {
-    const client = new Client();
-
-    await resetDatabase(client, ["User", "Book"]);
-    await resetDatabase(client, []);
-
-    expect(client.executed).toEqual(['TRUNCATE TABLE "User", "Book" CASCADE']);
   });
 });
 

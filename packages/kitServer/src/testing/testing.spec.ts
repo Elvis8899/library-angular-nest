@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import * as testing from "./index.js";
+import { resetDatabase } from "./index.js";
 
 describe("The package's testing entry", () => {
   it("Should export the specs' checks and harnesses", () => {
@@ -10,8 +11,6 @@ describe("The package's testing entry", () => {
         "boundRoute",
         "changeCheck",
         "checkedRequest",
-        "dependenciesOf",
-        "documentedCodes",
         "domainErrorProblems",
         "domainErrorStatuses",
         "e2eClient",
@@ -19,26 +18,37 @@ describe("The package's testing entry", () => {
         "fakeProviders",
         "findPortBindings",
         "handlerContainer",
-        "isUseCase",
         "moduleBoundaries",
         "moduleExports",
         "passes",
         "presentLiteral",
         "realProviders",
+        "resetDatabase",
         "routeErrorCheck",
         "routeUseCases",
         "runChecks",
-        "runNameOf",
         "servedPath",
         "subscribeAll",
-        "tokenOf",
         "typedGet",
         "undocumentedRoutes",
         "unprovidedUseCases",
         "unservedRoutes",
-        "useCasesOf",
         "workerDatabaseUrl",
       ].sort(),
     );
+  });
+});
+
+describe("resetDatabase", () => {
+  it("Should empty every model's table in one statement", async () => {
+    const executed: string[] = [];
+    const client = {
+      $executeRawUnsafe: (sql: string) => Promise.resolve(executed.push(sql)),
+    };
+
+    await resetDatabase(client, ["User", "Book"]);
+    await resetDatabase(client, []);
+
+    expect(executed).toEqual(['TRUNCATE TABLE "User", "Book" CASCADE']);
   });
 });

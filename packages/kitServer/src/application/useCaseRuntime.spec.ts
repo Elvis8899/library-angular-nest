@@ -22,7 +22,7 @@ class SaveThing extends Command(z.object({ name: z.string() })) {
 }
 
 describe("useCaseRuntime", () => {
-  it("Should run use cases between the hooks made of the app's tokens, the publisher and the observer", async () => {
+  it("Should run use cases between the hooks made of the app's tokens and the publisher, then tell the observer", async () => {
     const { logger } = spyLogger();
     const tally: Tally = { names: [] };
     const runs: UseCaseRun[] = [];
@@ -42,28 +42,26 @@ describe("useCaseRuntime", () => {
       { provide: Clock, useClass: StoppedClock },
       { provide: Tally, useValue: tally },
       SaveThing,
-      ...useCaseRuntime([Tally], (own, { events, observer }) => {
+      ...useCaseRuntime([Tally], (own, { events }) => {
         publisher = events;
-        return [
-          counted(own),
-          ({ name }) =>
-            () => {
-              observer.ran({
-                name,
-                command: true,
-                succeeded: true,
-                published: [],
-                changedNothing: false,
-              });
-            },
-        ];
+        // The app's hooks never name the observer: the runtime adds it
+        return [counted(own)];
       }),
     ]).override(UseCaseObserver, { ran: (run) => runs.push(run) });
 
     await container.get(SaveThing).execute({ name: "Mesa" });
 
     expect(tally.names).toEqual(["SaveThing"]);
-    expect(runs.map(({ name }) => name)).toEqual(["SaveThing"]);
+    expect(runs).toEqual([
+      {
+        name: "SaveThing",
+        command: true,
+        succeeded: true,
+        published: [],
+        changedNothing: false,
+        input: { name: "Mesa" },
+      },
+    ]);
     expect(publisher).toBe(container.get(DomainEventPublisher));
   });
 });

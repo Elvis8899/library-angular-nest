@@ -19,26 +19,26 @@ import {
   errorInterceptor,
   ErrorInterceptorOptions,
   readRetries,
+  RenewedAccess,
   restartRetries,
   retryDelayMs,
   SessionRecovery,
-  SessionTokens,
 } from "./errorInterceptor";
 
 Logger.level = LogLevel.Off;
 
-type Renewal = () => Observable<SessionTokens | undefined>;
+type Renewal = () => Observable<RenewedAccess | undefined>;
 
 // The app's session as the specs drive it: each answer a mock, nothing
 // asked for unless a spec sets it
 @Injectable()
 class FakeSession extends SessionRecovery {
-  readonly refreshed = vi.fn<() => Observable<SessionTokens> | null>(
+  readonly refreshed = vi.fn<() => Observable<RenewedAccess> | null>(
     () => null,
   );
   readonly ended = vi.fn();
   readonly loggedInAgain = vi.fn<
-    (request: HttpRequest<unknown>) => Observable<SessionTokens | undefined>
+    (request: HttpRequest<unknown>) => Observable<RenewedAccess | undefined>
   >(() => of(undefined));
   readonly lost = vi.fn<() => unknown>(() => undefined);
   override renewals: Partial<Record<ErrorCode, Renewal>> = {};
@@ -61,7 +61,7 @@ class FakeSession extends SessionRecovery {
 // An app that answers only what it must: the defaults for the rest
 @Injectable()
 class PlainSession extends SessionRecovery {
-  readonly refreshed = vi.fn<() => Observable<SessionTokens> | null>();
+  readonly refreshed = vi.fn<() => Observable<RenewedAccess> | null>();
   readonly ended = vi.fn();
   override accessChangedCode: ErrorCode | undefined = undefined;
   refresh() {
@@ -456,7 +456,7 @@ describe("errorInterceptor", () => {
   describe("a 401", () => {
     it("Should refresh, and send the request again with the new token", () => {
       setUp();
-      const refreshed = new Subject<SessionTokens>();
+      const refreshed = new Subject<RenewedAccess>();
       session.refreshed.mockReturnValue(refreshed);
       const answers = send("PUT");
       answer(HttpStatusCode.Unauthorized);

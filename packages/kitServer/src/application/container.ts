@@ -1,5 +1,4 @@
 import { FPF } from "./monads.js";
-import type { Preparation } from "./preparation.js";
 import { useCaseRunContext } from "./useCase.js";
 
 /** A class the container builds, with its dependencies. */
@@ -81,9 +80,6 @@ export interface ContainerBoundaries {
 
 /** How a container builds, beyond its providers. */
 export interface ContainerOptions {
-  /** What instances of a base get once built (`preparation`), beside the
-   * use cases' run context, which every container gives them. */
-  prepare?: readonly Preparation[];
   /** Refuses to build a provider that takes what its module mayn't: off
    * unless given. A provider given after the container was made
    * (`provide`, `override`: a spec's stand-in) isn't held to it. */
@@ -132,9 +128,8 @@ const hasMethod = <K extends string>(
 
 /**
  * The app's providers, one instance of each, built on first use with what
- * they declare (`injectable`) and, for an instance of a prepared base, what
- * its preparation gives: a use case its run (`useCaseRunContext`, always),
- * and what the options' `prepare` adds. `new Container([...providers]).get(Clock)`.
+ * they declare (`injectable`), a use case with its run besides (its logger,
+ * events, hooks, clock and UUIDs). `new Container([...providers]).get(Clock)`.
  * A token provided twice must be provided the same way. A cycle, or a
  * token nothing provides, fails naming the chain that led to it. `init()`
  * builds them all and runs their `onInit` in dependency order; `close()`
@@ -147,20 +142,15 @@ export class Container {
   // In the order they were built, dependencies first
   private readonly built: unknown[] = [];
   private readonly resolving: Token[] = [];
-  private readonly preparations: readonly Preparation[];
   private readonly boundaries: ContainerBoundaries | undefined;
   // What was provided after the container was made: a spec's stand-ins
   private readonly standIns = new Set<Token>();
 
   constructor(
     providers: readonly Provider[] = [],
-    { prepare = [], boundaries }: ContainerOptions = {},
+    { boundaries }: ContainerOptions = {},
   ) {
     this.boundaries = boundaries;
-    this.preparations = [
-      useCaseRunContext,
-      ...prepare.filter((each) => each !== useCaseRunContext),
-    ];
     for (const provider of providers) {
       const token = tokenOf(provider);
       const known = this.providers.get(token);
@@ -259,12 +249,14 @@ export class Container {
       type,
       (dependencies ?? []).map((token) => this.get(token)),
     );
-    for (const { base, dependencies: needs, prepare } of this.preparations)
-      if (instance instanceof base)
-        Reflect.apply(prepare, undefined, [
-          instance,
-          ...needs.map((token) => this.get(token)),
-        ]);
+    // A use case's run, given once it's built, so its subclasses'
+    // constructors take only their own dependencies
+    const { base, dependencies: needs, prepare } = useCaseRunContext;
+    if (instance instanceof base)
+      Reflect.apply(prepare, undefined, [
+        instance,
+        ...needs.map((token) => this.get(token)),
+      ]);
     return instance;
   }
 }

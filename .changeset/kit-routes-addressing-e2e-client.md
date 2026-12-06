@@ -1,7 +1,7 @@
 ---
-"@elvis8899/kit-routes": patch
-"@elvis8899/kit-server": patch
-"@elvis8899/kit-angular": patch
+"@elvis8899/kit-routes": minor
+"@elvis8899/kit-server": minor
+"@elvis8899/kit-angular": minor
 ---
 
 How a client names a route, by its method and path, is kit-routes' (README, "Addressing"), for both tiers: `RouteMap`, `PathOf<M, Routes, Content?>` (the JSON routes' paths with a method; `true` keeps those answering a file's bytes, for a refusal), `ContentPathOf<M, Routes>`, `RouteAt<M, P, Routes>`, `IsContent<R>` and `CallRequestOf<R, FileT>` (a route's request, an upload's file as the client holds one). kit-angular's `PathOf`, `ContentPathOf`, `RouteAt` and `CallRequest` are now those, over the registered routes by default: nothing changes for an app.

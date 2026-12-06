@@ -5,7 +5,6 @@ import { z } from "zod";
 import { defineModule } from "../application/appModule.js";
 import { FPF, RTE } from "../application/monads.js";
 import { Command, given, Query } from "../application/useCase.js";
-import { observedRuns } from "../application/useCaseObserver.js";
 import { useCaseRuntime } from "../application/useCaseRuntime.js";
 import { Clock } from "../clock/clock.js";
 import { domainError, DomainErrorKindEnum } from "../domain/domain.errors.js";
@@ -333,7 +332,7 @@ describe("routeErrorCheck, observing a container's runs", () => {
           useValue: new DomainEventPublisher(logger, AnyEvent),
         },
         { provide: Clock, useClass: StoppedClock },
-        ...useCaseRuntime([], ({ observer }) => [observedRuns(observer)]),
+        ...useCaseRuntime([], () => []),
         ActOnThing,
       ],
       observer: checks,

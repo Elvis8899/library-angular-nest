@@ -3,9 +3,9 @@ import type { Token, Tokens } from "./container.js";
 /**
  * What every instance of a base class gets once built, beside its
  * constructor's dependencies, from the container that built it: a use
- * case's run context (`useCaseRunContext`, which every container applies),
- * so its subclasses' constructors take only their own. A container applies
- * the others it's given (`new Container(providers, { prepare })`).
+ * case's run context (`useCaseRunContext`), so its subclasses'
+ * constructors take only their own. The kit's own: every container
+ * applies that one, and no other.
  */
 export interface Preparation {
   base: Token;

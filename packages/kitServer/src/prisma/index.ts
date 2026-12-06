@@ -6,7 +6,6 @@
 
 export type { Refusable, WritesSide, Written } from "./moduleWrites.js";
 export { prismaTasks, type PrismaTasks } from "./prismaTasks.js";
-export { resetDatabase, type RawRunner } from "./resetDatabase.js";
 export { rowReads, type RowReadsOptions } from "./rowReads.js";
 export {
   ensureWritten,

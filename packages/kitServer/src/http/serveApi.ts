@@ -14,7 +14,6 @@ import {
   type ModuleRuleOptions,
 } from "../application/moduleRule.js";
 import { FPF } from "../application/monads.js";
-import type { Preparation } from "../application/preparation.js";
 import { UseCases } from "../application/useCases.js";
 import { DomainEventPublisher } from "../events/domainEventPublisher.js";
 import { subscribeAll } from "../events/subscriptions.js";
@@ -40,9 +39,6 @@ export interface ApiOptions {
   /** The modules it's made of: their providers in one container, their
    * routes served, their subscriptions subscribed. */
   modules: readonly AppModule[];
-  /** What instances of a base get once built, beside the use cases' runs,
-   * which every container prepares. */
-  prepare?: readonly Preparation[];
   /** Replaces providers before any is built: the e2e specs' stand-ins. */
   override?: (container: Container) => void;
   /** Holds each module to its `uses` as the container builds: a module's
@@ -139,7 +135,6 @@ const serveSwagger = async (
  */
 export const serveApi = async ({
   modules,
-  prepare,
   override,
   strictModules = false,
   trustProxy,
@@ -168,7 +163,6 @@ export const serveApi = async ({
   const refusedCheck = rule?.routeRefusal();
   if (refusedCheck) throw new Error(refusedCheck);
   const container = new Container(providers, {
-    prepare,
     boundaries: rule?.boundaries,
   });
   override?.(container);

@@ -56,16 +56,14 @@ export {
   findPortBindings,
   realProviders,
 } from "./portBindings.js";
+export { resetDatabase, type RawRunner } from "./resetDatabase.js";
 export { boundRoute, checkedRequest, passes } from "./routeChecks.js";
 export { workerDatabaseUrl } from "./workerDatabase.js";
 
-// The kit's internals a spec reads, out of the package's main entry
-export { dependenciesOf, tokenOf } from "../application/container.js";
-export { runNameOf } from "../application/useCase.js";
-export { isUseCase } from "../application/useCases.js";
+// The kit's internals a spec reads, out of the package's main entry: the
+// modules' subscriptions, the error answers' statuses and bodies, a
+// route's served path
 export { subscribeAll } from "../events/subscriptions.js";
-export { useCasesOf } from "../http/bindRoutes.js";
-export { documentedCodes } from "../http/documentedErrors.js";
 export {
   domainErrorStatuses,
   errorAnswer,

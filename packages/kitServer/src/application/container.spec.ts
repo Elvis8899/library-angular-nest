@@ -7,7 +7,6 @@ import {
   type OnClose,
   type OnInit,
 } from "./container.js";
-import { preparation } from "./preparation.js";
 
 abstract class Port {
   abstract name(): string;
@@ -184,25 +183,6 @@ describe("[Unit] Container", () => {
     expect(() => container.override(Port, new Adapter())).toThrow(
       "Port is already built",
     );
-  });
-
-  it("Should prepare every instance of a base with what it takes", () => {
-    abstract class Prepared {
-      port?: Port;
-    }
-    class Thing extends Prepared {}
-    const ported = preparation(Prepared, [Port], (instance, port) => {
-      instance.port = port;
-    });
-    const container = new Container([Thing, Plain, Adapter], {
-      prepare: [ported],
-    }).provide({
-      provide: Port,
-      useExisting: Adapter,
-    });
-
-    expect(container.get(Thing).port).toBe(container.get(Adapter));
-    expect(container.get(Plain)).not.toHaveProperty("port");
   });
 
   describe("Lifecycle", () => {

@@ -35,7 +35,7 @@ export type ApiErrorBodyOf = { message: unknown; code?: unknown } & object;
 
 /** What a refresh, a login again or a renewal gives: the access token the
  * request goes again with (the app's credentials, which hold more). */
-export interface SessionTokens {
+export interface RenewedAccess {
   readonly accessToken: string;
 }
 
@@ -54,7 +54,7 @@ export interface SessionTokens {
 export abstract class SessionRecovery {
   /** New tokens with the stored refresh token, after a 401; null when the
    * login has none, which ends the session. */
-  abstract refresh(): Observable<SessionTokens> | null;
+  abstract refresh(): Observable<RenewedAccess> | null;
 
   /** The session ended (a 401 nothing fixed, or a guard's 403): forget the
    * login and go to the login page. */
@@ -67,7 +67,7 @@ export abstract class SessionRecovery {
    * shouldn't ask (logging out). */
   loginAgain(
     _request: HttpRequest<unknown>,
-  ): Observable<SessionTokens | undefined> {
+  ): Observable<RenewedAccess | undefined> {
     return of(undefined);
   }
 
@@ -76,7 +76,7 @@ export abstract class SessionRecovery {
    * over the page). The request goes again with the tokens, and fails with
    * the refusal when they're undefined. None by default. */
   readonly renewals: Partial<
-    Record<ErrorCode, () => Observable<SessionTokens | undefined>>
+    Record<ErrorCode, () => Observable<RenewedAccess | undefined>>
   > = {};
 
   /** The 401's code for a token older than the account's access, not
@@ -264,7 +264,7 @@ export const errorInterceptor =
     // renewal gave; `first` is what the try before got, which fails it when
     // there are none
     const sendAgain = (
-      tokens: SessionTokens | undefined,
+      tokens: RenewedAccess | undefined,
       first: HttpErrorResponse,
     ): Observable<HttpEvent<unknown>> =>
       tokens
@@ -276,7 +276,7 @@ export const errorInterceptor =
         : refused(first);
 
     const renew = (
-      renewal: () => Observable<SessionTokens | undefined>,
+      renewal: () => Observable<RenewedAccess | undefined>,
       response: HttpErrorResponse,
     ) => run(renewal).pipe(switchMap((tokens) => sendAgain(tokens, response)));
 
