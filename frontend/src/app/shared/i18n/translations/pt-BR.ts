@@ -79,6 +79,19 @@ export const ptBR = {
       show: "Mostrar senha",
       hide: "Esconder senha",
     },
+    // The header's Trocar senha: this tab goes on, the other sessions end
+    changePassword: {
+      open: "Trocar senha",
+      title: "Trocar senha",
+      intro:
+        "Sua sessão nos outros navegadores e dispositivos será encerrada; esta continua.",
+      current: "Senha atual",
+      currentRequired: "Informe a senha atual",
+      new: "Nova senha",
+      newHint: "Pelo menos {{min}} caracteres",
+      action: "Trocar",
+      changed: "Senha trocada.",
+    },
     // A changed access (a new role) no longer opens the page: home
     accessLost: "Seu acesso mudou e não abre mais esta página.",
   },

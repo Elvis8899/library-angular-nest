@@ -1,6 +1,7 @@
 import { bind, bindRoutes } from "@elvis8899/kit-server";
 import { authRoutes } from "@library/contracts";
 import { loginRateLimit } from "@modules/auth/checks/loginRateLimit";
+import { ChangePasswordCommand } from "@modules/auth/commands/changePassword.command";
 import { LoginCommand } from "@modules/auth/commands/login.command";
 import { LogoutCommand } from "@modules/auth/commands/logout.command";
 import { RefreshTokenCommand } from "@modules/auth/commands/refreshToken.command";
@@ -31,5 +32,19 @@ export const authBindings = bindRoutes("Login", authRoutes, {
       "Encerra as sessões do usuário em todos os dispositivos: os tokens de atualização deixam de valer, e os de acesso são recusados (auth.accessChanged) na próxima requisição.",
     responses: { 204: "Sessão encerrada.", 401: "Token de acesso inválido." },
     run: bind(LogoutCommand, (_, { user }) => ({ userId: user.sub })),
+  },
+  changePassword: {
+    summary: "Trocar a própria senha",
+    description:
+      "Troca a senha de quem pede, dada a atual. As outras sessões da conta terminam (seus sockets fecham); esta recebe tokens novos na resposta, e seu socket continua aberto.",
+    responses: {
+      200: "A senha trocada, e os tokens novos desta sessão.",
+      401: "Token de acesso inválido.",
+    },
+    run: bind(ChangePasswordCommand, ({ body }, { user }) => ({
+      change: body,
+      userId: user.sub,
+      sid: user.sid,
+    })),
   },
 });

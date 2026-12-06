@@ -78,6 +78,18 @@ export const enUS: CoreTranslations = {
       show: "Show password",
       hide: "Hide password",
     },
+    changePassword: {
+      open: "Change password",
+      title: "Change password",
+      intro:
+        "Your sessions in other browsers and devices will end; this one goes on.",
+      current: "Current password",
+      currentRequired: "Enter your current password",
+      new: "New password",
+      newHint: "At least {{min}} characters",
+      action: "Change",
+      changed: "Password changed.",
+    },
     accessLost: "Your access changed and no longer opens this page.",
   },
   // The API sends its errors' texts in each language; this one is for a

@@ -1,7 +1,7 @@
 import { contract } from "@elvis8899/kit-routes";
 import { z } from "zod";
 import { Id } from "../common.js";
-import { Email } from "../user/schemas.js";
+import { Email, PlainPassword } from "../user/schemas.js";
 import { UserRole } from "../user/values.js";
 
 // Requests
@@ -25,6 +25,21 @@ export const RefreshTokenRequest = contract(
   { id: "RefreshTokenRequest" },
 );
 export type RefreshTokenRequest = z.input<typeof RefreshTokenRequest>;
+
+export const ChangePasswordRequest = contract(
+  z.object({
+    currentPassword: z
+      .string()
+      .min(1)
+      .describe("A senha atual, que prova que é o próprio usuário"),
+    newPassword: PlainPassword.describe("A nova senha"),
+  }),
+  {
+    id: "ChangePasswordRequest",
+    description: "A troca da própria senha",
+  },
+);
+export type ChangePasswordRequest = z.input<typeof ChangePasswordRequest>;
 
 // Responses
 

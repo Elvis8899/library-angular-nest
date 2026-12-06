@@ -104,6 +104,27 @@ describe("LiveUpdatesService", () => {
     expect(socket.connect).toHaveBeenCalledTimes(3);
   });
 
+  it("Should connect again with the stored tokens when asked, after a new password", () => {
+    start();
+    credentials().setCredentials(credentialsOf("ana", "access-new"));
+    tick();
+
+    spectator.service.reconnect();
+
+    expect(socket.disconnect).toHaveBeenCalledTimes(2);
+    expect(socket.connect).toHaveBeenCalledTimes(2);
+    expect(socket.connected).toBe(true);
+    expect(socket.token()).toBe("access-new");
+  });
+
+  it("Should not connect again when asked while logged out", () => {
+    start(null);
+
+    spectator.service.reconnect();
+
+    expect(socket.connect).not.toHaveBeenCalled();
+  });
+
   it("Should pass on the changes of the resource asked for", () => {
     start();
     const users = collect(RESOURCE.USERS);

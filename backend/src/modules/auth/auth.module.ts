@@ -4,6 +4,7 @@ import {
   RefreshSessionStore,
 } from "@elvis8899/kit-server/sessions";
 import { authBindings } from "@modules/auth/auth.bindings";
+import { ChangePasswordCommand } from "@modules/auth/commands/changePassword.command";
 import { LoginCommand } from "@modules/auth/commands/login.command";
 import { LogoutCommand } from "@modules/auth/commands/logout.command";
 import { RefreshTokenCommand } from "@modules/auth/commands/refreshToken.command";
@@ -12,7 +13,12 @@ import { authSessionProviders } from "@modules/auth/utils/sessions";
 import { UserRepository } from "@modules/user/database/user.repository.port";
 import { PasswordHasher } from "@modules/user/domain/passwordHasher.port";
 
-const commands = [LoginCommand, RefreshTokenCommand, LogoutCommand];
+const commands = [
+  LoginCommand,
+  RefreshTokenCommand,
+  LogoutCommand,
+  ChangePasswordCommand,
+];
 const repositories = [
   { provide: RefreshSessionStore, useClass: RealRefreshSessionRepository },
 ];

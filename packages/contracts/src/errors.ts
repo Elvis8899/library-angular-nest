@@ -20,6 +20,8 @@ export const errorCodes = [
   // refreshes it and tries again (any route's 401)
   "auth.accessChanged",
   "auth.accountDeactivated",
+  "auth.wrongCurrentPassword",
+  "auth.samePassword",
   // book (Lending example)
   "book.notFound",
   "book.noAvailableCopy",

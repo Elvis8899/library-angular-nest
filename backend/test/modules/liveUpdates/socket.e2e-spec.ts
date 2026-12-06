@@ -3,6 +3,7 @@ import { Sessions } from "@elvis8899/kit-server/sessions";
 import { sessionAccountOf } from "@modules/auth/utils/sessions";
 import { UserRepository } from "@modules/user/database/user.repository.port";
 import { User, UserRoleEnum } from "@modules/user/domain/user.entity";
+import { BcryptPasswordHasher } from "@modules/user/utils/bcryptPasswordHasher";
 import {
   Resource,
   RESOURCE_CHANGED,
@@ -180,6 +181,33 @@ describe("[e2e] Socket", () => {
       });
       await expectStillConnected(other);
       expect(socket.received).toEqual([]);
+    });
+
+    it("Should close the other browsers' sockets when its user changes the password here, this tab's staying open", async () => {
+      const user = new UserBuilder(2)
+        .withEmail("user2@example.com")
+        .withPassword(await new BcryptPasswordHasher().hash("123456"))
+        .build();
+      await executeTask(e2e.get(UserRepository).save(user));
+      const [here, elsewhere] = [await loginOf(user), await loginOf(user)];
+      const thisTab = await connectWith(here);
+      const otherBrowser = await connectWith(elsewhere);
+
+      const answer = await e2e.api.put(
+        "users/me/password",
+        { body: { currentPassword: "123456", newPassword: "novaSenha" } },
+        { headers: { Authorization: `Bearer ${here}` } },
+      );
+
+      await vi.waitFor(() => {
+        expect(otherBrowser.closed).toEqual([serverClosed]);
+      });
+      // This tab's socket goes on hearing the changes until it connects
+      // again with its new tokens, which it may
+      await expectStillConnected(thisTab);
+      expect(thisTab.closed).toEqual([]);
+      const again = await connectWith(answer.accessToken);
+      expect(again.socket.connected).toBe(true);
     });
 
     it("Should close when an admin deactivates its user, the admin's staying connected", async () => {

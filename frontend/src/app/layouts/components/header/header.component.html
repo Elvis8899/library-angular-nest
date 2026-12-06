@@ -24,6 +24,15 @@
     </span>
   </div>
   <div class="actions">
+    <button
+      (click)="changePassword()"
+      [attr.aria-label]="'auth.changePassword.open' | translate"
+      mat-icon-button
+      name="changePassword"
+      type="button"
+    >
+      <mat-icon>key</mat-icon>
+    </button>
     <app-theme-toggle />
     <app-language-selector />
   </div>

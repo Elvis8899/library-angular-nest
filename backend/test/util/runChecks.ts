@@ -11,6 +11,7 @@ export const changesNoScreen: readonly string[] = [
   "LoginCommand",
   "LogoutCommand",
   "RefreshTokenCommand",
+  "ChangePasswordCommand",
 ];
 
 /**

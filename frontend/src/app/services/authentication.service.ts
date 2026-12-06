@@ -2,6 +2,7 @@ import { inject, Injectable } from "@angular/core";
 import { Credentials } from "@app/models/credentials.entity";
 import { CredentialsService } from "@app/services/credentials.service";
 import { ApiService } from "@elvis8899/kit-angular";
+import type { ChangePasswordRequest } from "@library/contracts";
 import {
   catchError,
   defer,
@@ -93,6 +94,22 @@ export class AuthenticationService {
     );
     this._credentialsService.setCredentials(credentials);
     return credentials;
+  }
+
+  /**
+   * Changes the user's own password. The API ends the account's other
+   * sessions and answers this one new tokens, which are stored: the old
+   * refresh token no longer refreshes. Its socket stays open; the caller
+   * connects it again with the new tokens (`LiveUpdatesService.reconnect`).
+   * @return The new user credentials.
+   */
+  changePassword(change: ChangePasswordRequest): Observable<Credentials> {
+    return this._api.put("users/me/password", { body: change }).pipe(
+      map((credentials) => {
+        this._credentialsService.setCredentials(credentials);
+        return credentials;
+      }),
+    );
   }
 
   /**

@@ -1,5 +1,7 @@
+import { MatDialog } from "@angular/material/dialog";
 import { RouterModule } from "@angular/router";
 import { HeaderComponent } from "@app/layouts/components/header/header.component";
+import { ChangePasswordDialogComponent } from "@app/pages/auth/changePassword/changePassword.dialog.component";
 import { CredentialsService } from "@app/services/credentials.service";
 import { usePtBR } from "@app/shared/utils/test/translations";
 import { Logger, LogLevel } from "@elvis8899/kit-angular";
@@ -23,12 +25,14 @@ describe("HeaderComponent", () => {
     },
     isAdmin: () => admin,
   };
+  const open = vi.fn();
   const createComponent = createComponentFactory({
     component: HeaderComponent,
     imports: [RouterModule.forRoot([])],
     providers: [
       provideTranslateService(),
       { provide: CredentialsService, useValue: credentialsServiceMock },
+      { provide: MatDialog, useValue: { open } },
     ],
     detectChanges: false,
   });
@@ -94,5 +98,21 @@ describe("HeaderComponent", () => {
     // Assert
     expect(spectator.query("app-theme-toggle")).toBeTruthy();
     expect(spectator.query("app-language-selector")).toBeTruthy();
+  });
+
+  it("Should open the change of the user's password", () => {
+    // Arrange
+    create("Ana", false);
+    // Act
+    spectator.click("button[name='changePassword']");
+    // Assert
+    expect(open).toHaveBeenCalledExactlyOnceWith(
+      ChangePasswordDialogComponent,
+      { width: "400px" },
+    );
+    expect(spectator.query("button[name='changePassword']")).toHaveAttribute(
+      "aria-label",
+      "Trocar senha",
+    );
   });
 });

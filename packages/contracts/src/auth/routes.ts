@@ -1,5 +1,10 @@
 import { route } from "@elvis8899/kit-routes";
-import { AuthResponse, LoginRequest, RefreshTokenRequest } from "./schemas.js";
+import {
+  AuthResponse,
+  ChangePasswordRequest,
+  LoginRequest,
+  RefreshTokenRequest,
+} from "./schemas.js";
 
 /** The auth module's routes: login and refresh need no token. */
 export const authRoutes = {
@@ -22,4 +27,15 @@ export const authRoutes = {
     ],
   }),
   logout: route.post("logout", { status: 204 }),
+  // The user's own password: the account's other sessions end, and this one
+  // gets new tokens in the answer
+  changePassword: route.put("users/me/password", {
+    body: ChangePasswordRequest,
+    answers: AuthResponse,
+    errors: [
+      ["auth.wrongCurrentPassword", "a senha atual não confere"],
+      ["auth.samePassword", "a nova senha é a atual"],
+      ["user.notFound", "a conta do token não existe mais"],
+    ],
+  }),
 };

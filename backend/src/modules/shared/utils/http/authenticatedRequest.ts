@@ -8,6 +8,10 @@ export interface RequestJWTPayload {
   // The user's access version when it was issued (kit-server's sessions);
   // absent from tokens issued before they carried one
   av?: number;
+  // The session it was issued for (kit-server's sessions), which a change
+  // of its own password spares; absent from tokens issued before they
+  // carried one
+  sid?: string;
   iat: number;
   exp: number;
   aud: string;

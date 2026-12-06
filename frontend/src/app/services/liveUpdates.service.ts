@@ -97,6 +97,17 @@ export class LiveUpdatesService {
     });
   }
 
+  /**
+   * Connects again with the stored tokens: after a change of the user's own
+   * password, whose tokens are new while the API left this tab's socket
+   * open, so its socket carries the new session from then on (a later
+   * change spares that one). Screens reload, as after any reconnection.
+   */
+  reconnect() {
+    this._socket.disconnect();
+    if (this._login()) this._socket.connect();
+  }
+
   /** Each reconnection after the first connection: a deploy restarts nginx,
    * which carries the socket, so every open tab sees one when a new version
    * is being served. */

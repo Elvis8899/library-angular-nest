@@ -37,6 +37,7 @@ describe("AuthService", () => {
   const login = api.fn("POST login");
   const refresh = api.fn("POST refresh");
   const logout = api.fn("POST logout");
+  const changePassword = api.fn("PUT users/me/password");
   let credentialServiceMock: SpyObject<CredentialsService>;
   let spectator: SpectatorService<AuthenticationService>;
   const createService = createServiceFactory({
@@ -51,6 +52,7 @@ describe("AuthService", () => {
     login.mockReset().mockReturnValue(of(credential));
     refresh.mockReset();
     logout.mockReset();
+    changePassword.mockReset();
     credentialServiceMock = spectator.inject(CredentialsService);
     credentialServiceMock.setCredentials.mockReturnValue(undefined);
     credentialServiceMock.clearCredentials.mockReturnValue(undefined);
@@ -183,5 +185,20 @@ describe("AuthService", () => {
 
     expect(credentialServiceMock.clearCredentials).toHaveBeenCalled();
     expect(res).toBe(true);
+  });
+
+  it("On a new password, should send it and store the session's new tokens", async () => {
+    changePassword.mockReturnValue(of(credential));
+    const change = { currentPassword: "antiga", newPassword: "nova" };
+
+    const answer = await firstValueFrom(
+      spectator.service.changePassword(change),
+    );
+
+    expect(changePassword).toHaveBeenCalledWith({ body: change });
+    expect(credentialServiceMock.setCredentials).toHaveBeenCalledWith(
+      credential,
+    );
+    expect(answer).toEqual(credential);
   });
 });

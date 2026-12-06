@@ -52,3 +52,29 @@ export class AccountDeactivatedException extends domainError(
 
 export const accountDeactivatedException = () =>
   new AccountDeactivatedException();
+
+// A change of one's own password: the current one, which proves it's the
+// user, didn't match. Invalid, not Unauthorized: the session is fine, and a
+// 401 would have the frontend refresh and try again
+export class WrongCurrentPasswordException extends domainError(
+  DomainErrorKindEnum.Invalid,
+  "auth.wrongCurrentPassword",
+  {
+    "pt-BR": "A senha atual está incorreta.",
+    "en-US": "The current password is incorrect.",
+  },
+) {}
+
+export const wrongCurrentPasswordException = () =>
+  new WrongCurrentPasswordException();
+
+export class SamePasswordException extends domainError(
+  DomainErrorKindEnum.Invalid,
+  "auth.samePassword",
+  {
+    "pt-BR": "A nova senha deve ser diferente da atual.",
+    "en-US": "The new password must differ from the current one.",
+  },
+) {}
+
+export const samePasswordException = () => new SamePasswordException();

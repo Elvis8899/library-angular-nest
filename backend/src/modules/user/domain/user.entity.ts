@@ -118,6 +118,12 @@ export const changeUserDetails =
     updatedAt: now,
   });
 
+/** The user's own new password (auth's change of password). The versions
+ * stay: the write that ends the sessions moves them (endSessions). */
+export const changeOwnPassword =
+  (password: PasswordHash, now: Date) =>
+  (user: User): User => ({ ...user, password, updatedAt: now });
+
 /** Whether a change must end the user's sessions: a new password logs
  * everyone out. */
 export const endsSessions = (before: User, after: User): boolean =>
