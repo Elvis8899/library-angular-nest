@@ -5,12 +5,14 @@ import type { Provider, Token } from "./container.js";
 /**
  * A module of the app, as one value: what it provides to the one container
  * every module shares, what it takes of other modules' providers (its
- * `uses`, which `moduleBoundaries.unit-spec.ts` holds its classes to), the
- * routes it serves (its `bindRoutes` table) and who hears the events
- * (`onDomainEvent`). `appModules` (`app.modules.ts`) lists every one.
+ * `uses`: the container doesn't read them, `moduleBoundaries` in
+ * `@elvis8899/kit-server/testing` holds its classes to them in a spec),
+ * the routes it serves (its `bindRoutes` table) and who hears the events
+ * (`onDomainEvent`). The app lists every one for `serveApi`.
  */
 export interface AppModule {
-  /** Its folder under src/modules, which the boundaries spec names. */
+  /** Its name, unique among the app's modules, which the boundaries'
+   * problems name. */
   readonly name: string;
   readonly providers: readonly Provider[];
   readonly uses: readonly Token[];

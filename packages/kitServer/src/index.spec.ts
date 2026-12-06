@@ -39,6 +39,19 @@ describe("The package's entry", () => {
       "answerError",
       "logRequests",
       "contractRef",
+      // The specs', in /testing
+      "runNameOf",
+      "useCasesOf",
+      "documentedCodes",
+      "isUseCase",
+      "subscribeAll",
+      "tokenOf",
+      "dependenciesOf",
+      "errorAnswer",
+      "domainErrorStatuses",
+      "servedPath",
+      "runChecks",
+      "moduleBoundaries",
     ];
     expect(Object.keys(kit).filter((name) => internals.includes(name))).toEqual(
       [],

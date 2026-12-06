@@ -1,4 +1,5 @@
-import { joinModules, servedPath } from "@elvis8899/kit-server";
+import { joinModules } from "@elvis8899/kit-server";
+import { servedPath } from "@elvis8899/kit-server/testing";
 import { UserRoleEnum } from "@modules/user/domain/user.entity";
 import { BcryptPasswordHasher } from "@modules/user/utils/bcryptPasswordHasher";
 import { healthCheckPath } from "@src/app.healthCheck";

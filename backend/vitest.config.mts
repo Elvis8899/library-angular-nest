@@ -25,10 +25,7 @@ export default defineConfig({
           include: ["test/**/*.unit-spec.ts"],
           // Every command that succeeds tells its screens, and every
           // refusal is one its routes document
-          setupFiles: [
-            "test/util/screenChanges.ts",
-            "test/util/routeErrors.ts",
-          ],
+          setupFiles: ["test/util/runChecks.setup.ts"],
         },
       },
       {
@@ -40,8 +37,7 @@ export default defineConfig({
           globalSetup: ["test/globalSetup.ts"],
           setupFiles: [
             "test/util/useWorkerDatabase.ts",
-            "test/util/screenChanges.ts",
-            "test/util/routeErrors.ts",
+            "test/util/runChecks.setup.ts",
           ],
         },
       },

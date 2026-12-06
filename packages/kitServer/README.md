@@ -22,7 +22,7 @@ Part of the `@elvis8899/kit-*` packages, which share one version number (see [`p
 
 The OpenAPI document's fixed texts (an error body's fields, a file's answer) are in Portuguese.
 
-The index exports only these, by what an app does: the routes' registration, the OpenAPI document's pieces and the error answers' internals are the kit's own, and change without a breaking release.
+The index exports only these, by what an app does: the routes' registration, the OpenAPI document's pieces and the error answers' internals are the kit's own, and change without a breaking release. What only an app's specs need is in `@elvis8899/kit-server/testing` ([Testing](#testing)).
 
 ## Usage
 
@@ -139,6 +139,33 @@ Where the app names its languages in kit-routes' `ErrorLocales`, a domain error'
 Domain errors register their codes when their classes load: a route listing a code no loaded class declares stops `serveApi` from starting.
 
 `kit-server`, `kit-routes`, `zod` and `@fastify/request-context` hold module-level state (the contracts' registry, the error codes, the request's context): the app must load one copy of each, as a workspace or a deduplicated install does.
+
+## Testing
+
+`@elvis8899/kit-server/testing` holds the checks of what the kit promises, which every app's specs run, and the pieces of their harnesses. It imports no test runner: each check answers the problems it finds (none when the app holds), and the app's specs expect them empty, so it works with any runner; its setup file registers the run checks' hooks.
+
+- **Every use case's run**: `runChecks(...checks)` is the specs' `UseCaseObserver`, which the harnesses give each container (`container.override(UseCaseObserver, checks)`, or `handlerContainer`'s `observer`); its `ready()` reads what the checks need, once per worker, and `failures()` takes the failures of the test that just ran. The checks: `changeCheck({ eventKey, exempt })` (a command that succeeded published `eventKey`, or said it changed nothing with `nothingChangedRTE`; `exempt` names the commands that change no screen) and `routeErrorCheck(modules, { user })` (a refusal is one the run's own route documents in its contract's `errors`: its route is the one whose binding's literals the run's input holds, found by calling each binding with a request standing for any, uploads included; `user` builds the user the app's checks set, from a text standing for any value). `RunCheck` is the shape of an app's own.
+- **The app as a whole**: `unservedRoutes(modules, tables)` (the modules serve the contracts' tables exactly), `undocumentedRoutes(document, tables, prefix)` (the OpenAPI document has each route), `unprovidedUseCases(container, files)` (the container builds every command and query the files export), `domainErrorProblems(files, { locales })` (each domain error class is the kind and code it declares, its message readable and, where the app names its languages, written in each, every factory builds one from anything, no two share a code) and `moduleBoundaries(modules, { shared, open })` (each class takes only its module's providers, the shared module's, the `open` tokens, the container and its module's `uses`; the shared module takes nothing of the others'; every use is another module's provider that some class takes; no two modules share a name). `moduleExports({ dir, pattern, load })` reads the files these take, each loaded by the app's own `import()` so its aliases resolve.
+- **Harnesses**: `handlerContainer({ defaults, providers, observer })` (a spec's container: the app's defaults, the spec's providers replacing them, the run checks), `typedGet`, and `boundRoute`, `checkedRequest` and `passes` for a `RouteCheck`'s spec. `routeUseCases(modules, options)` lists each route's use cases with their literals (`presentLiteral` for what the request gave), for a spec of the app's bindings.
+- **The kit's internals a spec reads**: `runNameOf`, `useCasesOf`, `documentedCodes`, `isUseCase`, `subscribeAll`, `tokenOf`, `dependenciesOf`, `errorAnswer`, `domainErrorStatuses`, `servedPath`.
+
+```ts
+// test/util/runChecks.ts: the specs' observer, which the harnesses give every container
+export const appRunChecks = runChecks(changeCheck({ eventKey: "resource.changed", exempt: ["LoginCommand"] }), routeErrorCheck(appModules, { user: (id) => ({ sub: id, role: id }) }));
+
+// test/util/runChecks.setup.ts: a Vitest setup file
+beforeAll(() => appRunChecks.ready());
+afterEach(() => {
+  expect(appRunChecks.failures(), "use case runs the run checks refuse").toEqual([]);
+});
+
+// test/modules/shared/moduleBoundaries.unit-spec.ts
+it("Should keep every module to its uses", () => {
+  expect(moduleBoundaries(appModules)).toEqual([]);
+});
+```
+
+The failures wait on `globalThis`, so a setup file a runner loads again before each spec file (Vitest with `isolate: false`) and the harnesses that kept the first instance share them.
 
 ## Dependencies
 

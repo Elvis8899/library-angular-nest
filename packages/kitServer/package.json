@@ -22,6 +22,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./testing": {
+      "types": "./dist/testing/index.d.ts",
+      "default": "./dist/testing/index.js"
     }
   },
   "files": [
@@ -38,7 +42,7 @@
     "build": "tsc6 --build",
     "watch": "tsc6 --build --watch",
     "typecheck": "tsc -p tsconfig.spec.json",
-    "test": "vitest run --coverage && node dist/index.js",
+    "test": "vitest run --coverage && node dist/index.js && node dist/testing/index.js",
     "format": "prettier --write src",
     "format:check": "prettier --check src",
     "prepack": "tsc6 --build"

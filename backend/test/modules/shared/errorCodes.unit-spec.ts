@@ -1,4 +1,5 @@
-import { errorAnswer, FPF } from "@elvis8899/kit-server";
+import { FPF } from "@elvis8899/kit-server";
+import { errorAnswer } from "@elvis8899/kit-server/testing";
 import {
   DomainError,
   DomainErrorKindEnum,

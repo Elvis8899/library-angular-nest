@@ -18,10 +18,11 @@ export interface UseCaseRun {
 }
 
 /**
- * Told of every run, after it ends (`observedRuns`). The app's does nothing; specs bind one
- * that checks every command that succeeded told its screens
- * (test/util/screenChanges.ts) and every refusal is one its routes document
- * (test/util/routeErrors.ts).
+ * Told of every run, after it ends (`observedRuns`). The app's does
+ * nothing; specs bind `runChecks(…)` from `@elvis8899/kit-server/testing`,
+ * which checks every command that succeeded announced its change
+ * (`changeCheck`) and every refusal is one its route documents
+ * (`routeErrorCheck`).
  */
 export abstract class UseCaseObserver {
   abstract ran(run: UseCaseRun): void;

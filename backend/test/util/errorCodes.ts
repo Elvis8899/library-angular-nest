@@ -1,4 +1,4 @@
-import { errorAnswer } from "@elvis8899/kit-server";
+import { errorAnswer } from "@elvis8899/kit-server/testing";
 import { DomainError } from "@shared/utils/domain/shared.errors";
 
 // The frontend translates errors by code (errors.<code> in its pt-BR.ts), and

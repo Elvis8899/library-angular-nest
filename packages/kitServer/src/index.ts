@@ -1,6 +1,7 @@
 // The server's interface, by what an app does with it. The files' other
 // exports (the routes' registration, the OpenAPI document's pieces, the
-// error answers' internals) are the kit's own and may change in any release.
+// error answers' internals) are the kit's own and may change in any release;
+// what only specs read is in @elvis8899/kit-server/testing.
 
 // fp-ts, by its modules' usual names
 export * from "./application/monads.js";
@@ -13,10 +14,8 @@ export {
 } from "./application/appModule.js";
 export {
   Container,
-  dependenciesOf,
   factory,
   injectable,
-  tokenOf,
   type Class,
   type ContainerOptions,
   type OnClose,
@@ -47,7 +46,6 @@ export {
   given,
   nothingChangedRTE,
   publishRTE,
-  runNameOf,
   useCaseRunContext,
   type CommandBase,
   type QueryBase,
@@ -63,7 +61,6 @@ export {
 export { useCaseRuntime, type RunParts } from "./application/useCaseRuntime.js";
 export {
   UseCases,
-  isUseCase,
   run,
   type AnswerOf,
   type InputOf,
@@ -105,7 +102,7 @@ export type {
   PayloadOf,
 } from "./events/domainEvents.js";
 export { onDomainEvent } from "./events/onDomainEvent.js";
-export { subscribeAll, type Subscription } from "./events/subscriptions.js";
+export type { Subscription } from "./events/subscriptions.js";
 
 // Errors
 export {
@@ -118,13 +115,7 @@ export {
   type DomainErrorOptions,
   type ErrorText,
 } from "./domain/domain.errors.js";
-export { documentedCodes } from "./http/documentedErrors.js";
-export {
-  domainErrorBody,
-  domainErrorStatuses,
-  errorAnswer,
-  type ErrorAnswer,
-} from "./http/errorAnswers.js";
+export { domainErrorBody } from "./http/errorAnswers.js";
 export {
   HttpError,
   forbidden,
@@ -138,7 +129,6 @@ export {
   bind,
   bindBy,
   bindRoutes,
-  useCasesOf,
   type Binding,
   type BindingOptions,
   type Bindings,
@@ -153,7 +143,6 @@ export {
   type UseCaseBinding,
 } from "./http/bindRoutes.js";
 export type { ApiInfo, ExtraPaths } from "./http/openApiDocument.js";
-export { servedPath } from "./http/registerRoutes.js";
 export {
   serveApi,
   type Api,

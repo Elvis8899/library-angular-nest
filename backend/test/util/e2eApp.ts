@@ -4,13 +4,13 @@ import {
   RouteCheck,
   UseCaseObserver,
 } from "@elvis8899/kit-server";
+import { typedGet, TypedGet } from "@elvis8899/kit-server/testing";
 import { AuthCheck } from "@modules/auth/checks/auth.check";
 import { PrismaService } from "@shared/prisma/prisma.service";
 import { App, createApp } from "@src/app.setup";
 import { MockAuthCheckBuilder } from "@test/dataBuilders/mockAuthCheckBuilder";
 import { resetDatabase } from "@test/util/resetDatabase";
-import { typedGet, TypedGet } from "@test/util/typedGet";
-import { UseCaseChecks } from "@test/util/useCaseChecks";
+import { appRunChecks } from "@test/util/runChecks";
 import request from "supertest";
 
 export interface E2eOptions {
@@ -39,7 +39,7 @@ export const buildE2eApp = async (options: E2eOptions): Promise<E2eApp> => {
   const app = await createApp({
     trustProxy: options.trustProxy,
     override: (container) => {
-      container.override(UseCaseObserver, new UseCaseChecks());
+      container.override(UseCaseObserver, appRunChecks);
       if (options.authCheck)
         container.override(AuthCheck, FPF.unsafeCoerce(options.authCheck));
     },

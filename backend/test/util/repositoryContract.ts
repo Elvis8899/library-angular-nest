@@ -1,4 +1,5 @@
 import { Class, Container, FPF, Provider } from "@elvis8899/kit-server";
+import { typedGet, TypedGet } from "@elvis8899/kit-server/testing";
 import { RealRefreshSessionRepository } from "@modules/auth/database/realRefreshSession.repository";
 import { RealTokenRevocationRepository } from "@modules/auth/database/realTokenRevocation.repository";
 import { RefreshSessionRepository } from "@modules/auth/database/refreshSession.repository.port";
@@ -12,7 +13,6 @@ import { UserRepository } from "@modules/user/database/user.repository.port";
 import { PrismaService } from "@shared/prisma/prisma.service";
 import { createHandlerModule } from "@test/util/handlerModule";
 import { resetDatabase } from "@test/util/resetDatabase";
-import { typedGet, TypedGet } from "@test/util/typedGet";
 
 /** Which side of a port a contract runs against. */
 export type RepositoryKind = "fake" | "real";

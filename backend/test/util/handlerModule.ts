@@ -6,10 +6,13 @@ import {
   factory,
   FPF,
   Provider,
-  subscribeAll,
   Subscription,
-  UseCaseObserver,
 } from "@elvis8899/kit-server";
+import {
+  handlerContainer,
+  subscribeAll,
+  TypedGet,
+} from "@elvis8899/kit-server/testing";
 import { jwtOptions } from "@modules/auth/auth.config";
 import { FakeRefreshSessionRepository } from "@modules/auth/database/fakeRefreshSession.repository";
 import { FakeTokenRevocationRepository } from "@modules/auth/database/fakeTokenRevocation.repository";
@@ -30,8 +33,7 @@ import { FakeFileStorage } from "@shared/storage/fakeFileStorage";
 import { FileStorage } from "@shared/storage/fileStorage";
 import { useCaseRunProviders } from "@shared/useCaseRuns.providers";
 import { FakeClock } from "@test/util/fakeClock";
-import { typedGet, TypedGet } from "@test/util/typedGet";
-import { UseCaseChecks } from "@test/util/useCaseChecks";
+import { appRunChecks } from "@test/util/runChecks";
 
 // A port bound to its fake, which get(FakeUserRepository) also returns,
 // typed, for specs that inspect it
@@ -72,11 +74,13 @@ const defaultProviders: readonly Provider[] = [
 export const createHandlerModule = (
   providers: readonly Provider[],
 ): { module: Container; get: TypedGet } => {
-  const module = new Container(defaultProviders)
-    .provide(...providers)
+  const { container, get } = handlerContainer({
+    defaults: defaultProviders,
+    providers,
     // The specs' checks of every run
-    .override(UseCaseObserver, new UseCaseChecks());
-  return { module, get: typedGet(module) };
+    observer: appRunChecks,
+  });
+  return { module: container, get };
 };
 
 export interface HandlerModuleOptions {
