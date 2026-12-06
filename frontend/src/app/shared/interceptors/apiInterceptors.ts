@@ -1,6 +1,5 @@
 import { inject } from "@angular/core";
-import { Router } from "@angular/router";
-import { AuthenticationService } from "@app/services/authentication.service";
+import { AppSession } from "@app/services/appSession.service";
 import { CredentialsService } from "@app/services/credentials.service";
 import { t } from "@app/shared/i18n/translations/translationKey";
 import { authInterceptor, errorInterceptor } from "@elvis8899/kit-angular";
@@ -9,8 +8,10 @@ import { TranslateService } from "@ngx-translate/core";
 
 /**
  * The kit's interceptors with this app's session and texts: the token and
- * the language (the default one before one is in use); a refresh when the
- * login has a refresh token; the login page when the session ends; an API
+ * the language (the default one before one is in use); the session's
+ * recovery (`AppSession`: a refresh, the login page when the session ends,
+ * home when a changed access no longer opens a page), a lost refresh tried
+ * again (the API takes the token it just replaced for a minute); an API
  * error's text translated from its code (`errors.<code>`), or the API's own
  * when there's no translation.
  */
@@ -21,14 +22,8 @@ export const apiInterceptors = [
       inject(TranslateService).getCurrentLang() ?? environment.defaultLanguage,
   }),
   errorInterceptor({
-    refresh: () =>
-      inject(CredentialsService).credentials?.refreshToken
-        ? inject(AuthenticationService).refresh()
-        : null,
-    endSession: () => {
-      inject(CredentialsService).setCredentials();
-      void inject(Router).navigate(["/login"]);
-    },
+    session: AppSession,
+    retryRefresh: true,
     errorOf: (body) => {
       if (typeof body.code !== "string") return body;
       const key = `errors.${body.code}`;

@@ -78,6 +78,7 @@ export const enUS: CoreTranslations = {
       show: "Show password",
       hide: "Hide password",
     },
+    accessLost: "Your access changed and no longer opens this page.",
   },
   errors: {
     unknown: "Something went wrong. Please try again.",

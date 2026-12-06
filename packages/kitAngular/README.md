@@ -67,22 +67,42 @@ provideHttpClient(
       language: () => inject(TranslateService).getCurrentLang(),
     }),
     errorInterceptor({
-      refresh: () => (inject(CredentialsService).credentials?.refreshToken ? inject(AuthenticationService).refresh() : null),
-      endSession: () => {
-        inject(CredentialsService).setCredentials();
-        void inject(Router).navigate(["/login"]);
-      },
-      errorOf: (body) => inLanguage(body, [inject(TranslateService).getCurrentLang(), "pt-BR"]),
+      session: AppSession,
+      language: () => inject(TranslateService).getCurrentLang(),
+      fallbackLanguage: "pt-BR",
       unknownError: () => new Error(inject(TranslateService).instant("errors.unknown")),
     }),
   ]),
 );
+
+// What the error interceptor asks of the app's session; the kit decides when
+@Injectable({ providedIn: "root" })
+export class AppSession extends SessionRecovery {
+  private readonly _credentials = inject(CredentialsService);
+  private readonly _authentication = inject(AuthenticationService);
+  private readonly _router = inject(Router);
+
+  refresh() {
+    return this._credentials.credentials?.refreshToken ? this._authentication.refresh() : null;
+  }
+  end() {
+    this._credentials.setCredentials();
+    void this._router.navigate(["/login"]);
+  }
+}
 ```
 
-Each option runs in the interceptor's injection context, so it can `inject`.
+Each option and each of the session's methods runs in the interceptor's injection context, so it can `inject`.
 
 - `authInterceptor`: the token as `Authorization: Bearer`, the language (its first two letters) as `Accept-Language`, `Content-Language` and `lang`; a request with a `noauth` header goes as it is. A read (GET) of the same URL as one in flight shares it, so two screens loading one record send one request; writes always go (one at a time per screen is `injectSaving`'s), and the reads in flight are the injector's (`ReadsInFlight`), not the module's.
-- `errorInterceptor`: a read (GET) lost on the way is tried again (twice with no answer, up to five times on a proxy's 502/503/504, `retryReads: false` turns it off); a 401 gets new tokens (`refresh`) and the request goes once more with them; a 401 no refresh fixed, or a 403 without a `code` (a guard's), ends the session (`endSession`), but on login and refresh (`isAuthRequest`), whose callers decide. The caller gets the API's error as `errorOf` makes it (the body itself by default; `inLanguage(body, languages)` puts its `messages` in the language as its `message`), or `unknownError()` for an answer that isn't the API's JSON.
+- `errorInterceptor`: the API's refusals, recovered in one order the kit owns, the app's `SessionRecovery` (its `session`) answering each step:
+  1. a read (GET) lost on the way is tried again: twice with no answer, up to five times on a proxy's 502/503/504 (`retryReads: false` turns it off). With `retryRefresh: true`, a refresh (`…/refresh`) too: only with an API that takes the refresh token it just replaced again for a while (kit-server's sessions), as elsewhere a refresh it did receive, sent again, ends the session;
+  2. a coded refusal in the session's `renewals` (`"auth.passwordChangeRequired": () => passwordDialog.ask()`): its tokens, and the request once more with them;
+  3. a 401: new tokens (`refresh()`), or when the refresh fails `loginAgain(request)` (a login over the page, which keeps what the screen holds; it gets the request, to skip logging out), and the request once more with them;
+  4. the request sent again isn't refreshed again: only a renewal its refusal asks for is answered; and after a 401 with the session's `accessChangedCode` (`"auth.accessChanged"`, kit-server's sessions), a guard's 403 calls `lostAccess()` (home, and the error the request fails with) instead of ending the session. After any other 401 a guard's 403 still ends it;
+  5. what's left fails: a 401, or a 403 without a `code` (a guard's), ends the session (`end()`), but on login and refresh (`isAuthRequest`), whose callers decide; the caller gets the API's error with its `messages` in `language`, else `fallbackLanguage` (`inLanguage`), else as it came, or as `errorOf` makes it for an app that writes its texts itself (`errors.<code>`), and `unknownError()` for an answer that isn't the API's JSON.
+
+  A session answers only `refresh` and `end`; the rest is optional, and left out keeps the session's end: no login again, no renewals, a guard's 403 always ending it. `readRetries`, `restartRetries` and `retryDelayMs` are the retries' numbers, for specs that wait through them.
 
 ## Screens' building blocks
 

@@ -79,6 +79,8 @@ export const ptBR = {
       show: "Mostrar senha",
       hide: "Esconder senha",
     },
+    // A changed access (a new role) no longer opens the page: home
+    accessLost: "Seu acesso mudou e não abre mais esta página.",
   },
   // The API's error codes (the contracts' errorCodes);
   // the error interceptor shows these instead of the API's message

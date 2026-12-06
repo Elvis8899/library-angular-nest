@@ -44,7 +44,13 @@ const keyPattern = new RegExp(
 const keysIn = (file: string) =>
   [...readFileSync(file, "utf8").matchAll(keyPattern)].map((match) => match[1]);
 
-const usedKeys = new Set(sourceFiles("src/app").flatMap(keysIn));
+// An API error's code ("auth.accessChanged", the session's) is no key, even
+// in a namespace's name: its text is errors.<code>
+const usedKeys = new Set(
+  sourceFiles("src/app")
+    .flatMap(keysIn)
+    .filter((key) => !(errorCodes as readonly string[]).includes(key)),
+);
 
 // What shows outside the layout's pages, before the pages' texts are loaded
 const outsidePages = [

@@ -13,7 +13,7 @@ import { Credentials, ROLE } from "@app/models/credentials.entity";
 import { AuthenticationService } from "@app/services/authentication.service";
 import { CredentialsService } from "@app/services/credentials.service";
 import { apiInterceptors } from "@app/shared/interceptors/apiInterceptors";
-import { Logger, LogLevel } from "@elvis8899/kit-angular";
+import { Logger, LogLevel, retryDelayMs } from "@elvis8899/kit-angular";
 import {
   createInjectionContextFactory,
   SpectatorInjectionContext,
@@ -156,5 +156,51 @@ describe("apiInterceptors", () => {
       );
     expect(spectator.inject(CredentialsService).credentials).toBeNull();
     expect(spectator.inject(Router).navigate).toHaveBeenCalledWith(["/login"]);
+  });
+
+  it("Should go home, still logged in, when a changed access no longer opens what was asked", () => {
+    spectator.inject(CredentialsService).setCredentials(credentials);
+    spectator
+      .inject(AuthenticationService)
+      .refresh.mockReturnValue(of({ ...credentials, accessToken: "new" }));
+    send();
+    http
+      .expectOne("/v1/users")
+      .flush(
+        { message: "Seu acesso mudou", code: "auth.accessChanged" },
+        { status: HttpStatusCode.Unauthorized, statusText: "Unauthorized" },
+      );
+    http
+      .expectOne("/v1/users")
+      .flush(
+        { message: "Forbidden" },
+        { status: HttpStatusCode.Forbidden, statusText: "Forbidden" },
+      );
+    expect(failure?.message).toBe("auth.accessLost");
+    expect(spectator.inject(Router).navigate).toHaveBeenCalledExactlyOnceWith([
+      "/",
+    ]);
+    expect(spectator.inject(CredentialsService).credentials).toEqual(
+      credentials,
+    );
+  });
+
+  it("Should try a lost refresh again, which the API accepts for a minute", () => {
+    vi.useFakeTimers();
+    try {
+      const answers: unknown[] = [];
+      client
+        .post("/v1/refresh", { refreshToken: "refresh" })
+        .subscribe((answer) => answers.push(answer));
+      http.expectOne("/v1/refresh").error(new ProgressEvent("error"), {
+        status: 0,
+        statusText: "Unknown Error",
+      });
+      vi.advanceTimersByTime(retryDelayMs);
+      http.expectOne("/v1/refresh").flush({ accessToken: "new" });
+      expect(answers).toEqual([{ accessToken: "new" }]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
