@@ -40,12 +40,13 @@ bun run scaffold <module> <useCase> command|query [--route r] [--fields "name:st
 bun run start                    # :4200, proxies /v1 to :3000
 bun run test                     # 100% coverage required
 bun run test:module <page>       # one pages/<page> folder
+bun run typecheck:templates      # ngc over the app: the templates' type errors, which plain tsc can't see (ng build checks them too)
 bun run lint:changed | bun run lint:styles
 ```
 
 `make dockerDev` runs the whole dev stack behind nginx on `localhost:3000`. The API won't start without `JWT_SECRET_KEY`/`JWT_REFRESH_SECRET` (32+ characters) and the `S3_*` settings of a reachable storage; `.env.test` has test values.
 
-While working, check with `lint:changed` and `test:module` (they only report); formatting isn't a lint rule, the pre-commit hook formats what's committed. Once at the end: `bun run lint` (fixes), `bun run typecheck`, then the full suites, since a module's run misses what other modules' specs cover.
+While working, check with `lint:changed` and `test:module` (they only report); formatting isn't a lint rule, the pre-commit hook formats what's committed. Once at the end: `bun run lint` (fixes), `bun run typecheck` (and `bun run typecheck:templates` in the frontend after a template changes), then the full suites, since a module's run misses what other modules' specs cover.
 
 ## Conventions (lint enforces them)
 
