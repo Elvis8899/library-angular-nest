@@ -4,49 +4,60 @@ import {
   CanActivateChildFn,
   CanActivateFn,
   Router,
+  RouterStateSnapshot,
+  UrlTree,
 } from "@angular/router";
+import { defaultRolePage } from "@app/layouts/components/sidebar/navMenuItems";
 import { PERMISSIONS, ROLE } from "@app/models/credentials.entity";
 import { CredentialsService } from "@app/services/credentials.service";
+import { UserRole } from "@library/contracts";
+
+const accountRoles: readonly ROLE[] = Object.values(UserRole);
 
 /**
- * The `PermissionGuard` function checks for required roles and permissions before
- * allowing access to a route.
- * @param {ActivatedRouteSnapshot} route - The `route` parameter in the `PermissionGuard` function
- * represents the current route being activated. It is of type `ActivatedRouteSnapshot` which contains
- * information about the route, its parameters, data, and the URL segments. This parameter is used to
- * access route data such as roles and permissions specified for
- * @param {RouterStateSnapshot} state - The `state` parameter in the `PermissionGuard` function refers
- * to the current RouterStateSnapshot object. It represents the state of the router at a specific point
- * in time and contains information about the current route, URL, and any additional data associated
- * with the route. The `state` parameter is used
- * @returns The `PermissionGuard` function is returning a boolean value (`true`) if the user has the
- * required roles and permissions specified in the route data. If the user does not have the required
- * roles or permissions, the function will call the `handleUnauthorized` function and return the result
- * of that function, which is typically a redirect to an unauthorized page or action.
+ * Lets a route open when the account has its `roles` and its `permissions`
+ * (the route's data). A refusal never goes to a page no route serves (the
+ * layout's `**` would run this guard again, forever): a session with one of
+ * the API's roles goes to its role's home (`defaultRolePage`), still logged
+ * in; a session without one, or one its own home refuses, ends and goes to
+ * the login, which brings the account back to what it asked for.
  */
 export const permissionGuard: CanActivateFn & CanActivateChildFn = (
   route: ActivatedRouteSnapshot,
+  state: RouterStateSnapshot,
 ) => {
   const credentialsService = inject(CredentialsService);
-  const router = inject(Router);
 
-  // Check if roles are specified in the route and validate them
   const requiredRoles = route.data?.["roles"] as ROLE[] | undefined;
-  if (requiredRoles?.length && !credentialsService.hasRole(requiredRoles)) {
-    return handleUnauthorized(router);
-  }
-
-  // Check permissions
   const requiredPermissions = route.data?.["permissions"] as
     PERMISSIONS[] | undefined;
-  if (!credentialsService.hasPermission(requiredPermissions)) {
-    return handleUnauthorized(router);
-  }
-  return true;
+  const allowed =
+    (!requiredRoles?.length || credentialsService.hasRole(requiredRoles)) &&
+    credentialsService.hasPermission(requiredPermissions);
+  return allowed || refused(inject(Router), credentialsService, state.url);
 };
 
-// Utility function to handle unauthorized access
-function handleUnauthorized(router: Router): boolean {
-  void router.navigate(["/unauthorized"]);
-  return false;
+function refused(
+  router: Router,
+  credentials: CredentialsService,
+  url: string,
+): UrlTree {
+  const role = credentials.getRole();
+  const home = defaultRolePage(role);
+  // A home may redirect (/books to /books/list): the navigation began there
+  const initial = router.currentNavigation()?.initialUrl;
+  const asked = [url, initial && router.serializeUrl(initial)].map(
+    (address) => address?.split(/[?#]/)[0],
+  );
+  if (
+    credentials.isAuthenticated() &&
+    accountRoles.includes(role) &&
+    !asked.includes(home)
+  ) {
+    return router.parseUrl(home);
+  }
+  // No usable session: ended, so the login page (alreadyLoggedCheckGuard)
+  // doesn't send it back
+  credentials.clearCredentials();
+  return router.createUrlTree(["/login"], { queryParams: { redirect: url } });
 }

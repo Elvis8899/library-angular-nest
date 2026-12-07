@@ -16,6 +16,8 @@ Logger.level = LogLevel.Off;
 // themselves are never created
 describe("Routes", () => {
   let role: ROLE | null;
+  // What the role's pages allow; false refuses even its home
+  let permitted = true;
   let spectator: SpectatorService<Router>;
 
   const credentialsServiceMock = {
@@ -23,7 +25,10 @@ describe("Routes", () => {
     getRole: () => role,
     hasRole: (required?: ROLE[]) =>
       !required?.length || (role !== null && required.includes(role)),
-    hasPermission: () => true,
+    hasPermission: () => permitted,
+    clearCredentials: () => {
+      role = null;
+    },
   };
 
   // Guards redirect by starting a new navigation, so wait for the last one
@@ -45,7 +50,10 @@ describe("Routes", () => {
     ],
   });
 
-  beforeEach(() => (spectator = createService()));
+  beforeEach(() => {
+    permitted = true;
+    spectator = createService();
+  });
 
   describe("When logged out", () => {
     beforeEach(() => {
@@ -116,6 +124,36 @@ describe("Routes", () => {
         expect(await navigate(url)).toBe(target);
       });
     });
+  });
+
+  // A session the layout refuses used to go to /unauthorized, which no route
+  // serves: the layout's `**` took it, the same guard refused it again,
+  // forever
+  describe("With a session whose role opens nothing", () => {
+    beforeEach(() => {
+      role = ROLE.GUEST;
+    });
+
+    it.each([
+      ["/users/list", "/users/list"],
+      // `**` sends it to the home page before the guards run
+      ["/unknown", "/home"],
+      ["/home", "/home"],
+    ])("Should end it, from %s to the login", async (url, redirect) => {
+      expect(await navigate(url)).toBe(
+        `/login?redirect=${encodeURIComponent(redirect)}`,
+      );
+      expect(role).toBeNull();
+    });
+  });
+
+  it("Should end a session its own home refuses", async () => {
+    role = ROLE.ADMIN;
+    permitted = false;
+    expect(await navigate("/audit")).toBe(
+      `/login?redirect=${encodeURIComponent("/users/list")}`,
+    );
+    expect(role).toBeNull();
   });
 
   describe("When logged in as an admin", () => {

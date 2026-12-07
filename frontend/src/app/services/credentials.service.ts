@@ -5,8 +5,25 @@ import {
   ROLE,
   appPermissionsSetting,
 } from "@app/models/credentials.entity";
+import { UserRole } from "@library/contracts";
 
 const credentialsKey = "credentials";
+
+const roles: readonly string[] = Object.values(UserRole);
+
+/** Stored credentials, when they are a login's answer with one of the
+ * API's roles. */
+function readable(saved: string): Credentials | null {
+  try {
+    const credentials = JSON.parse(saved) as Partial<Credentials> | null;
+    return typeof credentials?.accessToken === "string" &&
+      roles.includes(credentials.user?.role ?? "")
+      ? (credentials as Credentials)
+      : null;
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Provides storage for authentication credentials.
@@ -42,7 +59,14 @@ export class CredentialsService {
     if (!savedCredentials) {
       return null;
     }
-    return JSON.parse(savedCredentials) as Credentials;
+    const credentials = readable(savedCredentials);
+    // Not this app's login (another app on the same address, an old
+    // version's): as a session, its role would pass no guard, and the
+    // guards would send each other the account forever
+    if (!credentials) {
+      storage.removeItem(credentialsKey);
+    }
+    return credentials;
   }
 
   clearCredentials() {

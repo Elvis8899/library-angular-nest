@@ -61,6 +61,49 @@ describe("AuthService", () => {
     expect(spectator.service.credentials).toEqual(credential);
   });
 
+  // Another app's login on the same address, or an old version's: as a
+  // session, the guards sent it between the layout and /unauthorized forever
+  it.each([
+    [
+      "an unknown role",
+      { ...credential, user: { ...credential.user, role: "teacher" } },
+    ],
+    [
+      "the guest's role",
+      { ...credential, user: { ...credential.user, role: ROLE.GUEST } },
+    ],
+    ["no user", { accessToken: "string" }],
+    ["no token", { user: credential.user }],
+    ["null", null],
+  ])("should drop stored credentials with %s", (_, stored) => {
+    // Arrange
+    localStorage.setItem("credentials", JSON.stringify(stored));
+    sessionStorage.setItem("credentials", JSON.stringify(stored));
+    // Act
+    spectator.service.refresh();
+    // Assert
+    expect(spectator.service.isAuthenticated()).toBe(false);
+    expect(localStorage.getItem("credentials")).toBeNull();
+    expect(sessionStorage.getItem("credentials")).toBeNull();
+  });
+
+  it("should drop stored credentials that aren't JSON", () => {
+    localStorage.setItem("credentials", "{");
+
+    spectator.service.refresh();
+
+    expect(spectator.service.isAuthenticated()).toBe(false);
+    expect(localStorage.getItem("credentials")).toBeNull();
+  });
+
+  it("should keep a session stored by this app", () => {
+    sessionStorage.setItem("credentials", JSON.stringify(credential));
+
+    spectator.service.refresh();
+
+    expect(spectator.service.credentials).toEqual(credential);
+  });
+
   it("should forget credentials when another tab clears the storage", () => {
     spectator.service.setCredentials(credential);
     localStorage.clear();

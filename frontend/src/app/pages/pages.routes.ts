@@ -69,7 +69,8 @@ export const routes: Routes = [
         loadChildren: () =>
           import("@pages/rentals/rentals.routes").then((m) => m.routes),
       },
-      // Unknown pages, and pages the role can't open, go to its default page
+      // Unknown pages go to the role's default page (and the pages it can't
+      // open, by permissionGuard)
       {
         path: "**",
         redirectTo: () => defaultRolePage(inject(CredentialsService).getRole()),
