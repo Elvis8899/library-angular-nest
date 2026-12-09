@@ -151,7 +151,7 @@ services:
 
   # Probes the site (nginx's /check/status) for the "site" job
   blackbox-exporter:
-    image: prom/blackbox-exporter:v0.29.1
+    image: prom/blackbox-exporter:v0.30.0
 
   # Comes with the Prometheus data source and the dashboards
   # (grafana/provisioning)
