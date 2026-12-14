@@ -1,5 +1,15 @@
 # @elvis8899/kit-angular-testing
 
+## 0.5.0
+
+### Patch Changes
+
+- Updated dependencies [77cf4f1]
+- Updated dependencies [77cf4f1]
+- Updated dependencies [77cf4f1]
+  - @elvis8899/kit-angular@0.5.0
+  - @elvis8899/kit-routes@0.5.0
+
 ## 0.4.0
 
 ### Minor Changes

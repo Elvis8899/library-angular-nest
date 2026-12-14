@@ -1,5 +1,54 @@
 # @elvis8899/kit-server
 
+## 0.5.0
+
+### Minor Changes
+
+- 77cf4f1: `ClaimCheck`, the app's own check of an access token's claims against what sent it, which every request's check and every socket's handshake ask alike: `sessionProviders({ …, claimCheck: SchoolClaims })`, a class the container builds with the app's providers (bound as `ClaimCheck`), whose `accepts(claims, { headers })` answers whether the token may open this host. It runs after the token verifies and before its access version is read; false refuses the token as an invalid one, an uncoded 401 (the handshake refused), as before.
+
+  ```ts
+  export class SchoolClaims extends ClaimCheck<AuthClaims> {
+    constructor(private readonly schools: SchoolResolver) {
+      super();
+    }
+    async accepts(claims: AuthClaims & AccessClaims, { headers }: ClaimRequest) {
+      const school = await this.schools.schoolFor(headers.host);
+      return O.isSome(school) && claims.sch === school.value.id;
+    }
+  }
+  injectable(SchoolClaims, [SchoolResolver]);
+  ```
+
+  `Sessions.verifyAccess(token, request?)` and `Sessions.handshake(auth, request?)` take what sent the token (`ClaimRequest`, its `headers`: Fastify's request, or Socket.IO's `socket.handshake`), which `AccessTokenCheck` passes itself. Without a `claimCheck` nothing changes; with one, a call that gives no request is checked against no headers.
+
+  Quintal: `SchoolClaims` in place of `schoolCheck` (drop it from `createApp`'s `checks`) and of the gateway's `authenticate` wrapper, which calls `this.sessions.handshake(socket.handshake.auth, socket.handshake)` and keeps the claims' `sch`; the auth module's `uses` gain `SchoolResolver`.
+
+- 77cf4f1: `SessionHandshake<Claims>`, what a socket gateway asks of `Sessions`, typed by the app's claims: `constructor(private readonly sessions: SessionHandshake<RequestJWTPayload>, …)`, still `injectable(SocketGateway, [Sessions, …])`. `Sessions.handshake`'s own type is generic, which nothing but a cast stood in for; this one a spec gives as `{ handshake: vi.fn(() => Promise.resolve(claims)) }`. The open sockets the same way, as `Pick<SocketSessions, "opened" | "closed">`.
+
+  The apps' gateway specs drop `FPF.unsafeCoerce<object, Sessions>(…)` and `FPF.unsafeCoerce<…, SocketSessions>(…)`, and the gateways call `handshake(auth)` without its type argument.
+
+- 77cf4f1: `MemoryRefreshSessions`, the refresh sessions in memory, is exported from `@elvis8899/kit-server/sessions`, so an app's port binding in `src/` names it as its fake: `portBinding({ port: RefreshSessionStore, real: RealRefreshSessionRepository, fake: MemoryRefreshSessions })`. `/testing` still exports it, the same class.
+
+  An app that kept its own fake over `rotatedSession` (a `FakeRefreshSessionRepository` on `FakeRows`, with its own row schema) deletes it and names the kit's in its `refreshSession.ports.ts`; its specs read the sessions with `get(MemoryRefreshSessions)` and `find(id)`. An app that bound the store by hand in its harnesses (the seed's `handlerModule.ts` and `repositorySuite.ts`) declares the port binding instead, and the harnesses find it with the others.
+
+- 77cf4f1: A message to a login's tabs can leave one session out. `SocketSessions.opened(socket, claims)` joins the socket to its login's room and its session's (`sessionRoomsOf(claims)`: `userRoom(sub)`, `user:<id>`, and `sessionRoom(sid)`, `session:<sid>`, when the token carries one), when the socket has a `join` (Socket.IO's does; `SessionSocket.join` is optional, so a socket without rooms joins none). `toUsers(server, userIds, { except })` sends to the logins' rooms but the spared session's (`server.to(…).except(…)`, any server of that shape), and answers undefined for no logins, where Socket.IO's `to([])` would send to everyone.
+
+  That is where `sessionProviders`' `announce` goes: carry `change.except?.sid` in the app's event, and its subscriber sends `toUsers(server, userIds, { except: { sid } })?.emit("access.changed")`, so every tab hears it but the one whose answer carries its new tokens.
+
+  Grupo Terra: `socketRooms.ts`' `userRoom` and `sessionRoom` and their `join` in `handleConnection` go (the kit joins them), and `handleAccessChanged` sends with `toUsers(this.server, userIds, { except: { sid: spared } })?.emit(ACCESS_CHANGED)`, without its own empty-list guard. Its rooms keep their names.
+
+### Patch Changes
+
+- 77cf4f1: Docs:
+
+  - Announce `ended` as well as `accessChanged` (`announce: (userIds, { except }) => accessChanged(userIds, except?.sid)`): a tab still on a frontend from before the sockets closed hears of an ended session only from the event, refreshes, is refused and shows its re-login at once. The 0.4.0 notes that offered announcing only `accessChanged` are corrected.
+  - `AccessVersionStore.versionsOf` reads across tenants: a socket's handshake has no request context, so an app whose client scopes reads by tenant reads the versions outside that scope.
+  - The `findPortBindings` and `moduleExports` examples give their template `import()` a `/* @vite-ignore */` comment, which Vite (Vitest) otherwise warns about.
+  - `attemptLimit`'s counters are keyed `name:ip:fields…`, each field lowercased, and `name:ip` without key fields.
+
+- Updated dependencies [77cf4f1]
+  - @elvis8899/kit-routes@0.5.0
+
 ## 0.4.0
 
 ### Minor Changes

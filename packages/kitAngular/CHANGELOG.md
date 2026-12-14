@@ -1,5 +1,21 @@
 # @elvis8899/kit-angular
 
+## 0.5.0
+
+### Minor Changes
+
+- 77cf4f1: `isApiRefusal(error)`: whether an error is the API's refusal as the error interceptor passes it on (its body, with a `code`), unlike a request that never reached it, after which the session may go on. A live-updates client that refreshes before connecting again ends the session only on the API's refusal: `if (isApiRefusal(error)) session.end()`. The apps' copies (`liveUpdates.service.ts`' private `isApiRefusal`, in the seed, Grupo Terra and Quintal) go for it.
+
+### Patch Changes
+
+- 77cf4f1: Docs:
+
+  - The reads in flight are kept per injector since 0.4.0, so a spec that builds the app's providers (an `appConfig` spec) and ends with `HttpTestingController.verify()` sees the reads its startup sent, and expects or flushes them first. The 0.4.0 note that said an app changes nothing is corrected.
+  - An app's `renewals` override is typed `SessionRecovery["renewals"]`, so its keys are still checked against the app's error codes (the README's example).
+
+- Updated dependencies [77cf4f1]
+  - @elvis8899/kit-routes@0.5.0
+
 ## 0.4.0
 
 ### Minor Changes

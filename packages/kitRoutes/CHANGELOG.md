@@ -1,5 +1,11 @@
 # @elvis8899/kit-routes
 
+## 0.5.0
+
+### Patch Changes
+
+- 77cf4f1: Docs: `contractSchemas()` sees only the contracts registered so far, as a schema registers when its file loads; a spec reading them loads the files it expects first, with a side-effect import when it imports nothing else of them.
+
 ## 0.4.0
 
 ### Minor Changes
