@@ -156,7 +156,7 @@ services:
   # Comes with the Prometheus data source and the dashboards
   # (grafana/provisioning)
   grafana:
-    image: grafana/grafana:13.3.2
+    image: grafana/grafana:13.4.0
     volumes:
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
       - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
