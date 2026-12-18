@@ -38,14 +38,20 @@ export const detailsOf = <
 /**
  * Whether the error is the API's refusal, as the error interceptor passes
  * it on: its body, with its `code` (a refresh refused: the session ended),
- * unlike a request that didn't reach it (no connection, a proxy's 502),
- * after which the session may still go on.
+ * unlike a request that didn't reach it (no connection, a proxy's 502) or
+ * that it failed to answer (a 5xx, coded too: kit-server's `unknown`, when
+ * its database fails), after which the session may still go on.
  */
 export const isApiRefusal = (error: unknown): error is ApiError =>
   typeof error === "object" &&
   error !== null &&
   "code" in error &&
-  typeof error.code === "string";
+  typeof error.code === "string" &&
+  !(
+    "statusCode" in error &&
+    typeof error.statusCode === "number" &&
+    error.statusCode >= 500
+  );
 
 /**
  * Whether the API refused a write because what it read changed meanwhile

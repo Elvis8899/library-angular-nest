@@ -53,16 +53,21 @@ export interface RenewedAccess {
  */
 export abstract class SessionRecovery {
   /** New tokens with the stored refresh token, after a 401; null when the
-   * login has none, which ends the session. */
+   * login has none, which ends the session. Its request's error goes as it
+   * came (not wrapped in another): that's how the interceptor tells a
+   * refresh that didn't get the API's answer, which keeps the login, from a
+   * refused one. An error of the app's own (another tab logged out) is a
+   * session that ended. */
   abstract refresh(): Observable<RenewedAccess> | null;
 
   /** The session ended (a 401 nothing fixed, or a guard's 403): forget the
    * login and go to the login page. */
   abstract end(): void;
 
-  /** After the refresh failed (the session ended on the server): a login
-   * over the page, which keeps what the screen holds, whose tokens the
-   * request goes again with; undefined (by default, or when the person
+  /** After the API refused the refresh (the session ended on the server),
+   * never after one lost on the way or that the API failed to answer: a
+   * login over the page, which keeps what the screen holds, whose tokens
+   * the request goes again with; undefined (by default, or when the person
    * leaves it) ends the session. It gets the request, to skip those that
    * shouldn't ask (logging out). */
   loginAgain(
@@ -195,6 +200,29 @@ const endsSession = (response: HttpErrorResponse): boolean =>
 const isApiError = (body: unknown): body is ApiErrorBodyOf =>
   typeof body === "object" && body !== null && "message" in body;
 
+// The API's answers that say nothing of the token it got: ask again later
+const askAgainLater = new Set<number>([
+  HttpStatusCode.RequestTimeout,
+  HttpStatusCode.TooManyRequests,
+]);
+
+// Whether the API itself refused a refresh: a 401, or another 4xx with its
+// JSON. Not one that got no answer (0), a proxy's page (a firewall's 403, a
+// captive portal's 200), a 5xx, coded or not (kit-server's `unknown`, when
+// its database fails), nor a 429: the session may still be valid
+const refusesRefresh = ({ status, error }: HttpErrorResponse): boolean =>
+  status === unauthorized ||
+  (status >= 400 &&
+    status < 500 &&
+    !askAgainLater.has(status) &&
+    isApiError(error));
+
+// The error each session's last refresh failed with, when the API didn't
+// refuse it. `refresh()` gives back only that error, which may be the app's
+// `unknownError()`, like any other of the app's: the request it answered
+// recognizes it here
+const lostRefreshes = new WeakMap<SessionRecovery, { error: unknown }>();
+
 /**
  * The API's errors, for every request, recovered in this order, the app's
  * session (`SessionRecovery`) answering each step:
@@ -204,8 +232,11 @@ const isApiError = (body: unknown): body is ApiErrorBodyOf =>
  * 2. a coded refusal one of the session's `renewals` fixes: its new tokens,
  *    and the request once more with them;
  * 3. a 401 (but on login and refresh, whose callers decide): new tokens
- *    (`refresh`), or when the refresh fails a login again (`loginAgain`),
- *    and the request once more with them;
+ *    (`refresh`), or when the API refuses the refresh a login again
+ *    (`loginAgain`), and the request once more with them. A refresh the API
+ *    didn't refuse (no connection, a proxy's 502, a 5xx, a 429) keeps the
+ *    login: the request fails with the refresh's error, and the next one
+ *    refreshes again;
  * 4. the request sent again isn't refreshed again: only a renewal it asks
  *    for is answered, and after the session's `accessChangedCode` a
  *    guard's 403 is `lostAccess` instead of the end of the session;
@@ -250,9 +281,14 @@ export const errorInterceptor =
     const refused = (response: HttpErrorResponse) => {
       if (endsSession(response) && !isAuthRequest) run(() => session.end());
       const body: unknown = response.error;
-      return fail(
-        isApiError(body) ? run(() => errorOf(body)) : run(options.unknownError),
-      );
+      const error = isApiError(body)
+        ? run(() => errorOf(body))
+        : run(options.unknownError);
+      if (isAuthRequest) {
+        if (refusesRefresh(response)) lostRefreshes.delete(session);
+        else lostRefreshes.set(session, { error });
+      }
+      return fail(error);
     };
 
     const renewalOf = (response: HttpErrorResponse) => {
@@ -312,10 +348,17 @@ export const errorInterceptor =
             : null;
         if (!refreshed) return refused(response);
         // The access token expired or is outdated: new tokens, and the
-        // request once more. The session itself ended (the refresh failed):
-        // a login again, if the app asks for one
+        // request once more. The session itself ended (the refresh refused):
+        // a login again, if the app asks for one. The refresh lost: the
+        // login stays, and the caller gets why it was, not the 401, which
+        // would tell the person they have no access
         return refreshed.pipe(
-          catchError(() => run(() => session.loginAgain(request))),
+          catchError((error: unknown) => {
+            const lost = lostRefreshes.get(session);
+            return lost && lost.error === error
+              ? fail(error)
+              : run(() => session.loginAgain(request));
+          }),
           switchMap((tokens) => sendAgain(tokens, response)),
         );
       }),

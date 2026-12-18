@@ -16,6 +16,23 @@ describe("isApiRefusal", () => {
     ).toBe(true);
   });
 
+  it("Should leave out the API's own failure, coded too (its database's error)", () => {
+    expect(
+      isApiRefusal({
+        code: "unknown",
+        message: "Algo deu errado",
+        statusCode: 500,
+      }),
+    ).toBe(false);
+    expect(
+      isApiRefusal({
+        code: "auth.sessionExpired",
+        message: "",
+        statusCode: 401,
+      }),
+    ).toBe(true);
+  });
+
   it("Should leave out what didn't come from the API", () => {
     expect(
       [

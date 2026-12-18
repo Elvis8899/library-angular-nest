@@ -540,6 +540,106 @@ describe("errorInterceptor", () => {
     });
   });
 
+  describe("a refresh that fails", () => {
+    const expired = { message: "Unauthorized", statusCode: 401 };
+    // As the API answers its database's error: coded, but no refusal
+    const broken = {
+      message: "Algo deu errado",
+      statusCode: 500,
+      code: "unknown",
+    };
+    const limited = { message: "Rate limit exceeded", statusCode: 429 };
+
+    // The apps' refresh: a request of its own, through the interceptor
+    const refreshes = () =>
+      session.refreshed.mockImplementation(() =>
+        client.post<RenewedAccess>("/v1/refresh", {}),
+      );
+
+    // A request refused for its expired token, whose refresh then fails
+    const sendWithRefresh = (status: number, body: object | string | null) => {
+      send("PUT");
+      answer(HttpStatusCode.Unauthorized, expired);
+      const refresh = http.expectOne("/v1/refresh");
+      if (status === 0) refresh.error(new ProgressEvent("error"));
+      else refresh.flush(body, { status, statusText: "Error" });
+    };
+
+    it.each([
+      ["no connection", 0, null, unknown],
+      ["a proxy's 502", 502, "<html>502 Bad Gateway</html>", unknown],
+      ["the API's 500", 500, { message: "Internal server error" }, undefined],
+      ["the API's coded 500", 500, broken, undefined],
+      ["too many requests", 429, limited, undefined],
+      ["a timeout", 408, { message: "Request Timeout" }, undefined],
+      ["a firewall's page", 403, "<html>Blocked</html>", unknown],
+    ])(
+      "Should keep the login on %s, the request failing with its error",
+      (_, status, body, error) => {
+        setUp();
+        refreshes();
+        sendWithRefresh(status, body);
+        expect(session.loggedInAgain).not.toHaveBeenCalled();
+        expect(session.ended).not.toHaveBeenCalled();
+        // The refresh's error, never the 401's "Unauthorized"
+        expect(failures).toEqual([error ?? body]);
+      },
+    );
+
+    it.each([
+      ["a coded 401", 401, { message: "Expirou", code: "auth.sessionExpired" }],
+      ["an uncoded 401", 401, { message: "Unauthorized" }],
+      ["a 401 without a body", 401, null],
+      ["a malformed token's 422", 422, { message: "Inválido" }],
+    ])(
+      "Should ask to log in again on the API's refusal, %s",
+      (_, status, body) => {
+        setUp();
+        refreshes();
+        sendWithRefresh(status, body);
+        expect(session.loggedInAgain).toHaveBeenCalledOnce();
+        expect(session.ended).toHaveBeenCalledOnce();
+        expect(failures).toEqual([expired]);
+      },
+    );
+
+    it("Should refresh again for the next request, which works", () => {
+      setUp();
+      refreshes();
+      sendWithRefresh(0, null);
+      const answers = send("PUT");
+      answer(HttpStatusCode.Unauthorized, expired);
+      http.expectOne("/v1/refresh").flush({ accessToken: "new" });
+      expect(sentAgainWith(HttpStatusCode.Ok, { ok: true })).toBe("Bearer new");
+      expect(answers).toEqual([{ ok: true }]);
+      expect(failures).toEqual([unknown]);
+      expect(session.ended).not.toHaveBeenCalled();
+    });
+
+    it("Should tell a refusal after a lost refresh, both the same unknown error", () => {
+      setUp();
+      refreshes();
+      sendWithRefresh(0, null);
+      sendWithRefresh(HttpStatusCode.Unauthorized, null);
+      expect(session.loggedInAgain).toHaveBeenCalledOnce();
+      expect(failures).toEqual([unknown, expired]);
+    });
+
+    it("Should ask to log in again on an error of the app's after a lost refresh", () => {
+      setUp();
+      refreshes();
+      sendWithRefresh(0, null);
+      // Another tab logged out
+      session.refreshed.mockReturnValue(
+        throwError(() => new Error("Logged out")),
+      );
+      send("PUT");
+      answer(HttpStatusCode.Unauthorized, expired);
+      expect(session.loggedInAgain).toHaveBeenCalledOnce();
+      expect(session.ended).toHaveBeenCalledOnce();
+    });
+  });
+
   describe("a renewal", () => {
     const passwordChangeRequired = {
       message: "Troque a senha",
