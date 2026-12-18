@@ -6,20 +6,21 @@ import {
   MatDialogContent,
   MatDialogTitle,
 } from "@angular/material/dialog";
-import { TranslationKey } from "@app/shared/i18n/translations/translationKey";
-import {
-  StronglyTypedDialog,
-  TypedDialog,
-} from "@app/shared/utils/typedDialog.utility";
+import type { TextKey, TextParams } from "@elvis8899/kit-angular";
+import { injectKitTexts } from "@elvis8899/kit-angular/i18n";
 import { TranslatePipe } from "@ngx-translate/core";
 import { map, Observable } from "rxjs";
+import { StronglyTypedDialog, TypedDialog } from "../typedDialog";
 
 export interface ConfirmDialogData {
   // messageParams fills the message's placeholders
-  title: TranslationKey;
-  message: TranslationKey;
-  messageParams?: Record<string, unknown>;
-  confirmLabel?: TranslationKey;
+  title: TextKey;
+  message: TextKey;
+  messageParams?: TextParams;
+  confirmLabel?: TextKey;
+  // What the action takes, already written, one per line under the message
+  // (the items of an order)
+  details?: readonly string[];
   // Shows the confirm button in the error color, for actions that remove or
   // end something
   destructive?: boolean;
@@ -28,6 +29,7 @@ export interface ConfirmDialogData {
 @Component({
   selector: "app-confirm-dialog",
   templateUrl: "./confirm.dialog.component.html",
+  styleUrl: "./confirm.dialog.component.scss",
   imports: [
     MatButton,
     MatDialogActions,
@@ -41,10 +43,17 @@ export class ConfirmDialogComponent extends StronglyTypedDialog<
   ConfirmDialogData,
   boolean
 > {
+  protected readonly texts = injectKitTexts();
   readonly options = this.data;
 }
 
-/** Asks for confirmation; emits true only when the user confirms. */
+/**
+ * Asks for confirmation; emits true only when the user confirms.
+ *
+ *   this._confirm
+ *     .confirm({ title: "books.remove", message: "books.removing", destructive: true })
+ *     .pipe(filter(Boolean), …)
+ */
 @Injectable({ providedIn: "root" })
 export class ConfirmDialog {
   private readonly _dialog = inject(TypedDialog);

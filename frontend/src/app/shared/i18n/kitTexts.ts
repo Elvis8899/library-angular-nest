@@ -16,6 +16,12 @@ export const kitTexts = provideKitTexts({
     light: "theme.light",
     dark: "theme.dark",
   },
+  unsavedChanges: {
+    title: "unsavedChanges.title",
+    page: "unsavedChanges.page",
+    dialog: "unsavedChanges.dialog",
+    discard: "unsavedChanges.discard",
+  },
   paginator: {
     itemsPerPage: "paginator.itemsPerPage",
     nextPage: "paginator.nextPage",

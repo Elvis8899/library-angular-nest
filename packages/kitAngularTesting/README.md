@@ -100,6 +100,10 @@ it("Should save the book", () => {
 - `screenSizeTesting()`, in a `describe`: `providers: [screenSize.provider]` stands in for the `BreakpointObserver` kit-angular's `injectIsSmallScreen` asks; each test starts on a desk, `screenSize.small()` makes it a phone and `small(false)` a desk again.
 - `blockStorage()`: `localStorage` refuses every read and write, as a browser that blocks it, until `vi.unstubAllGlobals()` (in the spec's `afterEach`).
 
+## Row actions
+
+`rowActionNames(spectator, row)` names what a row's ⋮ menu (kit-angular's `app-row-actions`) offers, none without one, and `clickRowAction(spectator, row, name)` picks an item; `row` is its element or a selector.
+
 ## Development
 
 From the repository's root: `bun run kit:build` (kit-angular first, which this package imports), `bun run kit:test`. In this folder: `bun run build` (ng-packagr, to `dist/`, the package npm gets: `publishConfig.directory`), `bun run typecheck` (TypeScript 6, the specs included), `bun run test` (100% coverage). The specs call `src/testing/specRoutes.ts`'s routes, registered as an app registers its own, and `src/testing/testSetup.ts` sets them up as an app's setup does.

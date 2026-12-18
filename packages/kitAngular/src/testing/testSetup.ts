@@ -12,3 +12,8 @@ defineGlobalsInjections({
   teardown: { destroyAfterEach: true },
   providers: [provideKitTexts(specTexts)],
 });
+
+// Each test's mocks start afresh, as with the apps' `mockReset`
+beforeEach(() => {
+  vi.resetAllMocks();
+});

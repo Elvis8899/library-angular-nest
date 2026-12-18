@@ -27,6 +27,17 @@ export interface KitTexts {
     light: TextKey;
     dark: TextKey;
   };
+  /** The question before dropping changes not saved (`provideUnsavedChanges`,
+   * `unsavedChangesGuard`). */
+  unsavedChanges: {
+    title: TextKey;
+    /** Leaving the page that has them. */
+    page: TextKey;
+    /** Closing the dialog that has them. */
+    dialog: TextKey;
+    /** The button that drops them. */
+    discard: TextKey;
+  };
   paginator: {
     itemsPerPage: TextKey;
     nextPage: TextKey;

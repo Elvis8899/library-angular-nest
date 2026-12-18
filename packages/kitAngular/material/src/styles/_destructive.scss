@@ -1,0 +1,17 @@
+@use "@angular/material" as mat;
+
+// A filled button whose action can't be undone, in the error colours
+@mixin button {
+  @include mat.button-overrides(
+    (
+      filled-container-color: var(--mat-sys-error),
+      filled-label-text-color: var(--mat-sys-on-error),
+      filled-state-layer-color: var(--mat-sys-on-error),
+      filled-ripple-color: color-mix(
+          in srgb,
+          var(--mat-sys-on-error) 12%,
+          transparent
+        ),
+    )
+  );
+}

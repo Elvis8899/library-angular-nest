@@ -12,7 +12,6 @@ import {
   RESOURCE,
 } from "@app/services/liveUpdates.service";
 import { NotificationService } from "@app/services/notification.service";
-import { ConfirmDialog } from "@app/shared/components/confirmDialog/confirm.dialog.component";
 import { MoneyPipe } from "@app/shared/pipes/number.pipes";
 import { moneyFormat } from "@app/shared/utils/numberFormat.utility";
 import {
@@ -28,6 +27,7 @@ import {
 } from "@elvis8899/kit-angular";
 import { injectCurrentLocale } from "@elvis8899/kit-angular/i18n";
 import {
+  ConfirmDialog,
   CustomizedTableComponent,
   PageHeaderComponent,
 } from "@elvis8899/kit-angular/material";

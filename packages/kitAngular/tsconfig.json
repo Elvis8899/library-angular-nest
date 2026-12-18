@@ -31,5 +31,5 @@
     "preserveWhitespaces": true
   },
   "include": ["src", "i18n/src", "material/src"],
-  "exclude": ["**/*.spec.ts", "src/testing/**"]
+  "exclude": ["**/*.spec.ts", "src/testing/**", "**/fakeHistory.ts"]
 }

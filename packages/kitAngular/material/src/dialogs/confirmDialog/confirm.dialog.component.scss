@@ -1,0 +1,11 @@
+@use "../../styles/destructive";
+
+// The details, one per line under the message, indented inside the dialog
+.details {
+  margin: var(--space-2, 8px) 0 0;
+  padding-left: var(--space-4, 24px);
+}
+
+.destructive {
+  @include destructive.button;
+}

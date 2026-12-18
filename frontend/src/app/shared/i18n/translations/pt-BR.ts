@@ -36,8 +36,10 @@ export const ptBR = {
   },
   unsavedChanges: {
     title: "Descartar alterações?",
-    message: "Há alterações não salvas. Descartá-las e sair?",
-    confirm: "Descartar",
+    page: "Há alterações não salvas. Descartá-las e sair?",
+    dialog:
+      "O que você preencheu ou mudou aqui ainda não foi salvo. Descartar e fechar?",
+    discard: "Descartar",
   },
   common: {
     back: "Voltar",

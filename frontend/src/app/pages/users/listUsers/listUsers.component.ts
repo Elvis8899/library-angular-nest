@@ -14,7 +14,6 @@ import {
   RESOURCE,
 } from "@app/services/liveUpdates.service";
 import { NotificationService } from "@app/services/notification.service";
-import { ConfirmDialog } from "@app/shared/components/confirmDialog/confirm.dialog.component";
 import {
   ApiService,
   CellDefDirective,
@@ -26,6 +25,7 @@ import {
 } from "@elvis8899/kit-angular";
 import { injectCurrentLocale } from "@elvis8899/kit-angular/i18n";
 import {
+  ConfirmDialog,
   CustomizedTableComponent,
   PageHeaderComponent,
 } from "@elvis8899/kit-angular/material";

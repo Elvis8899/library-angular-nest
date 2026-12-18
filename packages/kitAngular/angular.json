@@ -38,7 +38,8 @@
               "src/testing/**",
               "src/index.ts",
               "i18n/src/index.ts",
-              "material/src/index.ts"
+              "material/src/index.ts",
+              "material/src/unsavedChanges/fakeHistory.ts"
             ],
             "coverageThresholds": {
               "statements": 100,

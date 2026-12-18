@@ -278,6 +278,24 @@ Standalone, from `@elvis8899/kit-angular/material` unless said; their fixed word
 | `[appScrollArea]="name"` (main entry)                                  | A box a keyboard can scroll while its content doesn't fit and holds nothing Tab stops at.                                                                                                                                       |
 | `readPreference`, `readPreferenceText`, `writePreference` (main entry) | A choice remembered in this browser, which blocked storage only forgets.                                                                                                                                                        |
 
+### Dialogs
+
+```ts
+@Component({ selector: "app-book-dialog", … })
+export class BookDialogComponent extends StronglyTypedDialog<Book | null, boolean> {
+  // this.data: Book | null; this.dialogRef.close(true)
+}
+/** What its callers inject: `inject(BookDialog).open(book)` answers whether it saved. */
+export const BookDialog = opener(BookDialogComponent, { width: "520px", result: saved });
+```
+
+- `opener(component, { width, result, disableClose? })`: an injectable that opens the dialog at its width (the screen's at most) and answers what `result` reads from what it closed with: `saved` (closed with `true`), `valueOrNull`, `valueOr(fallback)`, `closed`. A caller's spec stands in for it: `{ provide: BookDialog, useValue: { open } }`. `TypedDialog.open(component, config)` is the plain form.
+- `ConfirmDialog.confirm({ title, message, messageParams?, details?, confirmLabel?, destructive? })`: emits true only when the user confirms; its dismiss says Back (`KitTexts.back`). `details` are lines already written, listed under the message.
+- `provideUnsavedChanges({ layers? })`, in the app's config: nothing a person changed is dropped without asking. In every dialog, a click outside, Escape or Back asks first when its form was touched (`ng-dirty`), or when the dialog's own `hasUnsavedChanges()` says so; with nothing changed it closes at once. Its own buttons never ask (they close it with a value), and one that's `busy` waits. A page whose route has `canDeactivate: [unsavedChangesGuard]` and that has `hasUnsavedChanges()` (`HasUnsavedChanges`) is asked about on a link and on Back. Back closes an open menu or list first, and the `layers` the app names: selectors of what it opens over the screen and closes on Escape (its phone's menu, `.scrim`).
+- With `{ provide: BrowserLogin, useExisting: CredentialsService }`, a login that ended leaves the page without asking.
+
+A code change of a form by a click (a line removed) marks it as dirty, or the dialog wouldn't know. `provideUnsavedChanges` gives the app its `LocationStrategy` (a `PathLocationStrategy`) and the dialogs' default options, so the app provides neither.
+
 ### Styles
 
 The pieces take their colours, shapes and fonts from Material's system variables (`--mat-sys-*`), which the app's theme sets, and these of the app's own, each with a fallback:

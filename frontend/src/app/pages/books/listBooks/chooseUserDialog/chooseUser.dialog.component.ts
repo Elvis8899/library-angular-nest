@@ -11,9 +11,11 @@ import { ROLE } from "@app/models/credentials.entity";
 import { UserEntity } from "@app/models/user.entity";
 import { BookEntity } from "@app/pages/books/book.entity";
 import { RESOURCE } from "@app/services/liveUpdates.service";
-import { StronglyTypedDialog } from "@app/shared/utils/typedDialog.utility";
 import { ApiService, Logger, injectScreenData } from "@elvis8899/kit-angular";
-import { DialogActionsComponent } from "@elvis8899/kit-angular/material";
+import {
+  DialogActionsComponent,
+  StronglyTypedDialog,
+} from "@elvis8899/kit-angular/material";
 import { textKey } from "@library/contracts";
 import { TranslatePipe } from "@ngx-translate/core";
 import { map } from "rxjs";

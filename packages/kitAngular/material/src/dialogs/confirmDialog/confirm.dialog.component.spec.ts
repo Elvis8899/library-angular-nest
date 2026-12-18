@@ -1,12 +1,5 @@
 import { MAT_DIALOG_DATA, MatDialogRef } from "@angular/material/dialog";
 import {
-  ConfirmDialog,
-  ConfirmDialogComponent,
-  ConfirmDialogData,
-} from "@app/shared/components/confirmDialog/confirm.dialog.component";
-import { usePtBR } from "@app/shared/utils/test/translations";
-import { TypedDialog } from "@app/shared/utils/typedDialog.utility";
-import {
   createComponentFactory,
   createServiceFactory,
   Spectator,
@@ -14,6 +7,12 @@ import {
 } from "@elvis8899/kit-angular-testing";
 import { provideTranslateService, TranslateService } from "@ngx-translate/core";
 import { of } from "rxjs";
+import { TypedDialog } from "../typedDialog";
+import {
+  ConfirmDialog,
+  ConfirmDialogComponent,
+  ConfirmDialogData,
+} from "./confirm.dialog.component";
 
 describe("ConfirmDialogComponent", () => {
   let spectator: Spectator<ConfirmDialogComponent>;
@@ -29,14 +28,16 @@ describe("ConfirmDialogComponent", () => {
     detectChanges: false,
   });
 
-  beforeEach(() => {
-    dialogRef.close.mockClear();
-  });
-
   function create(options: ConfirmDialogData) {
     data = options;
     spectator = createComponent();
-    usePtBR(spectator.inject(TranslateService));
+    const translate = spectator.inject(TranslateService);
+    translate.setTranslation("en-US", {
+      app: { home: "Home" },
+      home: { welcome: "Hello, {{name}}." },
+      common: { confirm: "Confirm", save: "Save" },
+    });
+    translate.use("en-US");
     spectator.detectChanges();
   }
 
@@ -48,28 +49,38 @@ describe("ConfirmDialogComponent", () => {
       messageParams: { name: "Ana" },
     });
     // Assert
-    expect(spectator.query("h2")).toHaveText("Página Inicial");
-    expect(spectator.query("mat-dialog-content")).toHaveText("Olá, Ana.");
+    expect(spectator.query("h2")).toHaveText("Home");
+    expect(spectator.query("mat-dialog-content")).toHaveText("Hello, Ana.");
     expect(spectator.query("button[name='confirmDialog']")).toHaveText(
-      "Confirmar",
+      "Confirm",
     );
     expect(spectator.query("button[name='confirmDialog']")).not.toHaveClass(
       "destructive",
     );
+    expect(spectator.query("ul.details")).not.toExist();
+  });
+
+  it("Should list the details under the message", () => {
+    create({
+      title: "app.home",
+      message: "home.welcome",
+      details: ["0001 · 2 nails", "0002 · 1 glue"],
+    });
+    expect(
+      spectator.queryAll("ul.details li").map((li) => li.textContent),
+    ).toEqual(["0001 · 2 nails", "0002 · 1 glue"]);
   });
 
   it("Should use the given label and the destructive style", () => {
     // Act
     create({
-      title: "users.create",
-      message: "users.form.subtitle",
+      title: "books.add",
+      message: "books.subtitle",
       confirmLabel: "common.save",
       destructive: true,
     });
     // Assert
-    expect(spectator.query("button[name='confirmDialog']")).toHaveText(
-      "Salvar",
-    );
+    expect(spectator.query("button[name='confirmDialog']")).toHaveText("Save");
     expect(spectator.query("button[name='confirmDialog']")).toHaveClass(
       "destructive",
     );
@@ -78,8 +89,8 @@ describe("ConfirmDialogComponent", () => {
   it("Should close with true on confirm and false on cancel", () => {
     // Arrange
     create({
-      title: "users.create",
-      message: "users.form.subtitle",
+      title: "books.add",
+      message: "books.subtitle",
     });
     // Act
     spectator.click("button[name='confirmDialog']");
@@ -105,8 +116,8 @@ describe("ConfirmDialog", () => {
     // Arrange
     afterClosed.mockReturnValue(of(true));
     const data = {
-      title: "users.create",
-      message: "users.form.subtitle",
+      title: "books.add",
+      message: "books.subtitle",
     } as const;
     // Act
     spectator.service.confirm(data).subscribe();
@@ -129,8 +140,8 @@ describe("ConfirmDialog", () => {
     // Act
     spectator.service
       .confirm({
-        title: "users.create",
-        message: "users.form.subtitle",
+        title: "books.add",
+        message: "books.subtitle",
       } as const)
       .subscribe(emitted);
     // Assert

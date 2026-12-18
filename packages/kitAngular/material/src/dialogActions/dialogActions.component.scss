@@ -1,22 +1,10 @@
-@use "@angular/material" as mat;
+@use "../styles/destructive";
 
 // The dialog lays out its actions as one of its own rows
 :host {
   display: contents;
 }
 
-// An action that can't be undone
 .destructive {
-  @include mat.button-overrides(
-    (
-      filled-container-color: var(--mat-sys-error),
-      filled-label-text-color: var(--mat-sys-on-error),
-      filled-state-layer-color: var(--mat-sys-on-error),
-      filled-ripple-color: color-mix(
-          in srgb,
-          var(--mat-sys-on-error) 12%,
-          transparent
-        ),
-    )
-  );
+  @include destructive.button;
 }

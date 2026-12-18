@@ -35,8 +35,10 @@ export const enUS: CoreTranslations = {
   },
   unsavedChanges: {
     title: "Discard changes?",
-    message: "There are unsaved changes. Discard them and leave?",
-    confirm: "Discard",
+    page: "There are unsaved changes. Discard them and leave?",
+    dialog:
+      "What you filled in or changed here isn't saved yet. Discard it and close?",
+    discard: "Discard",
   },
   common: {
     back: "Back",
