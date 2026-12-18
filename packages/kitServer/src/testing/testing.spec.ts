@@ -24,6 +24,7 @@ describe("The package's testing entry", () => {
         "passes",
         "presentLiteral",
         "realProviders",
+        "requestsTo",
         "resetDatabase",
         "routeErrorCheck",
         "routeUseCases",
@@ -35,6 +36,7 @@ describe("The package's testing entry", () => {
         "uniqueIndexProblems",
         "unprovidedUseCases",
         "unservedRoutes",
+        "useCaseRuns",
         "workerDatabaseUrl",
       ].sort(),
     );

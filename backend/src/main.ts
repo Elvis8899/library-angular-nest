@@ -1,9 +1,7 @@
 import { Logger } from "@elvis8899/kit-server";
-import { Metrics } from "@shared/metrics/metrics";
-import { startMetricsServer } from "@shared/metrics/metricsServer";
+import { Metrics, serveMetrics } from "@elvis8899/kit-server/metrics";
 import { createApp } from "@src/app.setup";
 import { get } from "env-var";
-import { collectDefaultMetrics } from "prom-client";
 
 // Everything except listening lives in app.setup.ts, which the e2e tests use
 async function bootstrap() {
@@ -16,13 +14,11 @@ async function bootstrap() {
 
   // Prometheus scrapes it on the Docker network; nginx never proxies it
   const metrics = app.container.get(Metrics);
-  collectDefaultMetrics({ register: metrics.registry });
   const metricsPort = get("METRICS_PORT").default(9464).asPortNumber();
-  const metricsServer = await startMetricsServer(
-    metrics.registry,
-    metricsPort,
+  const metricsServer = await serveMetrics(metrics, {
+    port: metricsPort,
     host,
-  );
+  });
 
   // A deploy stops the container: the requests being answered finish, the
   // sockets and the database's connections close, then the process ends

@@ -4,11 +4,11 @@ import {
   Provider,
   useCaseRuntime,
 } from "@elvis8899/kit-server";
+import { Metrics, timedRuns } from "@elvis8899/kit-server/metrics";
 import { AuditLog } from "@shared/audit/auditLog";
 import { auditedRuns } from "@shared/audit/auditedRuns";
 import { domainEventPublisherProviders } from "@shared/domainEventPublisher/domainEventPublisher.providers";
 import { loggerProviders } from "@shared/logger/logger.providers";
-import { Metrics, timedRuns } from "@shared/metrics/metrics";
 import { metricsProviders } from "@shared/metrics/metrics.providers";
 
 /**

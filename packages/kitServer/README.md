@@ -23,7 +23,7 @@ Part of the `@elvis8899/kit-*` packages, which share one version number (see [`p
 
 The OpenAPI document's fixed texts (an error body's fields, a file's answer) are in Portuguese.
 
-The index exports only these, by what an app does: the routes' registration, the OpenAPI document's pieces and the error answers' internals are the kit's own, and change without a breaking release. What only an app's specs need is in `@elvis8899/kit-server/testing` ([Testing](#testing)), a login's tokens in `@elvis8899/kit-server/sessions` ([Sessions](#sessions)), the helpers of an app on Prisma in `@elvis8899/kit-server/prisma` ([Prisma](#prisma)), and the files users upload in `@elvis8899/kit-server/storage` ([File storage](#file-storage)).
+The index exports only these, by what an app does: the routes' registration, the OpenAPI document's pieces and the error answers' internals are the kit's own, and change without a breaking release. What only an app's specs need is in `@elvis8899/kit-server/testing` ([Testing](#testing)), a login's tokens in `@elvis8899/kit-server/sessions` ([Sessions](#sessions)), the helpers of an app on Prisma in `@elvis8899/kit-server/prisma` ([Prisma](#prisma)), the files users upload in `@elvis8899/kit-server/storage` ([File storage](#file-storage)), and Prometheus' metrics in `@elvis8899/kit-server/metrics` ([Metrics](#metrics)).
 
 ## Usage
 
@@ -308,15 +308,42 @@ factory(FileStorage, [], () => new S3FileStorage(s3BucketOf(s3Settings(process.e
 
 - **The bucket** is any S3-compatible one: `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_REGION` (us-east-1), and for a self-hosted server `S3_ENDPOINT` and `S3_FORCE_PATH_STYLE=true`. `s3Settings` throws naming what's missing. The start creates a missing bucket, and fails when the storage can't be reached.
 - **`keyOf`**, for an app with tenants: `new S3FileStorage(bucket, { keyOf: (key) => `${tenantId()}/${key}` })` keeps each one's files under its id. One that throws fails the call before anything is sent; `new MemoryFileStorage(keyOf)` fails there too, holding the files by the keys the use cases gave.
-- **`onRequest(operation, outcome)`** is told of each request: `put`, `get` or `remove`, and `ok`, `missing` (no such file) or `error`.
+- **`onRequest(operation, outcome)`** is told of each request: `put`, `get` or `remove`, and `ok`, `missing` (no such file) or `error` (`storageRequests(metrics)` counts them, [Metrics](#metrics)).
 - **A row and its file**: store the file before the row points to it, `RTE.orElseW(removeUnsavedRTE(storage, key))` after the write that may fail, and `removeUnusedRTE(storage, key)` for one nothing points to any more, whose failure is only logged.
 - **What a file is**: `fileTypeOf(body)` tells JPEG, PNG, WebP, GIF and PDF by their first bytes, never by the name or the type the browser sent; `cleanFileName(name, type)` takes a name's path and control characters off; `fileExtensions` has each type's. An app's own enum of them, in its contracts, has these media types as its values.
 - **The specs' buckets**: `emptyBucket(bucket)` and `deleteBucket(bucket)`, on the `S3Bucket` `s3BucketOf` gives.
+
+## Metrics
+
+`@elvis8899/kit-server/metrics` counts and times what the API does, for Prometheus:
+
+```ts
+import { Metrics, observeRequests, serveMetrics, storageRequests, timedRuns } from "@elvis8899/kit-server/metrics";
+
+factory(Metrics, [], () => new Metrics({ watched: { LoginCommand: ["unauthorized", "error"] } })); // the shared module's
+useCaseRuntime([Metrics, …], (metrics, …) => [logReceived, …, timedRuns(metrics)]); // last, so its time has the other hooks'
+setup: (fastify, container) => observeRequests(fastify, container.get(Metrics)); // serveApi's
+new S3FileStorage(bucket, { onRequest: storageRequests(metrics) });
+const metricsServer = await serveMetrics(api.container.get(Metrics), { port: 9464, host }); // in main.ts, closed as the app stops
+```
+
+| Metric                          | What                                                                                      |
+| ------------------------------- | ----------------------------------------------------------------------------------------- |
+| `http_request_duration_seconds` | each request, by `method`, `route` (its pattern, never the URL; `unmatched`) and `status` |
+| `http_server_errors_total`      | the requests answered 5xx                                                                 |
+| `use_case_duration_seconds`     | each run, by `use_case` and `outcome`: `ok`, its domain error's kind, or `error`          |
+| `use_case_conflicts_total`      | the commands refused with a conflict                                                      |
+| `file_storage_requests_total`   | with `storageRequests`, by `operation` and `outcome`                                      |
+
+Prometheus doesn't count the increase a series is born with, so an alert on one by route or use case misses its first error: the totals are there at 0 from the start, and so are the use cases' outcomes named in `watched`. What an app counts of its own is `metrics.counter({ name, help, labels, from0 })`, which answers the function that counts one more: `const countPush = metrics.counter({ name: "push_notifications_total", help: "…", labels: ["outcome"] })`, then `countPush({ outcome: "sent" })`.
+
+`serveMetrics` answers `GET /metrics`, the process' own metrics included, on a port of its own and without a token: the proxy must not forward it.
 
 ## Testing
 
 `@elvis8899/kit-server/testing` holds the checks of what the kit promises, which every app's specs run, and the pieces of their harnesses. It imports no test runner: each check answers the problems it finds (none when the app holds), and the app's specs expect them empty, so it works with any runner; its setup file registers the run checks' hooks.
 
+- **Metrics**: `useCaseRuns(metrics, "RenameBook")` (`{ ok: 2, notFound: 1 }`) and `requestsTo(metrics, "GET", "/v1/books/:id")` (`{ "200": 1 }`) read what was counted.
 - **Every use case's run**: `runChecks(...checks)` is the specs' `UseCaseObserver`, which the harnesses give each container (`container.override(UseCaseObserver, checks)`, or `handlerContainer`'s `observer`); its `ready()` reads what the checks need, once per worker, and `failures()` takes the failures of the test that just ran. The checks: `changeCheck({ eventKey, exempt })` (a command that succeeded published `eventKey`, or said it changed nothing with `nothingChangedRTE`; `exempt` names the commands that change no screen) and `routeErrorCheck(modules, { user })` (a refusal is one the run's own route documents in its contract's `errors`: its route is the one whose binding's literals the run's input holds, found by calling each binding with a request standing for any, uploads included; `user` builds the user the app's checks set, from a text standing for any value). `RunCheck` is the shape of an app's own.
 - **The app as a whole**: `unservedRoutes(modules, tables)` (the modules serve the contracts' tables exactly), `undocumentedRoutes(document, tables, prefix)` (the OpenAPI document has each route), `unprovidedUseCases(container, files)` (the container builds every command and query the files export), `domainErrorProblems(files, { locales })` (each domain error class is the kind and code it declares, its message readable and, where the app names its languages, written in each, every factory builds one from anything, no two share a code) and `moduleBoundaries(modules, { shared, open })` (each class takes only its module's providers, the shared module's, the `open` tokens, the container and its module's `uses`; the shared module takes nothing of the others'; every use is another module's provider that some class takes; no two modules share a name). `moduleExports({ dir, pattern, load })` reads the files these take, each loaded by the app's own `import()` so its aliases resolve (``load: (path) => import(/* @vite-ignore */ `@modules/${path}`)``, as `findPortBindings`' below).
 - **The sources and the database**: `uniqueIndexProblems({ migrations, sources, unbreakable })` (every unique index the migrations leave, partial ones included, has its domain error) and `moduleSeamProblems({ modules, schema, owners, allowed })` (no module imports another's repository port, names another's table or closes an import cycle), [below](#the-sources-and-the-database).
@@ -403,7 +430,7 @@ Run the e2e specs, read `sort -u extraFields.txt`, then for each field either le
 - **Peers**, which the app installs and configures itself, one copy shared with the kit: `fastify`, `zod`, `fp-ts` (the app writes its pipelines with the same types), `pino` and `pino-http` (`createAppLog` builds the app's log on them), `@fastify/request-context` (registered by `serveApi`, read by the app).
 - **Dependencies**, the plugins `serveApi` registers itself: `@fastify/helmet`, `@fastify/multipart`, `@fastify/rate-limit`, `@fastify/swagger`, `@fastify/swagger-ui`; `jsonwebtoken`, the sessions' (their options are the kit's own types); and `@elvis8899/kit-routes`, at the kit's version.
 - `@types/node`, for the types of `Buffer` and `node:http`'s `Server`.
-- **Optional peers**, installed only by an app that uses their entry: `@aws-sdk/client-s3` for `/storage/s3`.
+- **Optional peers**, installed only by an app that uses their entry: `@aws-sdk/client-s3` for `/storage/s3`, `prom-client` for `/metrics`.
 - No Prisma: `/prisma` reads the shapes of Prisma's client and errors (Prisma 7 and its pg adapter), so an app on another database installs nothing for it.
 
 ## Development

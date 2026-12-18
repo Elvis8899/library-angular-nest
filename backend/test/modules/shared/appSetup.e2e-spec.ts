@@ -1,9 +1,9 @@
+import { Metrics } from "@elvis8899/kit-server/metrics";
+import { requestsTo } from "@elvis8899/kit-server/testing";
 import { authConfig } from "@modules/auth/auth.config";
-import { Metrics } from "@shared/metrics/metrics";
 import { appInfo } from "@src/app.info";
 import { buildE2eApp, closeE2eApp, E2eApp, useE2eApp } from "@test/util/e2eApp";
 import { HttpStatus } from "@test/util/httpStatus";
-import { requestsTo } from "@test/util/metrics";
 import { SwaggerDocumentBody } from "@test/util/responseBodies";
 
 // Checks the setup that main.ts gets from app.setup.ts: helmet, Swagger

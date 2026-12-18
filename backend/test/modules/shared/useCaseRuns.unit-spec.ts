@@ -10,7 +10,6 @@ import {
   UseCase,
 } from "@elvis8899/kit-server";
 import { requestContext } from "@fastify/request-context";
-import { userNotFoundException } from "@modules/user/domain/user.errors";
 import { AUDIT_INPUT_MAX, auditEntryOf } from "@shared/audit/auditEntry";
 import { AuditLog } from "@shared/audit/auditLog";
 import { auditedRuns } from "@shared/audit/auditedRuns";
@@ -21,12 +20,10 @@ import {
   Resource,
   resourceChanged,
 } from "@shared/domainEventPublisher/resourceChanged.event";
-import { Metrics, timedRuns } from "@shared/metrics/metrics";
-import { useCaseRuns } from "@test/util/metrics";
 import { z } from "zod";
 
-// The app's own hooks of every run (useCaseRunProviders): the audit and the
-// timing; the kit's are its own package's specs
+// The app's own hooks of every run (useCaseRunProviders): the audit;
+// the kit's are its own package's specs
 
 const fakeLogger = {
   withContext: vi.fn((): unknown => fakeLogger),
@@ -48,15 +45,8 @@ beforeEach(() => {
 });
 
 const auditLog = new FakeAuditLog();
-const metrics = new Metrics();
 
 // What UseCase knows of these is their class; it never runs their pipelines
-class RenameThing extends Command(z.void()) {
-  protected pipeline() {
-    return RTE.right(undefined);
-  }
-}
-
 class SaveThing extends Command(z.void()) {
   protected pipeline() {
     return RTE.right(undefined);
@@ -69,34 +59,10 @@ class ThingsQuery extends Query()<undefined> {
   }
 }
 
-const hooksOf = (log: AuditLog): RunHook[] => [
-  auditedRuns(log),
-  timedRuns(metrics),
-];
+const hooksOf = (log: AuditLog): RunHook[] => [auditedRuns(log)];
 
 const useCaseFor = (handler: object, log: AuditLog = auditLog) =>
   new UseCase(logger, events, hooksOf(log), handler);
-
-describe("[Unit] The runs' timing", () => {
-  it("Should time each run with its outcome: ok, the domain error's kind or error", async () => {
-    const before = await useCaseRuns(metrics, "RenameThing");
-
-    const renaming = useCaseFor(new RenameThing());
-
-    await renaming.run({}, RTE.right(1));
-    await expect(
-      renaming.run({}, RTE.left(userNotFoundException())),
-    ).rejects.toThrow();
-    await expect(renaming.run({}, RTE.left(conflict()))).rejects.toThrow();
-
-    expect(before).toEqual({});
-    expect(await useCaseRuns(metrics, "RenameThing")).toEqual({
-      ok: 1,
-      notFound: 1,
-      error: 1,
-    });
-  });
-});
 
 describe("[Unit] The runs' audit", () => {
   const command = useCaseFor(new SaveThing());

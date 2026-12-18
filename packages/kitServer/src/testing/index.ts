@@ -27,6 +27,7 @@ export {
   type RouteTables,
 } from "./apiConformance.js";
 export { domainErrorProblems } from "./domainErrors.js";
+export { requestsTo, useCaseRuns, type ReadableMetrics } from "./metrics.js";
 export { moduleBoundaries } from "./moduleBoundaries.js";
 export { moduleExports, type ModuleExports } from "./moduleExports.js";
 export {
