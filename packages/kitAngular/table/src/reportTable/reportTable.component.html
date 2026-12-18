@@ -3,8 +3,8 @@
 @if (rows().length === 0 && empty(); as empty) {
   <p class="message">{{ empty | translate }}</p>
 } @else {
-  <div class="table-scroll">
-    <table [class.compact]="compact()" class="data-table">
+  <div [appScrollArea]="texts.scrollableTable | translate" class="table-scroll">
+    <table [class.compact]="compact()" appStackable class="data-table">
       @if (withHeader()) {
         <thead>
           <tr>
@@ -12,6 +12,9 @@
               <th [class.num]="isEnd(column)">
                 @if (column.header) {
                   {{ column.header | translate }}
+                }
+                @if (column.hint) {
+                  <app-info-hint [text]="column.hint" />
                 }
               </th>
             }

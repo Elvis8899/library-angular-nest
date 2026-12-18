@@ -13,7 +13,7 @@ import {
   SpectatorInjectionContext,
 } from "@elvis8899/kit-angular-testing";
 import { Observable, of, Subject } from "rxjs";
-import { ConfirmDialog } from "../dialogs/confirmDialog/confirm.dialog.component";
+import { ConfirmDialog } from "../confirmDialog/confirm.dialog.component";
 import { HeldBackStrategy } from "./heldBack.strategy";
 import {
   type HasUnsavedChanges,

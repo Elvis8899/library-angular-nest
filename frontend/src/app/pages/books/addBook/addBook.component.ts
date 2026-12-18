@@ -18,10 +18,8 @@ import {
   Logger,
   objectUrlOf,
 } from "@elvis8899/kit-angular";
-import {
-  BusyDirective,
-  FormCardComponent,
-} from "@elvis8899/kit-angular/material";
+import { FormCardComponent } from "@elvis8899/kit-angular/forms";
+import { BusyDirective } from "@elvis8899/kit-angular/material";
 import { TranslatePipe } from "@ngx-translate/core";
 import { catchError, map, of, switchMap } from "rxjs";
 

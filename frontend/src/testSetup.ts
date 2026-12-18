@@ -9,7 +9,7 @@ import {
 import { ɵSharedStylesHost as SharedStylesHost } from "@angular/platform-browser";
 import { LiveUpdatesService } from "@app/services/liveUpdates.service";
 import { NotificationService } from "@app/services/notification.service";
-import { kitTexts } from "@app/shared/i18n/kitTexts";
+import { kitTexts, money } from "@app/shared/i18n/kitTexts";
 import "@app/shared/i18n/locales";
 import {
   CHANGE_SETTLE_MS,
@@ -60,6 +60,7 @@ defineGlobalsInjections({
   teardown: { destroyAfterEach: true },
   providers: [
     kitTexts,
+    money,
     // As app.config.ts: the messages, and a screen's changes
     { provide: Notifier, useExisting: NotificationService },
     { provide: LiveChanges, useExisting: LiveUpdatesService },

@@ -9,11 +9,9 @@ import { ROLE } from "@app/models/credentials.entity";
 import { NotificationService } from "@app/services/notification.service";
 import { FormValidatorUtility } from "@app/shared/utils/formValidators.utility";
 import { ApiService, injectSaving, Logger } from "@elvis8899/kit-angular";
-import {
-  BusyDirective,
-  FormCardComponent,
-  HasUnsavedChanges,
-} from "@elvis8899/kit-angular/material";
+import { HasUnsavedChanges } from "@elvis8899/kit-angular/dialogs";
+import { FormCardComponent } from "@elvis8899/kit-angular/forms";
+import { BusyDirective } from "@elvis8899/kit-angular/material";
 import { TranslatePipe } from "@ngx-translate/core";
 
 const log = new Logger("AddUsersComponent");

@@ -24,7 +24,7 @@ import {
   createComponentFactory,
   Spectator,
 } from "@elvis8899/kit-angular-testing";
-import { ConfirmDialog } from "@elvis8899/kit-angular/material";
+import { ConfirmDialog } from "@elvis8899/kit-angular/dialogs";
 import { provideTranslateService, TranslateService } from "@ngx-translate/core";
 import { BehaviorSubject, of, Subject, throwError } from "rxjs";
 

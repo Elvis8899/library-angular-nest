@@ -28,7 +28,7 @@ import { LiveUpdatesService } from "@app/services/liveUpdates.service";
 import { NotificationService } from "@app/services/notification.service";
 import { AppUpdateService } from "@app/services/update.service";
 import { I18nService } from "@app/shared/i18n/i18n.service";
-import { kitTexts } from "@app/shared/i18n/kitTexts";
+import { kitTexts, money } from "@app/shared/i18n/kitTexts";
 import "@app/shared/i18n/locales";
 import { apiInterceptors } from "@app/shared/interceptors/apiInterceptors";
 import {
@@ -40,11 +40,9 @@ import {
   Notifier,
   ThemeService,
 } from "@elvis8899/kit-angular";
+import { provideUnsavedChanges } from "@elvis8899/kit-angular/dialogs";
 import { provideTranslations } from "@elvis8899/kit-angular/i18n";
-import {
-  provideUnsavedChanges,
-  TranslatedPaginatorIntl,
-} from "@elvis8899/kit-angular/material";
+import { TranslatedPaginatorIntl } from "@elvis8899/kit-angular/paginator";
 import { environment } from "@env/environment";
 
 export const appConfig: ApplicationConfig = {
@@ -52,6 +50,7 @@ export const appConfig: ApplicationConfig = {
     provideZonelessChangeDetection(),
     provideTranslations(),
     kitTexts,
+    money,
     // provideServiceWorker is required for Angular's service workers
     provideServiceWorker("ngsw-worker.js", {
       enabled: environment.production,

@@ -47,6 +47,8 @@ describe("rowActions", () => {
         close: key,
         moreActions: key,
         moreInfo: key,
+        scrollableTable: key,
+        searchSelect: { search: key, found: key, none: key, inactive: key },
         theme: { label: key, auto: key, light: key, dark: key },
         unsavedChanges: { title: key, page: key, dialog: key, discard: key },
         paginator: {

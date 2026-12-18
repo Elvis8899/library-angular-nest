@@ -1,19 +1,26 @@
-import { BreakpointObserver, BreakpointState } from "@angular/cdk/layout";
+import { registerLocaleData } from "@angular/common";
+import localePt from "@angular/common/locales/pt";
+import { ScrollAreaDirective } from "@elvis8899/kit-angular";
+import {
+  createHostFactory,
+  screenSizeTesting,
+  SpectatorHost,
+} from "@elvis8899/kit-angular-testing";
+import {
+  currencyFormat,
+  MONEY_FORMAT,
+  provideTranslations,
+} from "@elvis8899/kit-angular/i18n";
+import { TranslateService } from "@ngx-translate/core";
 import {
   ReportCellDirective,
   ReportColumn,
   ReportTableComponent,
   ReportTotals,
   summedTotals,
-} from "@app/shared/components/reportTable/reportTable.component";
-import { t } from "@app/shared/i18n/translations/translationKey";
-import { usePtBR } from "@app/shared/utils/test/translations";
-import {
-  createHostFactory,
-  SpectatorHost,
-} from "@elvis8899/kit-angular-testing";
-import { provideTranslateService, TranslateService } from "@ngx-translate/core";
-import { BehaviorSubject } from "rxjs";
+} from "./reportTable.component";
+
+registerLocaleData(localePt, "pt-BR");
 
 interface Line {
   item: string | null;
@@ -29,19 +36,14 @@ const lines: Line[] = [
 
 describe("ReportTableComponent", () => {
   let spectator: SpectatorHost<ReportTableComponent<Line>>;
-  const breakpoints = new BehaviorSubject<BreakpointState>({
-    matches: false,
-    breakpoints: {},
-  });
+  const screenSize = screenSizeTesting();
   const createHost = createHostFactory({
     component: ReportTableComponent<Line>,
     imports: [ReportCellDirective],
     providers: [
-      provideTranslateService(),
-      {
-        provide: BreakpointObserver,
-        useFactory: () => ({ observe: () => breakpoints }),
-      },
+      provideTranslations(),
+      screenSize.provider,
+      { provide: MONEY_FORMAT, useValue: currencyFormat("BRL") },
     ],
   });
   const host = (
@@ -65,37 +67,71 @@ describe("ReportTableComponent", () => {
         detectChanges: false,
       },
     );
-    if (options.language !== false) usePtBR(spectator.inject(TranslateService));
+    if (options.language !== false) {
+      const translate = spectator.inject(TranslateService);
+      translate.setTranslation("pt-BR", {
+        common: {
+          name: "Nome",
+          close: "Fechar",
+          confirm: "Confirmar",
+          noResults: "Nenhum resultado",
+          scrollableTable: "Tabela: role para ver mais",
+        },
+        pieces: "{{count}} {{count|peça|peças}}",
+      });
+      translate.use("pt-BR");
+    }
     spectator.detectChanges();
   };
   const cells = (row: number) =>
     spectator
       .queryAll(`tbody tr:nth-child(${row}) td`)
+      // Trimmed only: the figures' non-breaking spaces are part of the check
       .map((cell) => cell.textContent.trim());
   const item: ReportColumn<Line> = {
     key: "item",
-    header: t("common.name"),
+    header: "common.name",
     value: (line) => line.item,
   };
 
   beforeEach(() => {
-    breakpoints.next({ matches: false, breakpoints: {} });
+    screenSize.small(false);
   });
 
   it("Should write each column's header and cells, a dash for no value", () => {
     // Act
     host([item, { key: "qty", value: (line) => line.qty, end: true }]);
     // Assert
-    expect(
-      spectator.queryAll("thead th").map((th) => th.textContent.trim()),
-    ).toEqual(["Nome", ""]);
+    expect(spectator.texts("thead th")).toEqual(["Nome", ""]);
     expect(spectator.query("thead th:last-child")).toHaveClass("num");
     expect(cells(1)).toEqual(["Prego", "1234.5"]);
     expect(cells(2)).toEqual(["—", "2"]);
     expect(spectator.query("tbody td:first-child")).not.toHaveClass("num");
     expect(spectator.query("tbody td:last-child")).toHaveClass("num");
-    expect(spectator.query(".table-scroll table.data-table")).toBeTruthy();
+    expect(spectator.query(".table-scroll table.data-table")).toExist();
+    expect(spectator.query(ScrollAreaDirective)?.appScrollArea()).toBe(
+      "Tabela: role para ver mais",
+    );
     expect(spectator.query("table")).not.toHaveClass("compact");
+  });
+
+  it("Should put an ⓘ after a jargon column's header, out of its cells' names", () => {
+    // Arrange
+    screenSize.small();
+    // Act
+    host([
+      item,
+      {
+        key: "qty",
+        header: "common.name",
+        hint: "common.moreInfo",
+        value: (line) => line.qty,
+      },
+    ]);
+    // Assert
+    expect(spectator.query("thead th:first-child app-info-hint")).not.toExist();
+    expect(spectator.query("thead th:last-child app-info-hint")).toExist();
+    expect(spectator.get("tbody td:last-child").dataset["label"]).toBe("Nome");
   });
 
   it("Should write numbers and dates in the column's format, numbers at the end", () => {
@@ -107,6 +143,7 @@ describe("ReportTableComponent", () => {
       [
         { ...row(1234.5), key: "money", format: "money" },
         { ...row(1234.5), key: "qty", format: "qty" },
+        { ...row(1.5), key: "volume", format: "volume" },
         { ...row("2026-10-21"), key: "date", format: "date" },
         { ...row("2026-10-21T13:05:00"), key: "dateTime", format: "dateTime" },
         { ...row("2026-10-21"), key: "shortDate", format: "shortDate" },
@@ -119,6 +156,7 @@ describe("ReportTableComponent", () => {
     expect(cells(1)).toEqual([
       "R$\u00a01.234,50",
       "1.234,5",
+      "1,500\u00a0m³",
       "21/10/2026",
       "21/10/2026 13:05",
       "21/10/2026",
@@ -127,7 +165,23 @@ describe("ReportTableComponent", () => {
     ]);
     expect(
       spectator.queryAll("tbody td").map((td) => td.classList.contains("num")),
-    ).toEqual([true, true, false, false, false, false, true]);
+    ).toEqual([true, true, true, false, false, false, false, true]);
+  });
+
+  it("Should write money as a quantity in an app without any", () => {
+    // Arrange
+    spectator = createHost(
+      `<app-report-table [columns]="columns" [rows]="rows" />`,
+      {
+        hostProps: {
+          columns: [{ key: "cost", value: () => 1234.5, format: "money" }],
+          rows: [lines[0]],
+        },
+        providers: [{ provide: MONEY_FORMAT, useValue: null }],
+      },
+    );
+    // Assert
+    expect(cells(1)).toEqual(["1,234.5"]);
   });
 
   it("Should write the language's dates in English before a language is set", () => {
@@ -145,26 +199,26 @@ describe("ReportTableComponent", () => {
     host([
       {
         key: "state",
-        translated: (line) => (line.late ? t("common.close") : null),
+        translated: (line) => (line.late ? "common.close" : null),
       },
       {
         key: "count",
         translated: () => ({
-          key: t("paginator.empty"),
-          params: { length: 2 },
+          key: "pieces",
+          params: { count: 2 },
         }),
       },
     ]);
     // Assert
-    expect(cells(1)).toEqual(["Fechar", "0 de 2"]);
-    expect(cells(2)).toEqual(["—", "0 de 2"]);
+    expect(cells(1)).toEqual(["Fechar", "2 peças"]);
+    expect(cells(2)).toEqual(["—", "2 peças"]);
   });
 
   it("Should leave the header out when no column has one", () => {
     // Act
     host([{ key: "item", value: (line) => line.item }]);
     // Assert
-    expect(spectator.query("thead")).toBeNull();
+    expect(spectator.query("thead")).not.toExist();
   });
 
   it("Should give each cell its classes", () => {
@@ -189,7 +243,7 @@ describe("ReportTableComponent", () => {
       item,
       {
         key: "qty",
-        header: t("common.save"),
+        header: "common.save",
         value: (l) => l.qty,
         wideOnly: true,
       },
@@ -197,7 +251,7 @@ describe("ReportTableComponent", () => {
     host(columns);
     expect(spectator.queryAll("thead th")).toHaveLength(2);
     // Act
-    breakpoints.next({ matches: true, breakpoints: {} });
+    screenSize.small();
     spectator.detectChanges();
     // Assert
     expect(spectator.queryAll("thead th")).toHaveLength(1);
@@ -212,7 +266,7 @@ describe("ReportTableComponent", () => {
         { key: "note", value: () => "x" },
         { key: "cost", value: (line) => line.cost, format: "money" },
       ],
-      { totals: { label: t("common.confirm"), values: { cost: 10.5 } } },
+      { totals: { label: "common.confirm", values: { cost: 10.5 } } },
     );
     // Assert
     const totals = spectator.queryAll("tfoot td");
@@ -231,15 +285,15 @@ describe("ReportTableComponent", () => {
   it("Should write the first column's total instead of the label", () => {
     // Act
     host([{ key: "qty", value: (line) => line.qty, format: "qty" }], {
-      totals: { label: t("common.confirm"), values: { qty: 3 } },
+      totals: { label: "common.confirm", values: { qty: 3 } },
     });
     // Assert
-    expect(spectator.query("tfoot td")).toHaveExactTrimmedText("3");
+    expect(spectator.query("tfoot td")).toHaveText("3");
   });
 
   it("Should draw a column's own cell from its template, with the row", () => {
     // Act
-    host([item, { key: "qty", header: t("common.save") }], {
+    host([item, { key: "qty", header: "common.save" }], {
       content: `<ng-template appReportCell="qty" [appReportCellRows]="rows" let-line><strong>{{ line.qty }}</strong></ng-template>`,
     });
     // Assert
@@ -253,10 +307,8 @@ describe("ReportTableComponent", () => {
     // Act
     host([item], { rows: [], attributes: `empty="common.noResults"` });
     // Assert
-    expect(spectator.query("p.message")).toHaveExactTrimmedText(
-      "Nenhum resultado",
-    );
-    expect(spectator.query("table")).toBeNull();
+    expect(spectator.query("p.message")).toHaveText("Nenhum resultado");
+    expect(spectator.query("table")).not.toExist();
   });
 
   it("Should draw an empty table without an empty message, compact when asked", () => {
@@ -265,18 +317,18 @@ describe("ReportTableComponent", () => {
     // Assert
     expect(spectator.query("table")).toHaveClass("compact");
     expect(spectator.queryAll("tbody tr")).toHaveLength(0);
-    expect(spectator.query("p.message")).toBeNull();
+    expect(spectator.query("p.message")).not.toExist();
   });
 
-  it("Should sum the money and qty columns for the totals", () => {
+  it("Should sum the money, qty and volume columns for the totals", () => {
     // Act
     const totals = summedTotals(
-      t("common.confirm"),
+      "common.confirm",
       [
         item,
         { key: "qty", value: (line) => line.qty, format: "qty" },
         { key: "cost", value: (line) => line.cost, format: "money" },
-        { key: "blank", format: "money" },
+        { key: "blank", format: "volume" },
       ],
       lines,
     );

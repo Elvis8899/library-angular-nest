@@ -10,9 +10,9 @@ import {
   createServiceFactory,
   SpectatorService,
 } from "@elvis8899/kit-angular-testing";
+import { DialogActionsComponent } from "@elvis8899/kit-angular/material";
 import { provideTranslateService } from "@ngx-translate/core";
-import { DialogActionsComponent } from "../dialogActions/dialogActions.component";
-import { StronglyTypedDialog, TypedDialog } from "../dialogs/typedDialog";
+import { StronglyTypedDialog, TypedDialog } from "../typedDialog";
 import { fakeHistory } from "./fakeHistory";
 import { provideUnsavedChanges } from "./unsavedChanges";
 import { UnsavedPage } from "./unsavedPage";

@@ -1,6 +1,6 @@
 import { Routes } from "@angular/router";
 import { ListUsersComponent } from "@app/pages/users/listUsers/listUsers.component";
-import { unsavedChangesGuard } from "@elvis8899/kit-angular/material";
+import { unsavedChangesGuard } from "@elvis8899/kit-angular/dialogs";
 
 export const routes: Routes = [
   {

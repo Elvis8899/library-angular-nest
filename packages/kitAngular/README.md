@@ -6,7 +6,20 @@ The Angular side of [`@elvis8899/kit-routes`](../kitRoutes/README.md): `ApiServi
 bun add @elvis8899/kit-angular @elvis8899/kit-routes
 ```
 
-Peers: `@angular/core`, `@angular/common`, `@angular/router`, `@angular/cdk`, `rxjs` and `@elvis8899/kit-routes` (its types; the app's contracts depend on it and on `zod`), and, optional, `@angular/material` with `@angular/forms` for `@elvis8899/kit-angular/material` and `@ngx-translate/core` for it and `@elvis8899/kit-angular/i18n`. The main entry needs neither Material nor the translations.
+Peers: `@angular/core`, `@angular/common`, `@angular/router`, `@angular/cdk`, `rxjs` and `@elvis8899/kit-routes` (its types; the app's contracts depend on it and on `zod`), and, optional, `@ngx-translate/core` for every entry but the main one, and `@angular/material` with `@angular/forms` for those that draw.
+
+| Entry        | What it has                                                                         |
+| ------------ | ----------------------------------------------------------------------------------- |
+| (main)       | Calling the API, the login, a screen's data: neither Material nor the translations. |
+| `/i18n`      | The app's texts and numbers.                                                        |
+| `/material`  | The page's header, hints, menus, load states, buttons.                              |
+| `/dialogs`   | Dialogs, confirmations, changes not saved.                                          |
+| `/forms`     | Form cards and fields.                                                              |
+| `/table`     | Tables.                                                                             |
+| `/paginator` | The paginators' labels.                                                             |
+| `/styles`    | Sass: the classes the tables are drawn with.                                        |
+
+Each is a file of its own because the app's config imports some of them: what it imports is in the first page's bundle, the whole entry's Material with it. So the config takes only from the main one, `/i18n`, `/dialogs` and `/paginator`.
 
 Part of the `@elvis8899/kit-*` packages, which share one version number (see [`packages/README.md`](../README.md)).
 
@@ -176,7 +189,18 @@ export const kitTexts = provideKitTexts({
 | `provideKitTexts(texts)`, `KitTexts`                 | The keys the kit's pieces show; `injectKitTexts()` reads them.                                                                                          |
 | `provideTranslations()`                              | ngx-translate's service with `PluralParser`: `{{count}} {{count\|item\|itens}}` reads "1 item", "3 itens". Instead of `provideTranslateService()`.      |
 | `injectCurrentLocale()`                              | The selected language as a locale for Angular's pipes, following it. The app registers each locale's data (`registerLocaleData`), its specs' setup too. |
-| `TranslatedPaginatorIntl` (`…/material`)             | The paginators' labels: `{ provide: MatPaginatorIntl, useClass: TranslatedPaginatorIntl }`.                                                             |
+| `TranslatedPaginatorIntl` (`…/paginator`)            | The paginators' labels: `{ provide: MatPaginatorIntl, useClass: TranslatedPaginatorIntl }`.                                                             |
+
+### Numbers
+
+`{{ book.price | money }}`, `{{ line.qty | qty }}` (up to 3 decimals) and `{{ batch.volume | volume }}` ("1,235 m³"), from `@elvis8899/kit-angular/i18n`, in the screen's language and following it. The app says how it writes money, in its config and its specs' setup:
+
+```ts
+{ provide: MONEY_FORMAT, useValue: currencyFormat("BRL") } // R$ 1.234,50
+{ provide: MONEY_FORMAT, useValue: unitFormat("Kz", 2) } // 1.234,50 Kz
+```
+
+A pipe of the app's own (a unit price to 4 decimals) or a text built in TypeScript writes with `injectNumberFormat(unitFormat("Kz", 2, 4))`, a function of the number.
 
 ## A screen's data
 
@@ -243,7 +267,7 @@ The directives keep the `app` prefix the apps' templates already use.
 
 ## Screen pieces
 
-Standalone, from `@elvis8899/kit-angular/material` unless said; their fixed words come from `provideKitTexts`.
+Standalone, from the entry named; their fixed words come from `provideKitTexts`.
 
 ```html
 <app-page-header title="books.title" subtitle="books.subtitle" hint="books.help">
@@ -262,23 +286,52 @@ Standalone, from `@elvis8899/kit-angular/material` unless said; their fixed word
 </app-customized-table>
 ```
 
-| Export                                                                 |                                                                                                                                                                                                                                 |
-| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `app-page-header`, `[appPageMore]`                                     | A page's title (`titleParams` for its placeholders), subtitle, an ⓘ `hint`, and its actions (`pageActions`). On a phone, those marked `appPageMore` hide and are listed in a ⋮ menu.                                            |
-| `app-customized-table`                                                 | A paginated table with its progress bar, empty message (`empty`) and paginator; the page projects its columns, `columns` picks those shown.                                                                                     |
-| `PaginatedDataSource`, `pageQuery(req)` (main entry)                   | The table's rows, asked of the API a page at a time (`queryBy`, `sortBy`, `refresh`), and a request's `page` and `limit` as a list's query string takes them. Their types: `PageRequest`, `PaginatedEndpoint`, `PaginatedSort`. |
-| `*appLoaded="rows(); let rows; failed: 'x'; empty: 'y'"`               | A value loaded as undefined (loading), null (failed), then itself: the progress bar, a message, or the content. `app-load-state` is what it shows meanwhile.                                                                    |
-| `app-row-actions`, `RowAction<T>`                                      | A row's ⋮ menu, its actions defined once for every row.                                                                                                                                                                         |
-| `app-dialog-actions`                                                   | A dialog's Cancel and primary button, with the spinner while `busy`, when the dialog stays open; submits `form` or emits `accept`; `destructive` in the error colour, its dismiss Back; `closeOnly` a single Close.             |
-| `app-form-card`                                                        | A form page's card: title, subtitle, fields, and its buttons (`formActions`).                                                                                                                                                   |
-| `[appHint]`, `app-info-hint`                                           | A tooltip that also opens on a tap, for an element whose meaning isn't obvious (text already translated), and an ⓘ button with one (`text` a key, `params`).                                                                    |
-| `app-suggestions`                                                      | A free-text field's suggestions, the earlier `values` containing what its `control` holds; `matching(values, typed)` (main entry) is the rule.                                                                                  |
-| `app-theme-toggle`, `ThemeService`, `DEFAULT_THEME` (main)             | The system's scheme, light or dark: the menu, the service (`preference`, `colorScheme`, `setPreference`; injected at the app's start), and the choice until the user makes one, `"auto"` unless the app provides another.       |
-| `input[appSelectOnFocus]` (main entry)                                 | Selects what's in the field when it takes the focus, so what's typed replaces it.                                                                                                                                               |
-| `[appScrollArea]="name"` (main entry)                                  | A box a keyboard can scroll while its content doesn't fit and holds nothing Tab stops at.                                                                                                                                       |
-| `readPreference`, `readPreferenceText`, `writePreference` (main entry) | A choice remembered in this browser, which blocked storage only forgets.                                                                                                                                                        |
+| Export                                                                   |                                                                                                                                                                                                                                 |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `app-page-header`, `[appPageMore]` (`/material`)                         | A page's title (`titleParams` for its placeholders), subtitle, an ⓘ `hint`, and its actions (`pageActions`). On a phone, those marked `appPageMore` hide and are listed in a ⋮ menu.                                            |
+| `app-customized-table` (`/table`)                                        | A paginated table with its progress bar, empty message (`empty`) and paginator; the page projects its columns, `columns` picks those shown.                                                                                     |
+| `PaginatedDataSource`, `pageQuery(req)` (main entry)                     | The table's rows, asked of the API a page at a time (`queryBy`, `sortBy`, `refresh`), and a request's `page` and `limit` as a list's query string takes them. Their types: `PageRequest`, `PaginatedEndpoint`, `PaginatedSort`. |
+| `*appLoaded="rows(); let rows; failed: 'x'; empty: 'y'"` (`/material`)   | A value loaded as undefined (loading), null (failed), then itself: the progress bar, a message, or the content. `app-load-state` is what it shows meanwhile.                                                                    |
+| `app-row-actions`, `RowAction<T>` (`/material`)                          | A row's ⋮ menu, its actions defined once for every row.                                                                                                                                                                         |
+| `app-dialog-actions` (`/material`)                                       | A dialog's Cancel and primary button, with the spinner while `busy`, when the dialog stays open; submits `form` or emits `accept`; `destructive` in the error colour, its dismiss Back; `closeOnly` a single Close.             |
+| `app-form-card` (`/forms`)                                               | A form page's card: title, subtitle, fields, and its buttons (`formActions`).                                                                                                                                                   |
+| `[appHint]`, `app-info-hint` (`/material`)                               | A tooltip that also opens on a tap, for an element whose meaning isn't obvious (text already translated), and an ⓘ button with one (`text` a key, `params`).                                                                    |
+| `app-suggestions` (`/forms`)                                             | A free-text field's suggestions, the earlier `values` containing what its `control` holds; `matching(values, typed)` (main entry) is the rule.                                                                                  |
+| `app-theme-toggle` (`/material`), `ThemeService`, `DEFAULT_THEME` (main) | The system's scheme, light or dark: the menu, the service (`preference`, `colorScheme`, `setPreference`; injected at the app's start), and the choice until the user makes one, `"auto"` unless the app provides another.       |
+| `app-search-field` (`/forms`)                                            | A list's search, its text `[(text)]` or a form's `[control]`. `matchesWords(typed, ...texts)` (main entry) is the filter: every word typed, in any order, ignoring accents, case and spaces.                                    |
+| `app-search-select`, `app-person-select` (`/forms`)                      | A select with a search at the top of its list, for long lists: `options`, one or `multiple`, in the language's order unless `ordered`; an inactive option is offered only while picked. The second is over people.              |
+| `injectShowFirstInvalid()` (`/forms`)                                    | A function for a refused save: scrolls to the first invalid field and focuses it.                                                                                                                                               |
+| `app-report-table`, `[appStackable]` (`/table`)                          | "Report tables", below.                                                                                                                                                                                                         |
+| `input[appSelectOnFocus]` (main entry)                                   | Selects what's in the field when it takes the focus, so what's typed replaces it.                                                                                                                                               |
+| `[appScrollArea]="name"` (main entry)                                    | A box a keyboard can scroll while its content doesn't fit and holds nothing Tab stops at.                                                                                                                                       |
+| `readPreference`, `readPreferenceText`, `writePreference` (main entry)   | A choice remembered in this browser, which blocked storage only forgets.                                                                                                                                                        |
+
+### Report tables
+
+A read-only table of figures, its columns defined once in TypeScript:
+
+```ts
+protected readonly columns: ReportColumn<Line>[] = [
+  { key: "title", header: "books.title", value: (line) => line.title },
+  { key: "cost", header: "books.cost", value: (line) => line.cost, format: "money" },
+];
+```
+
+```html
+<app-report-table [columns]="columns" [rows]="lines()" empty="books.none" />
+```
+
+It scrolls in its own box, or, on a phone where it doesn't fit, stacks each row as a card. `ReportColumn`'s comments say what a column takes, `totals` (and `summedTotals`) the last row, and `<ng-template appReportCell="status" [appReportCellRows]="lines()" let-line>` draws a column's cell that's more than text. Its money is written as `MONEY_FORMAT` says ("Numbers"). It needs the kit's styles, in the app's `styles.scss`:
+
+```scss
+@use "@elvis8899/kit-angular/styles";
+```
+
+They are `.data-table` (with `.compact`, `.num`, `.strong`, `.actions`), `.table-scroll` and `.scroll-fade`, which a table the app writes by hand uses too; `[appStackable]` on it gives it the cards.
 
 ### Dialogs
+
+From `@elvis8899/kit-angular/dialogs`.
 
 ```ts
 @Component({ selector: "app-book-dialog", … })
@@ -300,13 +353,18 @@ A code change of a form by a click (a line removed) marks it as dirty, or the di
 
 The pieces take their colours, shapes and fonts from Material's system variables (`--mat-sys-*`), which the app's theme sets, and these of the app's own, each with a fallback:
 
-| Variable                  | Where                                  | Without it                           |
-| ------------------------- | -------------------------------------- | ------------------------------------ |
-| `--space-1` … `--space-5` | Padding and gaps                       | 4, 8, 16, 24 and 32px                |
-| `--card-background`       | A table's and a form card's background | `--mat-sys-surface-container-lowest` |
-| `--table-border`          | A table's border                       | `--mat-sys-outline-variant`          |
+| Variable                               | Where                                  | Without it                           |
+| -------------------------------------- | -------------------------------------- | ------------------------------------ |
+| `--space-1` … `--space-5`              | Padding and gaps                       | 4, 8, 16, 24 and 32px                |
+| `--card-background`                    | A table's and a form card's background | `--mat-sys-surface-container-lowest` |
+| `--table-border`                       | A table's border                       | `--mat-sys-outline-variant`          |
+| `--table-header-background`            | A report table's header and totals     | `--mat-sys-surface-container`        |
+| `--table-hover`                        | The row under the pointer              | 5% of `--mat-sys-on-surface`         |
+| `--table-end-space`                    | Under a report table                   | 3px                                  |
+| `--row-height`, `--row-height-compact` | A report table's rows                  | 48px, 32px                           |
+| `--cell-padding`                       | A report table's cells                 | 4px 12px                             |
 
-A few class names are the app's to style, and nothing is missing without them: `scroll-fade` (the table's scrolling box), `has-hint` (an element with `appHint`), `message` (what `*appLoaded` says).
+A few class names are the app's to style, and nothing is missing without them: `has-hint` (an element with `appHint`), `message` (what `*appLoaded` says).
 
 ## Development
 

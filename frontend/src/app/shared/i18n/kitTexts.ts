@@ -1,4 +1,8 @@
-import { provideKitTexts } from "@elvis8899/kit-angular/i18n";
+import {
+  currencyFormat,
+  MONEY_FORMAT,
+  provideKitTexts,
+} from "@elvis8899/kit-angular/i18n";
 
 /** The texts the kit's screen pieces show, for the app and its specs. */
 export const kitTexts = provideKitTexts({
@@ -10,6 +14,13 @@ export const kitTexts = provideKitTexts({
   close: "common.close",
   moreActions: "common.moreActions",
   moreInfo: "common.moreInfo",
+  scrollableTable: "common.scrollableTable",
+  searchSelect: {
+    search: "searchSelect.search",
+    found: "searchSelect.found",
+    none: "searchSelect.none",
+    inactive: "searchSelect.inactive",
+  },
   theme: {
     label: "theme.label",
     auto: "theme.auto",
@@ -32,3 +43,9 @@ export const kitTexts = provideKitTexts({
     range: "paginator.range",
   },
 });
+
+/** The money the app writes: reais. */
+export const money = {
+  provide: MONEY_FORMAT,
+  useValue: currencyFormat("BRL"),
+};

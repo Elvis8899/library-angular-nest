@@ -21,13 +21,32 @@
       "types": "./dist/types/elvis8899-kit-angular.d.ts",
       "default": "./dist/fesm2022/elvis8899-kit-angular.mjs"
     },
-    "./material": {
-      "types": "./dist/types/elvis8899-kit-angular-material.d.ts",
-      "default": "./dist/fesm2022/elvis8899-kit-angular-material.mjs"
+    "./dialogs": {
+      "types": "./dist/types/elvis8899-kit-angular-dialogs.d.ts",
+      "default": "./dist/fesm2022/elvis8899-kit-angular-dialogs.mjs"
+    },
+    "./forms": {
+      "types": "./dist/types/elvis8899-kit-angular-forms.d.ts",
+      "default": "./dist/fesm2022/elvis8899-kit-angular-forms.mjs"
     },
     "./i18n": {
       "types": "./dist/types/elvis8899-kit-angular-i18n.d.ts",
       "default": "./dist/fesm2022/elvis8899-kit-angular-i18n.mjs"
+    },
+    "./material": {
+      "types": "./dist/types/elvis8899-kit-angular-material.d.ts",
+      "default": "./dist/fesm2022/elvis8899-kit-angular-material.mjs"
+    },
+    "./paginator": {
+      "types": "./dist/types/elvis8899-kit-angular-paginator.d.ts",
+      "default": "./dist/fesm2022/elvis8899-kit-angular-paginator.mjs"
+    },
+    "./table": {
+      "types": "./dist/types/elvis8899-kit-angular-table.d.ts",
+      "default": "./dist/fesm2022/elvis8899-kit-angular-table.mjs"
+    },
+    "./styles": {
+      "sass": "./styles/_index.scss"
     }
   },
   "publishConfig": {
@@ -39,8 +58,8 @@
     "watch": "ng build --watch",
     "typecheck": "tsc -p tsconfig.spec.json --noEmit",
     "test": "ng test",
-    "format": "prettier --write src i18n material README.md",
-    "format:check": "prettier --check src i18n material README.md",
+    "format": "prettier --write src dialogs forms i18n material paginator table styles README.md",
+    "format:check": "prettier --check src dialogs forms i18n material paginator table styles README.md",
     "prepack": "ng build"
   },
   "peerDependencies": {

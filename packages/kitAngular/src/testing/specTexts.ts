@@ -9,6 +9,13 @@ export const specTexts = {
   close: "common.close",
   moreActions: "common.moreActions",
   moreInfo: "common.moreInfo",
+  scrollableTable: "common.scrollableTable",
+  searchSelect: {
+    search: "searchSelect.search",
+    found: "searchSelect.found",
+    none: "searchSelect.none",
+    inactive: "searchSelect.inactive",
+  },
   theme: {
     label: "theme.label",
     auto: "theme.auto",

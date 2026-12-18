@@ -21,6 +21,17 @@ export interface KitTexts {
   moreActions: TextKey;
   /** An ⓘ button: "More information". */
   moreInfo: TextKey;
+  /** A table's box a keyboard can scroll: "Table: scroll for more". */
+  scrollableTable: TextKey;
+  searchSelect: {
+    /** The search at the top of the list: "Type to filter". */
+    search: TextKey;
+    /** Said to a screen reader as it filters; takes `count`. */
+    found: TextKey;
+    none: TextKey;
+    /** After the name of an inactive one still picked: "inactive". */
+    inactive: TextKey;
+  };
   theme: {
     label: TextKey;
     auto: TextKey;

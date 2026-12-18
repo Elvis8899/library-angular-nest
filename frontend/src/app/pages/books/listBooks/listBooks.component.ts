@@ -44,7 +44,6 @@ import {
 } from "@app/services/liveUpdates.service";
 import { NotificationService } from "@app/services/notification.service";
 import { t } from "@app/shared/i18n/translations/translationKey";
-import { MoneyPipe } from "@app/shared/pipes/number.pipes";
 import {
   ApiService,
   AuthSrcDirective,
@@ -56,15 +55,14 @@ import {
   templateContext,
   TemplateContextDirective,
 } from "@elvis8899/kit-angular";
-import { injectCurrentLocale } from "@elvis8899/kit-angular/i18n";
+import { ConfirmDialog, TypedDialog } from "@elvis8899/kit-angular/dialogs";
+import { injectCurrentLocale, MoneyPipe } from "@elvis8899/kit-angular/i18n";
 import {
-  ConfirmDialog,
-  CustomizedTableComponent,
   PageHeaderComponent,
   RowAction,
   RowActionsComponent,
-  TypedDialog,
 } from "@elvis8899/kit-angular/material";
+import { CustomizedTableComponent } from "@elvis8899/kit-angular/table";
 import { TranslatePipe } from "@ngx-translate/core";
 import { filter } from "rxjs";
 

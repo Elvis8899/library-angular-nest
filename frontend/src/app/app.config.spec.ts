@@ -18,7 +18,7 @@ import {
   Notifier,
 } from "@elvis8899/kit-angular";
 import { createInjectionContextFactory } from "@elvis8899/kit-angular-testing";
-import { TranslatedPaginatorIntl } from "@elvis8899/kit-angular/material";
+import { TranslatedPaginatorIntl } from "@elvis8899/kit-angular/paginator";
 import { environment } from "@env/environment";
 
 describe("appConfig", () => {

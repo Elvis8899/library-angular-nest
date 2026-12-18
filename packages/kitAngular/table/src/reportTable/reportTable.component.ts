@@ -7,39 +7,51 @@ import {
   Directive,
   inject,
   input,
+  InputSignal,
   TemplateRef,
 } from "@angular/core";
-import { TranslationKey } from "@app/shared/i18n/translations/translationKey";
-import { moneyFormat, qtyFormat } from "@app/shared/utils/numberFormat.utility";
-import { injectIsSmallScreen } from "@elvis8899/kit-angular";
-import { injectCurrentLocale } from "@elvis8899/kit-angular/i18n";
+import type { TextKey, TextParams } from "@elvis8899/kit-angular";
+import {
+  injectIsSmallScreen,
+  ScrollAreaDirective,
+} from "@elvis8899/kit-angular";
+import {
+  injectCurrentLocale,
+  injectKitTexts,
+  MONEY_FORMAT,
+  qtyFormat,
+  volumeFormat,
+} from "@elvis8899/kit-angular/i18n";
+import { InfoHintComponent } from "@elvis8899/kit-angular/material";
 import { TranslatePipe } from "@ngx-translate/core";
+import { StackableDirective } from "../stackable.directive";
 
 /** How a column writes its numbers and dates, in the screen's language:
  * dates as 21/10/2026 (`date`, `dateTime` with the time) or as the
  * language writes them (`shortDate`, `short` with the time). */
 export type ReportFormat =
-  "money" | "qty" | "date" | "dateTime" | "shortDate" | "short";
+  "money" | "qty" | "volume" | "date" | "dateTime" | "shortDate" | "short";
 
 type CellValue = string | number | null;
 
 /** A translated cell: its key, with the values it takes. */
-export type ReportTranslation =
-  TranslationKey | { key: TranslationKey; params: Record<string, unknown> };
+export type ReportTranslation = TextKey | { key: TextKey; params: TextParams };
 
 /** One column of a report table. */
 export interface ReportColumn<Row> {
   // Names the column, for its total and its custom cell
   key: string;
   // No column with a header leaves the table without one
-  header?: TranslationKey;
+  header?: TextKey;
+  // An ⓘ after the header, for a column whose name is jargon
+  hint?: TextKey;
   // The cell's text: a number or a yyyy-MM-dd date in the column's format,
   // or text as it is; none shows "—"
   value?: (row: Row) => CellValue | undefined;
-  // Or translated (a status's name, "OC 12"); null shows "—"
+  // Or translated (a status's name, "Order 12"); null shows "—"
   translated?: (row: Row) => ReportTranslation | null;
   format?: ReportFormat;
-  // To the end, as numbers go: money and qty always do
+  // To the end, as numbers go: money, qty and volume always do
   end?: boolean;
   cellClass?: (row: Row) => Record<string, boolean>;
   // Left out on small screens
@@ -49,15 +61,19 @@ export interface ReportColumn<Row> {
 /** The totals row: its label in the first column, unless that column has a
  * total, and each column's total by its key, in its format. */
 export interface ReportTotals {
-  label: TranslationKey;
+  label: TextKey;
   values: Partial<Record<string, CellValue>>;
 }
 
-const endFormats: readonly (ReportFormat | undefined)[] = ["money", "qty"];
+const endFormats: readonly (ReportFormat | undefined)[] = [
+  "money",
+  "qty",
+  "volume",
+];
 
-/** Totals that sum each money and qty column over the rows. */
+/** Totals that sum each money, qty and volume column over the rows. */
 export const summedTotals = <Row>(
-  label: TranslationKey,
+  label: TextKey,
   columns: readonly ReportColumn<Row>[],
   rows: readonly Row[],
 ): ReportTotals => ({
@@ -99,23 +115,44 @@ export class ReportCellDirective<Row> {
 }
 
 /**
- * A read-only table of figures (a `.data-table` in its scroll wrapper),
- * its columns defined once in TypeScript:
+ * A read-only table of figures (a `.data-table` in its scroll wrapper, the
+ * kit's styles), its columns defined once in TypeScript:
  *
  *   <app-report-table [columns]="columns" [rows]="rows" empty="x.none" />
  */
 @Component({
   selector: "app-report-table",
   templateUrl: "./reportTable.component.html",
-  host: { class: "block" },
-  imports: [NgTemplateOutlet, TranslatePipe],
+  // In a grid or a flex row it's as narrow as its place, not as its table,
+  // which scrolls or stacks inside
+  styles: `
+    :host {
+      display: block;
+      min-width: 0;
+    }
+
+    .message {
+      color: var(--mat-sys-on-surface-variant);
+    }
+  `,
+  imports: [
+    InfoHintComponent,
+    ScrollAreaDirective,
+    StackableDirective,
+    NgTemplateOutlet,
+    TranslatePipe,
+  ],
 })
 export class ReportTableComponent<Row> {
+  protected readonly texts = injectKitTexts();
+  // Without one, money is written as a quantity
+  private readonly _money = inject(MONEY_FORMAT, { optional: true });
   readonly columns = input.required<readonly ReportColumn<Row>[]>();
   readonly rows = input.required<readonly Row[]>();
-  readonly totals = input<ReportTotals | null>(null);
+  readonly totals: InputSignal<ReportTotals | null> =
+    input<ReportTotals | null>(null);
   // Shown instead of an empty table
-  readonly empty = input<TranslationKey | null>(null);
+  readonly empty: InputSignal<TextKey | null> = input<TextKey | null>(null);
   readonly compact = input(false, { transform: booleanAttribute });
 
   // The compiler wraps the query's argument in a function that only runs
@@ -152,8 +189,9 @@ export class ReportTableComponent<Row> {
       (value: CellValue): string =>
         typeof value === "number" ? format(value) : String(value);
     return {
-      money: number(moneyFormat(locale)),
+      money: number((this._money ?? qtyFormat)(locale)),
       qty: number(qtyFormat(locale)),
+      volume: number(volumeFormat(locale)),
       date: date("dd/MM/yyyy"),
       dateTime: date("dd/MM/yyyy HH:mm"),
       shortDate: date("shortDate"),
@@ -164,7 +202,7 @@ export class ReportTableComponent<Row> {
   translation(
     column: ReportColumn<Row>,
     row: Row,
-  ): { key: TranslationKey; params?: Record<string, unknown> } | null {
+  ): { key: TextKey; params?: TextParams } | null {
     const translation = column.translated?.(row) ?? null;
     return typeof translation === "string" ? { key: translation } : translation;
   }

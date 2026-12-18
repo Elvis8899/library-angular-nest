@@ -12,8 +12,6 @@ import {
   RESOURCE,
 } from "@app/services/liveUpdates.service";
 import { NotificationService } from "@app/services/notification.service";
-import { MoneyPipe } from "@app/shared/pipes/number.pipes";
-import { moneyFormat } from "@app/shared/utils/numberFormat.utility";
 import {
   ApiService,
   CellDefDirective,
@@ -25,12 +23,15 @@ import {
   templateContext,
   TemplateContextDirective,
 } from "@elvis8899/kit-angular";
-import { injectCurrentLocale } from "@elvis8899/kit-angular/i18n";
+import { ConfirmDialog } from "@elvis8899/kit-angular/dialogs";
 import {
-  ConfirmDialog,
-  CustomizedTableComponent,
-  PageHeaderComponent,
-} from "@elvis8899/kit-angular/material";
+  injectCurrentLocale,
+  injectNumberFormat,
+  MONEY_FORMAT,
+  MoneyPipe,
+} from "@elvis8899/kit-angular/i18n";
+import { PageHeaderComponent } from "@elvis8899/kit-angular/material";
+import { CustomizedTableComponent } from "@elvis8899/kit-angular/table";
 import { TranslatePipe } from "@ngx-translate/core";
 import { filter } from "rxjs";
 
@@ -62,6 +63,7 @@ export class ListRentalsComponent implements OnInit {
   readonly rowContext = templateContext<{ $implicit: BookRentalEntity }>();
 
   readonly locale = injectCurrentLocale();
+  private readonly _money = injectNumberFormat(inject(MONEY_FORMAT));
   // A return's request, one at a time, with the API's message on a failure
   readonly saving = injectSaving(log);
   readonly isSmallScreen = injectIsSmallScreen();
@@ -106,10 +108,9 @@ export class ListRentalsComponent implements OnInit {
   }
 
   fineDetailsParams(rental: BookRentalEntity) {
-    const money = moneyFormat(this.locale());
     return {
-      fixed: money(rental.fines.fixed),
-      perDay: money(rental.fines.perDayValue),
+      fixed: this._money(rental.fines.fixed),
+      perDay: this._money(rental.fines.perDayValue),
       days: rental.fines.days,
     };
   }

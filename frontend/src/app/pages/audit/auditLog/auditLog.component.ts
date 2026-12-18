@@ -24,10 +24,8 @@ import {
   PaginatedDataSource,
 } from "@elvis8899/kit-angular";
 import { injectCurrentLocale } from "@elvis8899/kit-angular/i18n";
-import {
-  CustomizedTableComponent,
-  PageHeaderComponent,
-} from "@elvis8899/kit-angular/material";
+import { PageHeaderComponent } from "@elvis8899/kit-angular/material";
+import { CustomizedTableComponent } from "@elvis8899/kit-angular/table";
 import { TranslatePipe } from "@ngx-translate/core";
 import { map } from "rxjs";
 

@@ -14,7 +14,7 @@ import {
   MatDialogState,
 } from "@angular/material/dialog";
 import { injectKitTexts } from "@elvis8899/kit-angular/i18n";
-import { ConfirmDialog } from "../dialogs/confirmDialog/confirm.dialog.component";
+import { ConfirmDialog } from "../confirmDialog/confirm.dialog.component";
 import { HeldBackStrategy } from "./heldBack.strategy";
 import { tellsItsChanges, UnsavedPage } from "./unsavedPage";
 

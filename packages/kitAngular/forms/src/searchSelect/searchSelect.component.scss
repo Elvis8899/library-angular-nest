@@ -1,0 +1,43 @@
+// The host is the field: a screen sizes it
+:host {
+  display: block;
+  min-width: 0;
+}
+
+mat-form-field {
+  width: 100%;
+}
+
+// The search, kept at the top of the open panel. A sticky box stops at the
+// panel's padding (Material's 8px), which left a strip above it where the
+// options scrolled into view: it rises over that padding instead
+.option-search {
+  position: sticky;
+  top: calc(-1 * var(--space-2, 8px));
+  margin-top: calc(-1 * var(--space-2, 8px));
+  z-index: 1;
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--space-3, 16px);
+  border: none;
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+  outline: none;
+  background: var(
+    --mat-select-panel-background-color,
+    var(--mat-sys-surface-container)
+  );
+  color: var(--mat-sys-on-surface);
+  font: inherit;
+}
+
+.option-search-none {
+  margin: 0;
+  padding: var(--space-3, 16px);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+// A word after an option's label
+.small-note {
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+}

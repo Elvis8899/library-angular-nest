@@ -9,7 +9,7 @@ import {
 import { BrowserLogin } from "@elvis8899/kit-angular";
 import { injectKitTexts } from "@elvis8899/kit-angular/i18n";
 import { first, Observable } from "rxjs";
-import { ConfirmDialog } from "../dialogs/confirmDialog/confirm.dialog.component";
+import { ConfirmDialog } from "../confirmDialog/confirm.dialog.component";
 import { HeldBackStrategy } from "./heldBack.strategy";
 
 /** A screen or a dialog that tells whether its changes are saved. */
