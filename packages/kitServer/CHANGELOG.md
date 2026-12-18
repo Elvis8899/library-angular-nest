@@ -1,5 +1,18 @@
 # @elvis8899/kit-server
 
+## 0.6.1
+
+### Patch Changes
+
+- f4cb194: `removeUnusedRTE` and `removeUnsavedRTE` log the key of a file they couldn't remove ("File left in the storage"), so it can be removed by hand.
+- bca77a0: A route's body that may be left out works on both sides:
+
+  - kit-server: `body: Named.optional()` (or `.prefault(…)`, `.default(…)`) no longer stops the API from starting; the document refers to `Named`, and says the body isn't required, as it now does for a contract that is itself optional;
+  - kit-routes: `RouteRequest`'s `body` is optional then, so kit-angular's `ApiService` takes the call with no request, `api.post("items/renames")`, as `e2eClient` did.
+
+- Updated dependencies [bca77a0]
+  - @elvis8899/kit-routes@0.6.1
+
 ## 0.6.0
 
 ### Minor Changes

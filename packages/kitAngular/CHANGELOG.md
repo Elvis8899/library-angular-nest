@@ -1,5 +1,15 @@
 # @elvis8899/kit-angular
 
+## 0.6.1
+
+### Patch Changes
+
+- 9b16be9: The progress bars of `*appLoaded` (`app-load-state`) and `app-customized-table` have a name for screen readers: `KitTexts.loading`, "Loading". It's optional, so an app that doesn't give it yet compiles as before, its bars without a name. An app that kept its own copies of these for the name gives the key and deletes them.
+- bca77a0: A route's body that may be left out works on both sides:
+
+  - kit-server: `body: Named.optional()` (or `.prefault(…)`, `.default(…)`) no longer stops the API from starting; the document refers to `Named`, and says the body isn't required, as it now does for a contract that is itself optional;
+  - kit-routes: `RouteRequest`'s `body` is optional then, so kit-angular's `ApiService` takes the call with no request, `api.post("items/renames")`, as `e2eClient` did.
+
 ## 0.6.0
 
 ### Minor Changes
