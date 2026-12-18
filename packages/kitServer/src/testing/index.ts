@@ -29,6 +29,15 @@ export {
 export { domainErrorProblems } from "./domainErrors.js";
 export { moduleBoundaries } from "./moduleBoundaries.js";
 export { moduleExports, type ModuleExports } from "./moduleExports.js";
+export {
+  moduleSeamProblems,
+  type AllowedCrossings,
+  type ModuleSeamOptions,
+} from "./moduleSeams.js";
+export {
+  uniqueIndexProblems,
+  type UniqueIndexOptions,
+} from "./uniqueIndexes.js";
 
 // Harnesses
 export {

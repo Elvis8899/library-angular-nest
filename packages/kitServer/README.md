@@ -301,6 +301,7 @@ save = (user: User) => FPF.pipe(this.users.upsert({ … }), TE.mapError(conflict
 
 - **Every use case's run**: `runChecks(...checks)` is the specs' `UseCaseObserver`, which the harnesses give each container (`container.override(UseCaseObserver, checks)`, or `handlerContainer`'s `observer`); its `ready()` reads what the checks need, once per worker, and `failures()` takes the failures of the test that just ran. The checks: `changeCheck({ eventKey, exempt })` (a command that succeeded published `eventKey`, or said it changed nothing with `nothingChangedRTE`; `exempt` names the commands that change no screen) and `routeErrorCheck(modules, { user })` (a refusal is one the run's own route documents in its contract's `errors`: its route is the one whose binding's literals the run's input holds, found by calling each binding with a request standing for any, uploads included; `user` builds the user the app's checks set, from a text standing for any value). `RunCheck` is the shape of an app's own.
 - **The app as a whole**: `unservedRoutes(modules, tables)` (the modules serve the contracts' tables exactly), `undocumentedRoutes(document, tables, prefix)` (the OpenAPI document has each route), `unprovidedUseCases(container, files)` (the container builds every command and query the files export), `domainErrorProblems(files, { locales })` (each domain error class is the kind and code it declares, its message readable and, where the app names its languages, written in each, every factory builds one from anything, no two share a code) and `moduleBoundaries(modules, { shared, open })` (each class takes only its module's providers, the shared module's, the `open` tokens, the container and its module's `uses`; the shared module takes nothing of the others'; every use is another module's provider that some class takes; no two modules share a name). `moduleExports({ dir, pattern, load })` reads the files these take, each loaded by the app's own `import()` so its aliases resolve (``load: (path) => import(/* @vite-ignore */ `@modules/${path}`)``, as `findPortBindings`' below).
+- **The sources and the database**: `uniqueIndexProblems({ migrations, sources, unbreakable })` (every unique index the migrations leave, partial ones included, has its domain error) and `moduleSeamProblems({ modules, schema, owners, allowed })` (no module imports another's repository port, names another's table or closes an import cycle), [below](#the-sources-and-the-database).
 - **E2e calls**: `e2eClient(tables, http, { prefix })`, the typed client of the app's route tables over an HTTP agent (`http`, any agent of the shape `E2eAgent`: supertest's `request(app.server)` is one, which the kit doesn't depend on). `api.get | post | put | delete(path, request?, { headers }?)` call a route by method and path as kit-angular's `ApiService` does (the path, parameters, query string, body or upload typed by the route; a query parameter left out, null or blank isn't sent, a `Date` goes as its ISO text; an upload's file is `{ name, bytes }`), expect its status (201, 204 or 200) and answer the body read with its contract (`RouteSent`), failing with what the API answered otherwise. A field the contract doesn't have fails the call too, named with its route (`GET users/:id answers fields its contract doesn't have: password`; `lines[].cost` inside a list, `prices.*.cost` in a record): the API sends a use case's answer as it is, and a contract only drops what it doesn't know. A union's answer is held to the option that fits it best, a codec's or a transform's to what it reads, and nothing is extra where the contract takes anything (`z.unknown()`, a loose object). `onExtraFields` lists them instead ([below](#finding-every-extra-field)); `api.download` and `api.downloadPost` answer a `content` route's bytes with their type and disposition (`FileAnswer`); `refusal.get | post | put | delete` make the same calls expecting a refusal (from 400) and answer its `Refusal` (`{ status, code?, details? }`, the code typed by the route's `errors`: a check's 403 or an input-shape 422 has only its status). A body its contract refuses goes through the agent itself, since these are typed.
 - **Harnesses**: `handlerContainer({ defaults, providers, observer })` (a spec's container: the app's defaults, the spec's providers replacing them, the run checks), `typedGet`, `findPortBindings({ dir, pattern, load })` (every `portBinding` the matching files export, each once), `fakeProviders(bindings)` (each port, its Reads and what it exports bound to its fake, the fake under its own class too) and `realProviders(bindings)` (to its database repository, beside the database's token: a port suite's other side), `workerDatabaseUrl(base, run, worker)` (a test worker's copy of the test database), `resetDatabase(db, Object.values(Prisma.ModelName))` (every model's table emptied, Postgres' `TRUNCATE … CASCADE`: a spec's database before each test; structural, so `/testing` takes no Prisma either), `MemoryRefreshSessions` (the sessions' store in memory, `find(id)` reading one; `/sessions` exports it too, for a port binding's fake), and `boundRoute`, `checkedRequest` and `passes` for a `RouteCheck`'s spec. `routeUseCases(modules, options)` lists each route's use cases with their literals (`presentLiteral` for what the request gave), for a spec of the app's bindings.
 - **The kit's internals a spec reads**: `subscribeAll` (a container's modules' subscriptions, for a handler spec's), `errorAnswer` and `domainErrorStatuses` (the error handler's answer and statuses, for a spec of the wire), `servedPath` (a route's path as Fastify serves it).
@@ -335,6 +336,38 @@ it("Should keep every module to its uses", () => {
 ```
 
 The failures wait on `globalThis`, so a setup file a runner loads again before each spec file (Vitest with `isolate: false`) and the harnesses that kept the first instance share them.
+
+### The sources and the database
+
+Both read the app's files as text, from the folder its specs run in, so nothing is loaded and no database is needed:
+
+```ts
+// A write that breaks a unique index nothing maps answers a 500
+expect(
+  uniqueIndexProblems({
+    migrations: "prisma/migrations",
+    sources: "src/modules",
+    unbreakable: { Order_number_key: "counted in the write's transaction" },
+  }),
+).toEqual([]);
+
+expect(
+  moduleSeamProblems({
+    modules: "src/modules",
+    schema: "prisma/schema",
+    owners: { "shelf.prisma": "book", Counter: "counter" },
+    allowed: {
+      ports: { "auth -> user": "a login writes its account", "* -> counter": "…" },
+      tables: { "rental -> bookItem": "…" },
+      imports: { "user -> auth": "…" },
+    },
+  }),
+).toEqual([]);
+```
+
+- `uniqueIndexProblems` runs through the migrations in order, with the indexes, constraints and tables they drop and rename. A partial unique index (`CREATE UNIQUE INDEX … WHERE`) is held as any other: under a name of its own it needs its own error, and one that replaces a full index under the same name keeps the error already mapped. An index counts as mapped when the sources name it, quoted or as a key; a name of the indexes' shape the migrations don't leave is a misspelt one, told by `names` (`Model_field_key` and `Model_pkey` by default).
+- `moduleSeamProblems` takes a table's owner from the schema file it's in (`user.prisma` is `user`'s), or from `owners`, by file or by model. An import of a module's seam (`database/<x>Reads`, `<x>Writes`, `<x>.ports`) or from a fake closes no cycle. The layout is in the options (`shared`, `alias`, `clients`, `port`, `seam`, `fake`), the seed's by default. Raw SQL isn't read.
+- Every exception says why, and one nothing needs any more is a problem too, so the lists only shrink. An app that finds many crossings on its first run lists them, and cuts them one by one.
 
 ### Finding every extra field
 
