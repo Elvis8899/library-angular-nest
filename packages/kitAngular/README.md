@@ -6,7 +6,7 @@ The Angular side of [`@elvis8899/kit-routes`](../kitRoutes/README.md): `ApiServi
 bun add @elvis8899/kit-angular @elvis8899/kit-routes
 ```
 
-Peers: `@angular/core`, `@angular/common`, `@angular/router`, `@angular/cdk`, `rxjs` and `@elvis8899/kit-routes` (its types; the app's contracts depend on it and on `zod`), and, optional, `@ngx-translate/core` for every entry but the main one, and `@angular/material` with `@angular/forms` for those that draw.
+Peers: `@angular/core`, `@angular/common`, `@angular/router`, `@angular/cdk`, `rxjs` and `@elvis8899/kit-routes` (its types; the app's contracts depend on it and on `zod`), and, optional, `@ngx-translate/core` for every entry but the main one and `/files`, `@angular/material` with `@angular/forms` for those that draw, and `fflate` for `/xlsx`: an app that doesn't import an entry needn't install what only it uses.
 
 | Entry        | What it has                                                                         |
 | ------------ | ----------------------------------------------------------------------------------- |
@@ -17,6 +17,8 @@ Peers: `@angular/core`, `@angular/common`, `@angular/router`, `@angular/cdk`, `r
 | `/forms`     | Form cards and fields.                                                              |
 | `/table`     | Tables.                                                                             |
 | `/paginator` | The paginators' labels.                                                             |
+| `/files`     | Saving, opening and printing: no peer of its own.                                   |
+| `/xlsx`      | Excel files, written and read (`fflate`).                                           |
 | `/styles`    | Sass: the classes the tables are drawn with.                                        |
 
 Each is a file of its own because the app's config imports some of them: what it imports is in the first page's bundle, the whole entry's Material with it. So the config takes only from the main one, `/i18n`, `/dialogs` and `/paginator`.
@@ -201,6 +203,44 @@ export const kitTexts = provideKitTexts({
 ```
 
 A pipe of the app's own (a unit price to 4 decimals) or a text built in TypeScript writes with `injectNumberFormat(unitFormat("Kz", 2, 4))`, a function of the number.
+
+### Days and moments
+
+A day or a moment in text built in TypeScript (a sheet, a file's heading) is written as the `date` pipe does: `dayFormat(locale())(day)` gives "13/11/2026" for "2026-11-13" in pt-BR, `momentFormat(locale())(moment)` "13/11/2026 14:30".
+
+## Files and printing
+
+From `@elvis8899/kit-angular/files`:
+
+| Export                                        |                                                                                                                                                                                                                                  |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `saveFile(blob, name)`                        | Hands the browser a file to save: one the API sent (`api.download`) or one made here.                                                                                                                                            |
+| `openFile(blob)`                              | Opens it in another tab, as the browser shows a PDF or an image.                                                                                                                                                                 |
+| `printDocument(html)`                         | Prints a page of the app's own through a hidden frame, once its images loaded. Its text goes through `escapeHtml`. A PDF is the print window's "Save as PDF".                                                                    |
+| `drawnPrintDocument(area, heading, options?)` | What a screen draws (a dashboard) as such a page: a light copy in the app's styles under a title, subtitle and who printed it, without what `omitted` matches, with `styles` of its own and the sheet's `size` ("A4 landscape"). |
+
+The layouts that name a business document (an order, a label) are the app's.
+
+### Excel
+
+`@elvis8899/kit-angular/xlsx` writes and reads `.xlsx` with `fflate`, a few kB. Import it where a screen loads lazily, or with `await import(…)` in the button's handler; never from the app's config.
+
+```ts
+const columns: SheetColumn<Sale>[] = [
+  { header: translate.instant("sales.day"), value: ({ day }) => dayCell(day, locale()) },
+  { header: translate.instant("sales.customer"), value: ({ customer }) => customer },
+  { header: translate.instant("sales.total"), value: ({ total }) => total, decimals: 2 },
+];
+// sales_2026-11-01_2026-11-13.xlsx
+saveSheets([sheetOf("Sales", columns, sales)], "sales", from, to);
+```
+
+- Numbers stay numbers, so Excel writes them in its own language and sums them; `decimals` is how many they show. Days and moments are text as the screen writes them (`dayCell`, `momentCell`).
+- What people typed is always text: a cell starting with `=`, `+`, `-` or `@` is stored as text and marked so (Excel's `'`), and editing it doesn't turn it into a formula.
+- Sheet names are cut to Excel's 31 characters, without the ones it refuses, and kept apart when two come out the same.
+- `readXlsx(bytes)` gives each sheet's rows of cells that hold something (`col`, `text`, `value`), `textsOf(row)` a row's texts; it throws `NotXlsxError` on anything else (an old `.xls`, a PDF). Finding a document's fields among them is the app's.
+
+A spec reads what a screen saved with `catchSavedFiles` (`@elvis8899/kit-angular-testing`).
 
 ## A screen's data
 

@@ -10,12 +10,16 @@
   },
   "include": [
     "src",
+    "charts/src",
     "dialogs/src",
+    "files/src",
     "forms/src",
     "i18n/src",
     "material/src",
+    "notifications/src",
     "paginator/src",
-    "table/src"
+    "table/src",
+    "xlsx/src"
   ],
   "exclude": []
 }

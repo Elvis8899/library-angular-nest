@@ -6,6 +6,7 @@ export * from "./matchers";
 export * from "./apiCall";
 export * from "./apiTesting";
 // The browser in specs
+export * from "./savedFiles";
 export * from "./screenSize";
 export * from "./storage";
 // app-row-actions in specs

@@ -20,12 +20,16 @@
     "types": [],
     "paths": {
       "@elvis8899/kit-angular": ["./src/index.ts"],
+      "@elvis8899/kit-angular/charts": ["./charts/src/index.ts"],
       "@elvis8899/kit-angular/dialogs": ["./dialogs/src/index.ts"],
+      "@elvis8899/kit-angular/files": ["./files/src/index.ts"],
       "@elvis8899/kit-angular/forms": ["./forms/src/index.ts"],
       "@elvis8899/kit-angular/i18n": ["./i18n/src/index.ts"],
       "@elvis8899/kit-angular/material": ["./material/src/index.ts"],
+      "@elvis8899/kit-angular/notifications": ["./notifications/src/index.ts"],
       "@elvis8899/kit-angular/paginator": ["./paginator/src/index.ts"],
-      "@elvis8899/kit-angular/table": ["./table/src/index.ts"]
+      "@elvis8899/kit-angular/table": ["./table/src/index.ts"],
+      "@elvis8899/kit-angular/xlsx": ["./xlsx/src/index.ts"]
     }
   },
   "angularCompilerOptions": {
@@ -37,12 +41,16 @@
   },
   "include": [
     "src",
+    "charts/src",
     "dialogs/src",
+    "files/src",
     "forms/src",
     "i18n/src",
     "material/src",
+    "notifications/src",
     "paginator/src",
-    "table/src"
+    "table/src",
+    "xlsx/src"
   ],
   "exclude": ["**/*.spec.ts", "src/testing/**", "**/fakeHistory.ts"]
 }

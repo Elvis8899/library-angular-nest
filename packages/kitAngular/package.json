@@ -21,9 +21,17 @@
       "types": "./dist/types/elvis8899-kit-angular.d.ts",
       "default": "./dist/fesm2022/elvis8899-kit-angular.mjs"
     },
+    "./charts": {
+      "types": "./dist/types/elvis8899-kit-angular-charts.d.ts",
+      "default": "./dist/fesm2022/elvis8899-kit-angular-charts.mjs"
+    },
     "./dialogs": {
       "types": "./dist/types/elvis8899-kit-angular-dialogs.d.ts",
       "default": "./dist/fesm2022/elvis8899-kit-angular-dialogs.mjs"
+    },
+    "./files": {
+      "types": "./dist/types/elvis8899-kit-angular-files.d.ts",
+      "default": "./dist/fesm2022/elvis8899-kit-angular-files.mjs"
     },
     "./forms": {
       "types": "./dist/types/elvis8899-kit-angular-forms.d.ts",
@@ -37,6 +45,10 @@
       "types": "./dist/types/elvis8899-kit-angular-material.d.ts",
       "default": "./dist/fesm2022/elvis8899-kit-angular-material.mjs"
     },
+    "./notifications": {
+      "types": "./dist/types/elvis8899-kit-angular-notifications.d.ts",
+      "default": "./dist/fesm2022/elvis8899-kit-angular-notifications.mjs"
+    },
     "./paginator": {
       "types": "./dist/types/elvis8899-kit-angular-paginator.d.ts",
       "default": "./dist/fesm2022/elvis8899-kit-angular-paginator.mjs"
@@ -44,6 +56,10 @@
     "./table": {
       "types": "./dist/types/elvis8899-kit-angular-table.d.ts",
       "default": "./dist/fesm2022/elvis8899-kit-angular-table.mjs"
+    },
+    "./xlsx": {
+      "types": "./dist/types/elvis8899-kit-angular-xlsx.d.ts",
+      "default": "./dist/fesm2022/elvis8899-kit-angular-xlsx.mjs"
     },
     "./styles": {
       "sass": "./styles/_index.scss"
@@ -58,8 +74,8 @@
     "watch": "ng build --watch",
     "typecheck": "tsc -p tsconfig.spec.json --noEmit",
     "test": "ng test",
-    "format": "prettier --write src dialogs forms i18n material paginator table styles README.md",
-    "format:check": "prettier --check src dialogs forms i18n material paginator table styles README.md",
+    "format": "prettier --write src charts dialogs files forms i18n material notifications paginator table xlsx styles README.md",
+    "format:check": "prettier --check src charts dialogs files forms i18n material notifications paginator table xlsx styles README.md",
     "prepack": "ng build"
   },
   "peerDependencies": {
@@ -71,6 +87,8 @@
     "@angular/router": "^22.2.0",
     "@elvis8899/kit-routes": "^0.6.0",
     "@ngx-translate/core": "^18.0.0",
+    "echarts": "^6.1.0",
+    "fflate": "^0.8.2",
     "rxjs": "^7.8.0"
   },
   "peerDependenciesMeta": {
@@ -81,6 +99,12 @@
       "optional": true
     },
     "@ngx-translate/core": {
+      "optional": true
+    },
+    "echarts": {
+      "optional": true
+    },
+    "fflate": {
       "optional": true
     }
   },
@@ -103,6 +127,8 @@
     "@elvis8899/kit-routes": "^0.6.0",
     "@ngx-translate/core": "^18.1.0",
     "@vitest/coverage-v8": "^5.1.2",
+    "echarts": "^6.1.0",
+    "fflate": "^0.8.2",
     "happy-dom": "^21.0.4",
     "ng-packagr": "^22.3.0",
     "prettier": "^3.10.2",
