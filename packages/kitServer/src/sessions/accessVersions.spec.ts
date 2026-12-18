@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { executeTask } from "../application/executeTask.js";
-import { TE } from "../application/monads.js";
+import { E, TE } from "../application/monads.js";
 import { AccessVersionRows } from "../specHelpers.js";
 import { AccessVersions } from "./accessVersions.js";
 
@@ -85,6 +85,116 @@ describe("AccessVersions", () => {
     await executeTask(versions.hold(["user-1"]));
 
     expect(await isCurrent(versions, 0)).toBe(false);
+  });
+
+  describe("with reads that answer out of order", () => {
+    // A store whose reads see the versions of when they start, and answer
+    // when the spec says
+    const slowReads = () => {
+      const rows = new Map([["user-1", 5]]);
+      const answers: (() => void)[] = [];
+      const versions = new AccessVersions({
+        versionsOf: () => () => {
+          const seen = new Map(rows);
+          return new Promise((resolve) => {
+            answers.push(() => {
+              resolve(E.right(seen));
+            });
+          });
+        },
+      });
+      // A read started, having seen the versions of then
+      const started = (index: number) =>
+        vi.waitFor(() => {
+          expect(answers.length).toBeGreaterThan(index);
+        });
+      const answerRead = async (index: number) => {
+        await started(index);
+        answers[index]?.();
+      };
+      // Whether the version is current, and whether the store was asked
+      const heldAs = async (version: number) => {
+        const asked = answers.length;
+        const current = executeTask(versions.isCurrent("user-1", version));
+        // A login it holds answers without a read
+        const first = await Promise.race([current, answerRead(asked)]);
+        return {
+          current: first ?? (await current),
+          read: answers.length > asked,
+        };
+      };
+      return { rows, versions, started, answerRead, heldAs };
+    };
+
+    it("Should not let a request's slower read put back the version a write replaced", async () => {
+      const { rows, versions, started, answerRead, heldAs } = slowReads();
+      // Just started: a request's check reads version 5, slowly
+      const check = executeTask(versions.isCurrent("user-1", 5));
+      await started(0);
+      // Meanwhile the login is deactivated
+      rows.set("user-1", 6);
+      const ended = executeTask(versions.ended(["user-1"]));
+      await answerRead(1);
+      await ended;
+      await answerRead(0);
+
+      expect(await check).toBe(false);
+      expect(await heldAs(6)).toEqual({ current: true, read: false });
+      expect(await heldAs(5)).toEqual({ current: false, read: true });
+    });
+
+    it("Should not let it bring back a deleted login", async () => {
+      const { rows, versions, started, answerRead, heldAs } = slowReads();
+      const check = executeTask(versions.isCurrent("user-1", 5));
+      await started(0);
+      rows.delete("user-1");
+      const ended = executeTask(versions.ended(["user-1"]));
+      await answerRead(1);
+      await ended;
+      await answerRead(0);
+
+      expect(await check).toBe(false);
+      expect(await heldAs(5)).toEqual({ current: false, read: true });
+    });
+
+    it("Should not let a read from before a login existed drop its version", async () => {
+      const { rows, versions, started, answerRead, heldAs } = slowReads();
+      rows.delete("user-1");
+      const before = executeTask(versions.hold(["user-1"]));
+      await started(0);
+      rows.set("user-1", 0);
+      const after = executeTask(versions.hold(["user-1"]));
+      await answerRead(1);
+      await after;
+      await answerRead(0);
+      await before;
+
+      expect(await heldAs(0)).toEqual({ current: true, read: false });
+    });
+
+    it("Should follow a later read to a lower version, as a restored database gives", async () => {
+      const { rows, versions, answerRead, heldAs } = slowReads();
+      const held = executeTask(versions.hold(["user-1"]));
+      await answerRead(0);
+      await held;
+      rows.set("user-1", 3);
+
+      expect(await heldAs(3)).toEqual({ current: true, read: true });
+    });
+
+    it("Should count a read from when it runs, not from when it was built", async () => {
+      const { rows, versions, answerRead, heldAs } = slowReads();
+      const built = versions.hold(["user-1"]);
+      const held = executeTask(versions.hold(["user-1"]));
+      await answerRead(0);
+      await held;
+      rows.set("user-1", 6);
+      const ran = executeTask(built);
+      await answerRead(1);
+      await ran;
+
+      expect(await heldAs(6)).toEqual({ current: true, read: false });
+    });
   });
 
   it("Should do nothing when no login changed", async () => {

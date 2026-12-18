@@ -55,6 +55,13 @@ export type AccessAnnouncement = (
   change: AccessChange,
 ) => TE.TaskEither<Error, void>;
 
+/** What a read of the store found for a login, and which read it was. */
+interface HeldVersion {
+  read: number;
+  /** undefined: the login didn't exist. */
+  version: number | undefined;
+}
+
 /** What hears each change (`AccessVersions.watch`): an open socket's
  * server, which closes or re-checks those logins' sockets. */
 export type AccessChangeListener = (change: AccessChange) => void;
@@ -70,7 +77,11 @@ export type AccessChangeListener = (change: AccessChange) => void;
  * on holding the old version, answering its tokens as current.
  */
 export class AccessVersions {
-  private readonly held = new Map<string, number>();
+  // Each login's latest read, one that found no login too: forgotten, a
+  // slower read from before its deletion would bring it back
+  private readonly held = new Map<string, HeldVersion>();
+  // How many reads started, which numbers them
+  private reads = 0;
   private readonly listeners = new Set<AccessChangeListener>();
 
   constructor(
@@ -84,11 +95,11 @@ export class AccessVersions {
     userId: string,
     version: number,
   ): TE.TaskEither<Error, boolean> =>
-    this.held.get(userId) === version
+    this.holds(userId, version)
       ? TE.right(true)
       : FPF.pipe(
           this.hold([userId]),
-          TE.map(() => this.held.get(userId) === version),
+          TE.map(() => this.holds(userId, version)),
         );
 
   /**
@@ -135,17 +146,28 @@ export class AccessVersions {
    * at their next request. A write that ends the sessions but its own
    * (a new password answering new tokens) calls `ended` with `except`
    * instead, which closes the other sessions' sockets. */
-  hold = (userIds: readonly string[]): TE.TaskEither<Error, void> =>
-    FPF.pipe(
-      this.store.versionsOf(userIds),
-      TE.map((versions) => {
-        for (const userId of userIds) {
-          const version = versions.get(userId);
-          if (version === undefined) this.held.delete(userId);
-          else this.held.set(userId, version);
-        }
-      }),
-    );
+  hold =
+    (userIds: readonly string[]): TE.TaskEither<Error, void> =>
+    () => {
+      // Numbered as it starts. A read started before another may answer
+      // after it with what a write has replaced since: for each login, what
+      // the later one found stays. By their order and not the higher
+      // version: a deleted login has none to compare, and a database
+      // restored to lower versions is followed
+      const read = (this.reads += 1);
+      return FPF.pipe(
+        this.store.versionsOf(userIds),
+        TE.map((versions) => {
+          for (const userId of userIds) {
+            if ((this.held.get(userId)?.read ?? 0) < read)
+              this.held.set(userId, { read, version: versions.get(userId) });
+          }
+        }),
+      )();
+    };
+
+  private holds = (userId: string, version: number): boolean =>
+    this.held.get(userId)?.version === version;
 
   // Held, then announced, then heard: an app's announcement reaches the
   // tabs before their sockets close, and the sockets close even when it
