@@ -79,7 +79,7 @@ describe("PermissionGuard", () => {
 
     expect(run()).toBe(home);
     expect(router.parseUrl).toHaveBeenCalledWith(defaultRolePage(ROLE.ADMIN));
-    expect(credentialsService.clearCredentials).not.toHaveBeenCalled();
+    expect(credentialsService.end).not.toHaveBeenCalled();
   });
 
   it("should send a role to its home without the permissions", () => {
@@ -119,7 +119,7 @@ describe("PermissionGuard", () => {
       credentialsService.hasRole.mockReturnValueOnce(false);
 
       expect(run()).toBe(login);
-      expect(credentialsService.clearCredentials).toHaveBeenCalled();
+      expect(credentialsService.end).toHaveBeenCalled();
       expect(router.createUrlTree).toHaveBeenCalledWith(["/login"], {
         queryParams: { redirect: url },
       });

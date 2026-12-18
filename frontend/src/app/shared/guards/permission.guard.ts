@@ -58,6 +58,6 @@ function refused(
   }
   // No usable session: ended, so the login page (alreadyLoggedCheckGuard)
   // doesn't send it back
-  credentials.clearCredentials();
+  credentials.end();
   return router.createUrlTree(["/login"], { queryParams: { redirect: url } });
 }

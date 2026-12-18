@@ -10,7 +10,6 @@ import {
 } from "@angular/common/http/testing";
 import { Router } from "@angular/router";
 import { Credentials, ROLE } from "@app/models/credentials.entity";
-import { AuthenticationService } from "@app/services/authentication.service";
 import { CredentialsService } from "@app/services/credentials.service";
 import { apiInterceptors } from "@app/shared/interceptors/apiInterceptors";
 import { Logger, LogLevel, retryDelayMs } from "@elvis8899/kit-angular";
@@ -35,7 +34,7 @@ describe("apiInterceptors", () => {
     user: { id: "id", name: "name", email: "email", role: ROLE.CLIENT },
   };
   const createContext = createInjectionContextFactory({
-    mocks: [TranslateService, Router, AuthenticationService],
+    mocks: [TranslateService, Router],
     providers: [
       provideHttpClient(withInterceptors(apiInterceptors)),
       provideHttpClientTesting(),
@@ -59,14 +58,14 @@ describe("apiInterceptors", () => {
     client.put(url, {}).subscribe({ error: (error) => (failure = error) });
 
   it("Should send the token and the language, the default one before one is in use", () => {
-    spectator.inject(CredentialsService).setCredentials(credentials);
+    spectator.inject(CredentialsService).enter(credentials);
     send();
     const sent = http.expectOne("/v1/users");
     sent.flush({});
     expect(sent.request.headers.get("Authorization")).toBe("Bearer old");
     expect(sent.request.headers.get("Accept-Language")).toBe("pt");
 
-    spectator.inject(CredentialsService).clearCredentials();
+    spectator.inject(CredentialsService).end();
     spectator.inject(TranslateService).getCurrentLang.mockReturnValue(null);
     send();
     const again = http.expectOne("/v1/users");
@@ -118,17 +117,14 @@ describe("apiInterceptors", () => {
         { message: "Unauthorized" },
         { status: HttpStatusCode.Unauthorized, statusText: "Unauthorized" },
       );
-    expect(
-      spectator.inject(AuthenticationService).refresh,
-    ).not.toHaveBeenCalled();
     expect(spectator.inject(Router).navigate).toHaveBeenCalledWith(["/login"]);
   });
 
   it("Should refresh the tokens and send the request again on a 401", () => {
-    spectator.inject(CredentialsService).setCredentials(credentials);
-    spectator
-      .inject(AuthenticationService)
-      .refresh.mockReturnValue(of({ ...credentials, accessToken: "new" }));
+    spectator.inject(CredentialsService).enter(credentials);
+    vi.spyOn(spectator.inject(CredentialsService), "refresh").mockReturnValue(
+      of({ ...credentials, accessToken: "new" }),
+    );
     send();
     http
       .expectOne("/v1/users")
@@ -146,7 +142,7 @@ describe("apiInterceptors", () => {
   });
 
   it("Should forget the login when the session ends", () => {
-    spectator.inject(CredentialsService).setCredentials(credentials);
+    spectator.inject(CredentialsService).enter(credentials);
     send();
     http
       .expectOne("/v1/users")
@@ -159,10 +155,10 @@ describe("apiInterceptors", () => {
   });
 
   it("Should go home, still logged in, when a changed access no longer opens what was asked", () => {
-    spectator.inject(CredentialsService).setCredentials(credentials);
-    spectator
-      .inject(AuthenticationService)
-      .refresh.mockReturnValue(of({ ...credentials, accessToken: "new" }));
+    spectator.inject(CredentialsService).enter(credentials);
+    vi.spyOn(spectator.inject(CredentialsService), "refresh").mockReturnValue(
+      of({ ...credentials, accessToken: "new" }),
+    );
     send();
     http
       .expectOne("/v1/users")

@@ -1,78 +1,42 @@
-import { Injectable, signal } from "@angular/core";
+import { inject, Injectable } from "@angular/core";
 import {
+  appPermissionsSetting,
   Credentials,
   PERMISSIONS,
   ROLE,
-  appPermissionsSetting,
 } from "@app/models/credentials.entity";
+import { ApiService, BrowserLogin } from "@elvis8899/kit-angular";
 import { UserRole } from "@library/contracts";
-
-const credentialsKey = "credentials";
 
 const roles: readonly string[] = Object.values(UserRole);
 
-/** Stored credentials, when they are a login's answer with one of the
- * API's roles. */
-function readable(saved: string): Credentials | null {
-  try {
-    const credentials = JSON.parse(saved) as Partial<Credentials> | null;
-    return typeof credentials?.accessToken === "string" &&
-      roles.includes(credentials.user?.role ?? "")
-      ? (credentials as Credentials)
-      : null;
-  } catch {
-    return null;
-  }
-}
+/** The stored login as this app's: a login's answer with one of the API's
+ * roles. Another app's on the same address, or an old version's, would pass
+ * no guard, and the guards would send each other the account forever. */
+const readCredentials = (stored: object): Credentials | null =>
+  roles.includes((stored as Partial<Credentials>).user?.role ?? "")
+    ? (stored as Credentials)
+    : null;
 
 /**
- * Provides storage for authentication credentials.
- * The Credentials interface should be replaced with proper implementation.
+ * This browser's login (the kit's `BrowserLogin`: one for every tab, and
+ * one refresh at a time) and what the screens ask of its account.
  */
 @Injectable({
   providedIn: "root",
 })
-export class CredentialsService {
-  // A signal, so templates and computeds reading the user update when it
-  // changes, also from another tab
-  private readonly _credentials = signal<Credentials | null>(null);
+export class CredentialsService extends BrowserLogin<Credentials> {
   constructor() {
-    this.refresh();
-    // Another tab logged in, refreshed the tokens or logged out: refresh
-    // tokens are single-use, so this tab must not keep using an old one
-    window.addEventListener("storage", (event) => {
-      if (event.key === credentialsKey || event.key === null) {
-        this.refresh();
-      }
+    super({
+      read: readCredentials,
+      accountOf: ({ user }) => user.id,
+      refresh: (refreshToken) =>
+        inject(ApiService).post(
+          "refresh",
+          { body: { refreshToken } },
+          { headers: { noauth: "true" } },
+        ),
     });
-  }
-
-  refresh() {
-    this._credentials.set(
-      this.getSavedCredentials(false) ?? this.getSavedCredentials(),
-    );
-  }
-
-  getSavedCredentials(remember = true): Credentials | null {
-    const storage = remember ? localStorage : sessionStorage;
-    const savedCredentials = storage.getItem(credentialsKey);
-    if (!savedCredentials) {
-      return null;
-    }
-    const credentials = readable(savedCredentials);
-    // Not this app's login (another app on the same address, an old
-    // version's): as a session, its role would pass no guard, and the
-    // guards would send each other the account forever
-    if (!credentials) {
-      storage.removeItem(credentialsKey);
-    }
-    return credentials;
-  }
-
-  clearCredentials() {
-    this._credentials.set(null);
-    sessionStorage.removeItem(credentialsKey);
-    localStorage.removeItem(credentialsKey);
   }
 
   /**
@@ -80,7 +44,7 @@ export class CredentialsService {
    * @return The user credentials or null if the user is not authenticated.
    */
   get credentials(): Credentials | null {
-    return this._credentials();
+    return this.current();
   }
 
   /**
@@ -102,23 +66,6 @@ export class CredentialsService {
   userId(): string {
     return this.credentials?.user.id || "";
   }
-  /**
-   * Sets the user credentials.
-   * The credentials may be persisted across sessions by setting the `remember` parameter to true.
-   * Otherwise, the credentials are only persisted for the current session.
-   * @param credentials The user credentials.
-   * @param remember True to remember credentials across sessions.
-   */
-  setCredentials(credentials?: Credentials, remember = true) {
-    if (!credentials) {
-      this.clearCredentials();
-      return;
-    }
-    this._credentials.set(credentials);
-    const storage = remember ? localStorage : sessionStorage;
-    storage.setItem(credentialsKey, JSON.stringify(credentials));
-  }
-
   /**
    * The function `hasRole` checks if a user has any of the required roles based on their credentials.
    * @param {ROLE[]} requiredRoles - The `requiredRoles` parameter in the `hasRole` method is an array of

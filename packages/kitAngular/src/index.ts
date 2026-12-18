@@ -6,6 +6,8 @@ export * from "./utils/queryParams";
 // The interceptors
 export * from "./interceptors/authInterceptor";
 export * from "./interceptors/errorInterceptor";
+// This browser's login
+export * from "./session/browserLogin";
 // Screens' building blocks
 export * from "./directives/authSrc.directive";
 export * from "./directives/cellDef.directive";

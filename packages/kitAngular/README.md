@@ -78,37 +78,75 @@ provideHttpClient(
 // What the error interceptor asks of the app's session; the kit decides when
 @Injectable({ providedIn: "root" })
 export class AppSession extends SessionRecovery {
-  private readonly _credentials = inject(CredentialsService);
-  private readonly _authentication = inject(AuthenticationService);
   private readonly _router = inject(Router);
   private readonly _passwordChange = inject(PasswordChangeDialog);
+
+  // The browser's login (below), which a 401 refreshes and `end()` forgets
+  readonly login = inject(CredentialsService);
 
   // Typed as the kit's, so each key is still checked against the app's error codes
   override readonly renewals: SessionRecovery["renewals"] = {
     "auth.passwordChangeRequired": () => this._passwordChange.ask(),
   };
 
-  refresh() {
-    return this._credentials.credentials?.refreshToken ? this._authentication.refresh() : null;
-  }
-  end() {
-    this._credentials.setCredentials();
+  goToLogin() {
     void this._router.navigate(["/login"]);
   }
 }
 ```
 
-Each option and each of the session's methods runs in the interceptor's injection context, so it can `inject`.
+Each option and each of the session's methods but `goToLogin` runs in the interceptor's injection context, so it can `inject`.
 
 - `authInterceptor`: the token as `Authorization: Bearer`, the language (its first two letters) as `Accept-Language`, `Content-Language` and `lang`; a request with a `noauth` header goes as it is. A read (GET) of the same URL as one sent less than 250 ms ago (`sharedReadMs`) and still in flight shares it, so the parts of a page loading one record as it opens send one request. Asked for later, or once a write answered or failed, it goes again: a reload never gets a read sent before the change it's for, as long as the app waits longer than that after a live update before it reloads (the seed's `changeSettleMs`, 500). An app that reloads at once on a live update calls `inject(ReadsInFlight).written()` first. Writes always go (one at a time per screen is `injectSaving`'s), and the reads in flight are the injector's (`ReadsInFlight`), not the module's: a spec that builds the app's providers (an `appConfig` spec) and calls `HttpTestingController.verify()` sees the reads its startup sent in that injector, and expects or flushes them first.
 - `errorInterceptor`: the API's refusals, recovered in one order the kit owns, the app's `SessionRecovery` (its `session`) answering each step:
   1. a read (GET) lost on the way is tried again: twice with no answer, up to five times on a proxy's 502/503/504 (`retryReads: false` turns it off). With `retryRefresh: true`, a refresh (the API's `refresh`) too: only with an API that takes the refresh token it just replaced again for a while (kit-server's sessions), as elsewhere a refresh it did receive, sent again, ends the session;
   2. a coded refusal in the session's `renewals` (`"auth.passwordChangeRequired": () => passwordDialog.ask()`): its tokens, and the request once more with them. Type the override as `SessionRecovery["renewals"]`, as above: a type of its own (or none, inferred from the object) would no longer check its keys against the app's error codes;
-  3. a 401: new tokens (`refresh()`), or when the API refuses the refresh `loginAgain(request)` (a login over the page, which keeps what the screen holds; it gets the request, to skip logging out), and the request once more with them. A refusal is a 401, or another 4xx with the API's JSON. Any other failure of the refresh (no connection, a proxy's page, a 5xx even with a code, a 408 or 429) keeps the login: neither `loginAgain` nor `end()` is called, the request fails with the refresh's error (`unknownError()`, or the API's), not with its own 401, and the next request refreshes again. So `refresh()` passes its request's error on as it came, not wrapped; an error of the app's own (no refresh token, another tab logged out) counts as the session's end;
-  4. the request sent again isn't refreshed again: only a renewal its refusal asks for is answered; and after a 401 with the session's `accessChangedCode` (`"auth.accessChanged"`, kit-server's sessions), a guard's 403 calls `lostAccess()` (home, and the error the request fails with) instead of ending the session. After any other 401 a guard's 403 still ends it;
+  3. a 401, for a token another request or tab replaced while this one was on its way: the request once more with the stored token, no refresh. For the login's own token: new tokens (the login's `refresh`), or when the API refuses the refresh `loginAgain(request)` (a login over the page, which keeps what the screen holds; it gets the request, to skip logging out), and the request once more with them. A refusal is a 401, or another 4xx with the API's JSON. Any other failure of the refresh (no connection, a proxy's page, a 5xx even with a code, a 408 or 429) keeps the login: neither `loginAgain` nor `end()` is called, the request fails with the refresh's error (`unknownError()`, or the API's), not with its own 401, and the next request refreshes again;
+  4. the request sent again after a refresh isn't refreshed again: only a renewal its refusal asks for is answered; and after a 401 with the session's `accessChangedCode` (`"auth.accessChanged"`, kit-server's sessions), a guard's 403 calls `lostAccess()` (home, and the error the request fails with) instead of ending the session. After any other 401 a guard's 403 still ends it;
   5. what's left fails: a 401, or a 403 without a `code` (a guard's), ends the session (`end()`), but on login and refresh (`isAuthRequest`: by default the API's own, `API_URL` + `/login` and `/refresh` exactly, so a route like `users/me/login` refreshes as any other), whose callers decide; the caller gets the API's error with its `messages` in `language`, else `fallbackLanguage` (`inLanguage`), else as it came, or as `errorOf` makes it for an app that writes its texts itself (`errors.<code>`), and `unknownError()` for an answer that isn't the API's JSON.
 
-  A session answers only `refresh` and `end`; the rest is optional, and left out keeps the session's end: no login again, no renewals, a guard's 403 always ending it. `readRetries`, `restartRetries` and `retryDelayMs` are the retries' numbers, for specs that wait through them.
+  A session answers only `login` and `goToLogin`; the rest is optional, and left out keeps the session's end: no login again, no renewals, a guard's 403 always ending it. `readRetries`, `restartRetries` and `retryDelayMs` are the retries' numbers, for specs that wait through them.
+
+## This browser's login
+
+`BrowserLogin<L>` owns the stored login's life: one for every tab, in `localStorage`. The app extends it with how its login is read and refreshed, and adds what its screens ask of the account (roles, permissions):
+
+```ts
+@Injectable({ providedIn: "root" })
+export class CredentialsService extends BrowserLogin<Credentials> {
+  constructor() {
+    super({
+      // The stored JSON as this app's login, or null (another app's on the same address), which drops it
+      read: (stored) => (isCredentials(stored) ? stored : null),
+      accountOf: ({ user }) => user.id,
+      // In the login's injection context
+      refresh: (refreshToken) => inject(ApiService).post("refresh", { body: { refreshToken } }, { headers: { noauth: "true" } }),
+      // key: "credentials" unless given
+    });
+    // What ends with a login, whichever way it ends
+    const push = inject(SwPush, { optional: true });
+    this.onEnd(() => (push?.isEnabled ? push.unsubscribe() : undefined));
+  }
+
+  allows = (rule: AccessRule) => allows(this.current()?.user.permissions ?? [], rule);
+}
+
+// A login's answer, a link's, or the new tokens of a changed password
+login(request: LoginRequest) {
+  return this._api.post("login", { body: request }).pipe(switchMap((login) => this._credentials.enter(login)));
+}
+```
+
+- `current`: a signal, the login this tab works with, or null.
+- `enter(login, page?)`: this browser's login is now this one, stored at once. It answers the login. Over another account's, what that one held ends first (two seconds at most), the app is loaded anew at `page` (else where the tab is) and it never answers: the screens, and the requests waiting to go again, are the other person's. So a link that logs someone in passes the page it opens, and navigates by itself only when answered.
+- `end()`: none from now on. The app then goes to its login page, unless it answers false: another account logged in meanwhile in another tab, whose login stays, and this tab is loading anew. The interceptor ends a session through `SessionRecovery.end()`, which does both; so does a socket whose refresh the API refused.
+- `onEnd(task)`: what ends with a login, run by the tab that ended or replaced it, on every path. Each service that keeps something of the person's says so itself (`login.onEnd(() => this._rights.set(undefined))`); what must end though no screen used it (a push subscription) goes in the app's login or an app initializer.
+- `refresh(refused?)`: new tokens, one request at a time in this tab and among the tabs (the Web Locks API). Give it the access token the API refused, as the interceptor does and a socket should with the one its handshake sent: if it was replaced since, the stored login answers. Without it, the tokens are always new (the API said the access changed). `replaced(refused)` is that check alone.
+- `update(change)`: changes what's stored of the same account.
+
+The other tabs hear of it through the storage: the same account's tokens (a refresh, the person logging in again) reach them, their screens as they were; a login that ended or became another account's makes them load the app anew, so one person's screen never works with another's tokens.
+
+A spec can't load its page: give the app's test setup `{ provide: LOAD_APP, useValue: () => undefined }`, and a spec that checks it a `vi.fn()`. Two tabs are two injectors over the same storage, told with `window.dispatchEvent(new StorageEvent("storage", { key: "credentials" }))`.
 
 ## Screens' building blocks
 

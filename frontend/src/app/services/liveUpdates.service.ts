@@ -4,9 +4,9 @@ import {
   inject,
   Injectable,
   InjectionToken,
+  untracked,
 } from "@angular/core";
 import { AppSession } from "@app/services/appSession.service";
-import { AuthenticationService } from "@app/services/authentication.service";
 import { CredentialsService } from "@app/services/credentials.service";
 import { isApiRefusal } from "@elvis8899/kit-angular";
 import {
@@ -55,12 +55,13 @@ export const LIVE_UPDATES_SOCKET = new InjectionToken<Socket<LiveUpdateEvents>>(
 export class LiveUpdatesService {
   private readonly _socket = inject(LIVE_UPDATES_SOCKET);
   private readonly _credentials = inject(CredentialsService);
-  private readonly _authentication = inject(AuthenticationService);
   private readonly _session = inject(AppSession);
   private readonly _changes = new Subject<ResourceChange>();
   private readonly _reconnected = new Subject<void>();
   private _connectedBefore = false;
   private _refreshTried = false;
+  // The access token the last handshake sent
+  private _handshakeToken: string | undefined;
 
   // Refreshed tokens keep the session; another user or role starts a new one
   private readonly _login = computed(() => {
@@ -70,8 +71,14 @@ export class LiveUpdatesService {
 
   constructor() {
     // Read on every (re)connection, so it sends the current access token
-    this._socket.auth = (cb) =>
-      cb({ token: this._credentials.credentials?.accessToken });
+    // (untracked: a connect the login's effect starts doesn't make the
+    // effect follow the token)
+    this._socket.auth = (cb) => {
+      this._handshakeToken = untracked(
+        () => this._credentials.credentials?.accessToken,
+      );
+      cb({ token: this._handshakeToken });
+    };
     this._socket.on(RESOURCE_CHANGED, (change) => this._changes.next(change));
     this._socket.on("connect", () => {
       this._refreshTried = false;
@@ -118,18 +125,19 @@ export class LiveUpdatesService {
   }
 
   // A refused handshake isn't retried by Socket.IO. The access token may
-  // have expired: refresh it once, then connect again
+  // have expired: refresh it once, then connect again; one already replaced
+  // since the handshake sent it isn't refreshed again
   private _onConnectError(error: Error) {
     if (error.message !== "Unauthorized" || this._refreshTried) return;
     this._refreshTried = true;
-    this._refreshAndConnect();
+    this._refreshAndConnect(this._handshakeToken);
   }
 
   // The API refusing the refresh (an API error, with its code) means the
   // session ended: the login page, and no socket until the next login. A
   // refresh that didn't reach it is left to the HTTP requests
-  private _refreshAndConnect() {
-    this._authentication.refresh().subscribe({
+  private _refreshAndConnect(refused?: string) {
+    this._credentials.refresh(refused).subscribe({
       next: () => this._socket.connect(),
       error: (error: unknown) => {
         if (isApiRefusal(error)) this._session.end();

@@ -3,35 +3,16 @@ import { Credentials } from "@app/models/credentials.entity";
 import { CredentialsService } from "@app/services/credentials.service";
 import { ApiService } from "@elvis8899/kit-angular";
 import type { ChangePasswordRequest } from "@library/contracts";
-import {
-  catchError,
-  defer,
-  finalize,
-  firstValueFrom,
-  map,
-  Observable,
-  of,
-  shareReplay,
-  throwError,
-} from "rxjs";
-
-const refreshLockName = "auth-refresh";
-
-// Runs the task while holding a lock shared by every tab of the app (Web
-// Locks API), or directly where the API is unavailable
-const withRefreshLock = <T>(task: () => Promise<T>): Promise<T> =>
-  navigator.locks ? navigator.locks.request(refreshLockName, task) : task();
+import { catchError, map, Observable, of, switchMap } from "rxjs";
 
 export interface LoginContext {
   email: string;
   password: string;
-  remember?: boolean;
-  isMobile?: boolean;
 }
 
 /**
- * Provides a base for authentication workflow.
- * The login/logout methods should be replaced with proper implementation.
+ * Logs the user in and out: the API's requests, and this browser's login
+ * (`CredentialsService`) after each.
  */
 @Injectable({
   providedIn: "root",
@@ -39,7 +20,6 @@ export interface LoginContext {
 export class AuthenticationService {
   private readonly _api = inject(ApiService);
   private readonly _credentialsService = inject(CredentialsService);
-  private _refreshInFlight$: Observable<Credentials> | null = null;
 
   /**
    * Authenticates the user.
@@ -47,53 +27,11 @@ export class AuthenticationService {
    * @return The user credentials.
    */
   login(context: LoginContext): Observable<Credentials> {
-    return this._api.post("login", { body: context }).pipe(
-      map((credentials) => {
-        this._credentialsService.setCredentials(credentials);
-        return credentials;
-      }),
-    );
-  }
-
-  /**
-   * Gets new tokens using the stored refresh token.
-   * Refresh tokens are single-use, so concurrent calls share a single request,
-   * and tabs take turns: a tab that waited reuses the tokens another tab got.
-   * @return The new user credentials.
-   */
-  refresh(): Observable<Credentials> {
-    const refreshToken = this._credentialsService.credentials?.refreshToken;
-    if (!refreshToken) {
-      return throwError(() => new Error("No refresh token"));
-    }
-    this._refreshInFlight$ ??= defer(() =>
-      withRefreshLock(() => this.refreshOnce(refreshToken)),
-    ).pipe(
-      finalize(() => (this._refreshInFlight$ = null)),
-      shareReplay(1),
-    );
-    return this._refreshInFlight$;
-  }
-
-  private async refreshOnce(refreshToken: string): Promise<Credentials> {
-    // Another tab may have refreshed while this one waited for the lock
-    this._credentialsService.refresh();
-    const stored = this._credentialsService.credentials;
-    if (stored?.refreshToken !== refreshToken) {
-      if (!stored) {
-        throw new Error("Logged out");
-      }
-      return stored;
-    }
-    const credentials = await firstValueFrom(
-      this._api.post(
-        "refresh",
-        { body: { refreshToken } },
-        { headers: { noauth: "true" } },
-      ),
-    );
-    this._credentialsService.setCredentials(credentials);
-    return credentials;
+    return this._api
+      .post("login", { body: context })
+      .pipe(
+        switchMap((credentials) => this._credentialsService.enter(credentials)),
+      );
   }
 
   /**
@@ -104,12 +42,11 @@ export class AuthenticationService {
    * @return The new user credentials.
    */
   changePassword(change: ChangePasswordRequest): Observable<Credentials> {
-    return this._api.put("users/me/password", { body: change }).pipe(
-      map((credentials) => {
-        this._credentialsService.setCredentials(credentials);
-        return credentials;
-      }),
-    );
+    return this._api
+      .put("users/me/password", { body: change })
+      .pipe(
+        switchMap((credentials) => this._credentialsService.enter(credentials)),
+      );
   }
 
   /**
@@ -124,7 +61,7 @@ export class AuthenticationService {
       : of(undefined);
     return revoke$.pipe(
       map(() => {
-        this._credentialsService.clearCredentials();
+        this._credentialsService.end();
         return true;
       }),
     );

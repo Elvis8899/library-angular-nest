@@ -1,7 +1,6 @@
 import { ApplicationRef } from "@angular/core";
 import { Credentials, ROLE } from "@app/models/credentials.entity";
 import { AppSession } from "@app/services/appSession.service";
-import { AuthenticationService } from "@app/services/authentication.service";
 import { CredentialsService } from "@app/services/credentials.service";
 import {
   LIVE_UPDATES_SOCKET,
@@ -30,7 +29,7 @@ const credentialsOf = (
 describe("LiveUpdatesService", () => {
   let spectator: SpectatorService<LiveUpdatesService>;
   let socket: FakeSocket;
-  const refresh = vi.fn();
+  const refresh = vi.fn<CredentialsService["refresh"]>();
   const end = vi.fn();
   const createService = createServiceFactory({
     service: LiveUpdatesService,
@@ -39,7 +38,6 @@ describe("LiveUpdatesService", () => {
         provide: LIVE_UPDATES_SOCKET,
         useFactory: () => (socket = new FakeSocket()),
       },
-      { provide: AuthenticationService, useValue: { refresh } },
       { provide: AppSession, useValue: { end } },
     ],
   });
@@ -50,6 +48,7 @@ describe("LiveUpdatesService", () => {
   const start = (logged: Credentials | null = credentialsOf("ana")) => {
     if (logged) localStorage.setItem("credentials", JSON.stringify(logged));
     spectator = createService();
+    vi.spyOn(credentials(), "refresh").mockImplementation(refresh);
     tick();
   };
   const collect = (resource: RESOURCE) => {
@@ -70,7 +69,7 @@ describe("LiveUpdatesService", () => {
     expect(socket.connect).toHaveBeenCalledTimes(1);
     expect(socket.token()).toBe("access-ana");
 
-    credentials().setCredentials(credentialsOf("ana", "access-2"));
+    credentials().enter(credentialsOf("ana", "access-2"));
     tick();
     expect(socket.token()).toBe("access-2");
     // The same session: refreshed tokens don't reconnect
@@ -82,11 +81,11 @@ describe("LiveUpdatesService", () => {
     expect(socket.connect).not.toHaveBeenCalled();
     expect(socket.token()).toBeUndefined();
 
-    credentials().setCredentials(credentialsOf("ana"));
+    credentials().enter(credentialsOf("ana"));
     tick();
     expect(socket.connected).toBe(true);
 
-    credentials().clearCredentials();
+    credentials().end();
     tick();
     expect(socket.connected).toBe(false);
     expect(socket.connect).toHaveBeenCalledTimes(1);
@@ -95,9 +94,10 @@ describe("LiveUpdatesService", () => {
   it("Should reconnect as another user or role, which joins other rooms", () => {
     start();
 
-    credentials().setCredentials(credentialsOf("bia"));
+    credentials().end();
+    credentials().enter(credentialsOf("bia"));
     tick();
-    credentials().setCredentials(credentialsOf("bia", "x", ROLE.CLIENT));
+    credentials().enter(credentialsOf("bia", "x", ROLE.CLIENT));
     tick();
 
     expect(socket.disconnect).toHaveBeenCalledTimes(3);
@@ -106,7 +106,7 @@ describe("LiveUpdatesService", () => {
 
   it("Should connect again with the stored tokens when asked, after a new password", () => {
     start();
-    credentials().setCredentials(credentialsOf("ana", "access-new"));
+    credentials().enter(credentialsOf("ana", "access-new"));
     tick();
 
     spectator.service.reconnect();
@@ -160,7 +160,7 @@ describe("LiveUpdatesService", () => {
     start(null);
     socket.refuseNext("Unauthorized");
 
-    credentials().setCredentials(credentialsOf("ana"));
+    credentials().enter(credentialsOf("ana"));
     tick();
 
     expect(refresh).toHaveBeenCalledTimes(1);
@@ -174,7 +174,7 @@ describe("LiveUpdatesService", () => {
     // Refused again with the refreshed token
     socket.refuseNext("Unauthorized", "Unauthorized");
 
-    credentials().setCredentials(credentialsOf("ana"));
+    credentials().enter(credentialsOf("ana"));
     tick();
 
     expect(refresh).toHaveBeenCalledTimes(1);
