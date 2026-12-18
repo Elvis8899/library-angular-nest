@@ -19,6 +19,7 @@ describe("The package's entry", () => {
         "attemptLimit",
         "bind",
         "bindRoutes",
+        "csvFile",
         "dayStartIn",
         "defineModule",
         "domainError",

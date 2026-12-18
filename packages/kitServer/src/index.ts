@@ -197,6 +197,9 @@ export {
   unknownException,
 } from "./database/unknownException.js";
 
+// Files
+export { csvDay, csvFile, type CsvCell, type CsvNumber } from "./files/csv.js";
+
 // Infrastructure
 export { Clock, SystemClock } from "./clock/clock.js";
 export { clockProviders } from "./clock/clock.providers.js";

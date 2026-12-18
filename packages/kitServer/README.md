@@ -24,7 +24,7 @@ Part of the `@elvis8899/kit-*` packages, which share one version number (see [`p
 
 The OpenAPI document's fixed texts (an error body's fields, a file's answer) are in Portuguese.
 
-The index exports only these, by what an app does: the routes' registration, the OpenAPI document's pieces and the error answers' internals are the kit's own, and change without a breaking release. What only an app's specs need is in `@elvis8899/kit-server/testing` ([Testing](#testing)), a login's tokens in `@elvis8899/kit-server/sessions` ([Sessions](#sessions)), the helpers of an app on Prisma in `@elvis8899/kit-server/prisma` ([Prisma](#prisma)), the files users upload in `@elvis8899/kit-server/storage` ([File storage](#file-storage)), Prometheus' metrics in `@elvis8899/kit-server/metrics` ([Metrics](#metrics)), and who changed what in `@elvis8899/kit-server/audit` ([Audit](#audit)).
+The index exports only these, by what an app does: the routes' registration, the OpenAPI document's pieces and the error answers' internals are the kit's own, and change without a breaking release. What only an app's specs need is in `@elvis8899/kit-server/testing` ([Testing](#testing)), a login's tokens in `@elvis8899/kit-server/sessions` ([Sessions](#sessions)), the helpers of an app on Prisma in `@elvis8899/kit-server/prisma` ([Prisma](#prisma)), the files users upload in `@elvis8899/kit-server/storage` ([File storage](#file-storage)), Prometheus' metrics in `@elvis8899/kit-server/metrics` ([Metrics](#metrics)), who changed what in `@elvis8899/kit-server/audit` ([Audit](#audit)), and PDF documents in `@elvis8899/kit-server/pdf` ([CSV and PDF](#csv-and-pdf)).
 
 ## Usage
 
@@ -317,6 +317,12 @@ factory(FileStorage, [], () => new S3FileStorage(s3BucketOf(s3Settings(process.e
 - **What a file is**: `fileTypeOf(body)` tells JPEG, PNG, WebP, GIF and PDF by their first bytes, never by the name or the type the browser sent; `cleanFileName(name, type)` takes a name's path and control characters off; `fileExtensions` has each type's. An app's own enum of them, in its contracts, has these media types as its values.
 - **The specs' buckets**: `emptyBucket(bucket)` and `deleteBucket(bucket)`, on the `S3Bucket` `s3BucketOf` gives.
 
+## CSV and PDF
+
+`csvFile(rows)` writes rows as the CSV Excel in Portuguese opens as it is: semicolons, decimals after a comma, marked as UTF-8. A cell is text, a number, `{ value, decimals: 2 }` for an amount, or null; `csvDay(day)` writes a day as 13/11/2026. Text that would run as a formula once opened (`=`, `+`, `-` or `@` first) starts with a `'`; a phone or a signed number stays as it was typed.
+
+`@elvis8899/kit-server/pdf` has `PdfRenderer`, a provider whose `render(document)` gives a PDF's bytes (a `TaskEither`) from pdfmake's definition (`PdfDocument`), in the Roboto pdfmake ships. `pdfmake` is an optional peer: the app that imports the entry installs it. Whatever a document was made from, it reads only its fonts from the disk and nothing from the network, so a logo comes in as a data URL. The documents' layouts are the app's.
+
 ## Metrics
 
 `@elvis8899/kit-server/metrics` counts and times what the API does, for Prometheus:
@@ -476,7 +482,7 @@ Run the e2e specs, read `sort -u extraFields.txt`, then for each field either le
 - **Peers**, which the app installs and configures itself, one copy shared with the kit: `fastify`, `zod`, `fp-ts` (the app writes its pipelines with the same types), `pino` and `pino-http` (`createAppLog` builds the app's log on them), `@fastify/request-context` (registered by `serveApi`, read by the app).
 - **Dependencies**, the plugins `serveApi` registers itself: `@fastify/helmet`, `@fastify/multipart`, `@fastify/rate-limit`, `@fastify/swagger`, `@fastify/swagger-ui`; `jsonwebtoken`, the sessions' (their options are the kit's own types); and `@elvis8899/kit-routes`, at the kit's version.
 - `@types/node`, for the types of `Buffer` and `node:http`'s `Server`.
-- **Optional peers**, installed only by an app that uses their entry: `@aws-sdk/client-s3` for `/storage/s3`, `prom-client` for `/metrics`.
+- **Optional peers**, installed only by an app that uses their entry: `@aws-sdk/client-s3` for `/storage/s3`, `prom-client` for `/metrics`, `pdfmake` for `/pdf`.
 - No Prisma: `/prisma` reads the shapes of Prisma's client and errors (Prisma 7 and its pg adapter), so an app on another database installs nothing for it.
 
 ## Development
