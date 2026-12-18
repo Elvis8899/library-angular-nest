@@ -19,7 +19,7 @@ import {
 } from "@elvis8899/kit-angular";
 import {
   injectCurrentLocale,
-  injectKitTexts,
+  injectTextsOf,
 } from "@elvis8899/kit-angular/i18n";
 import { TranslatePipe } from "@ngx-translate/core";
 import type { ECharts } from "echarts/core";
@@ -48,12 +48,6 @@ const readChoices = (key: string): SeriesChoices => {
   } catch {
     return {};
   }
-};
-
-const injectChartTexts = () => {
-  const { chart } = injectKitTexts();
-  if (!chart) throw new Error("app-chart needs KitTexts' chart texts");
-  return chart;
 };
 
 /**
@@ -90,7 +84,7 @@ export class ChartComponent {
   /** Its height in pixels, without the series' boxes. */
   readonly height = input(320);
 
-  protected readonly texts = injectChartTexts();
+  protected readonly texts = injectTextsOf("chart");
   private readonly _locale = injectCurrentLocale();
   // The compiler maps a function of its own to the "canvas" locator, which
   // never runs

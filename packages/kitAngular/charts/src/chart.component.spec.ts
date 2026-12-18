@@ -295,6 +295,6 @@ describe("ChartComponent without its texts", () => {
       createHost(`<app-chart [data]="data" chartId="a" />`, {
         hostProps: { data },
       }),
-    ).toThrow("app-chart needs KitTexts' chart texts");
+    ).toThrow("provideKitTexts needs chart's texts");
   });
 });

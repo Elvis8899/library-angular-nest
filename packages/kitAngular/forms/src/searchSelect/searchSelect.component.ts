@@ -34,7 +34,7 @@ import {
 } from "@elvis8899/kit-angular";
 import {
   injectCurrentLocale,
-  injectKitTexts,
+  injectTextsOf,
 } from "@elvis8899/kit-angular/i18n";
 import { TranslatePipe, TranslateService } from "@ngx-translate/core";
 import {
@@ -128,7 +128,7 @@ export class SearchSelectComponent {
   private readonly _announcer = inject(LiveAnnouncer);
   private readonly _translate = inject(TranslateService);
 
-  protected readonly texts = injectKitTexts().searchSelect;
+  protected readonly texts = injectTextsOf("searchSelect");
   private readonly _locale = injectCurrentLocale();
   // Accents and case after the letter they're on
   private readonly _collator = computed(

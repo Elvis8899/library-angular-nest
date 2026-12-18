@@ -26,7 +26,9 @@ export interface KitTexts {
   moreInfo: TextKey;
   /** A table's box a keyboard can scroll: "Table: scroll for more". */
   scrollableTable: TextKey;
-  searchSelect: {
+  /** What `app-search-select` and `app-person-select` say; an app without
+   * them leaves it out. */
+  searchSelect?: {
     /** The search at the top of the list: "Type to filter". */
     search: TextKey;
     /** Said to a screen reader as it filters; takes `count`. */
@@ -85,3 +87,12 @@ export const provideKitTexts = (texts: KitTexts): EnvironmentProviders =>
 
 /** The keys the app gave (`provideKitTexts`). */
 export const injectKitTexts = (): KitTexts => inject(KIT_TEXTS);
+
+/** Those of a piece an app may not use, which it can't show without. */
+export const injectTextsOf = <Piece extends "chart" | "searchSelect">(
+  piece: Piece,
+): NonNullable<KitTexts[Piece]> => {
+  const texts = injectKitTexts()[piece];
+  if (!texts) throw new Error(`provideKitTexts needs ${piece}'s texts`);
+  return texts;
+};
