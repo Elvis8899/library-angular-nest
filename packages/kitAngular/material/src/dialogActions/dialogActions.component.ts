@@ -14,9 +14,9 @@ import {
   MatDialogRef,
 } from "@angular/material/dialog";
 import type { TextKey } from "@elvis8899/kit-angular";
+import { BusyDirective } from "@elvis8899/kit-angular/busy";
 import { injectKitTexts } from "@elvis8899/kit-angular/i18n";
 import { TranslatePipe } from "@ngx-translate/core";
-import { BusyDirective } from "../busy.directive";
 
 /**
  * A dialog's Cancel and primary button, the spinner on it while `busy`.

@@ -20,6 +20,7 @@
     "types": [],
     "paths": {
       "@elvis8899/kit-angular": ["./src/index.ts"],
+      "@elvis8899/kit-angular/busy": ["./busy/src/index.ts"],
       "@elvis8899/kit-angular/charts": ["./charts/src/index.ts"],
       "@elvis8899/kit-angular/dialogs": ["./dialogs/src/index.ts"],
       "@elvis8899/kit-angular/files": ["./files/src/index.ts"],
@@ -41,6 +42,7 @@
   },
   "include": [
     "src",
+    "busy/src",
     "charts/src",
     "dialogs/src",
     "files/src",

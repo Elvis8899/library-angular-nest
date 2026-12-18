@@ -21,6 +21,10 @@
       "types": "./dist/types/elvis8899-kit-angular.d.ts",
       "default": "./dist/fesm2022/elvis8899-kit-angular.mjs"
     },
+    "./busy": {
+      "types": "./dist/types/elvis8899-kit-angular-busy.d.ts",
+      "default": "./dist/fesm2022/elvis8899-kit-angular-busy.mjs"
+    },
     "./charts": {
       "types": "./dist/types/elvis8899-kit-angular-charts.d.ts",
       "default": "./dist/fesm2022/elvis8899-kit-angular-charts.mjs"
@@ -74,8 +78,8 @@
     "watch": "ng build --watch",
     "typecheck": "tsc -p tsconfig.spec.json --noEmit",
     "test": "ng test",
-    "format": "prettier --write src charts dialogs files forms i18n material notifications paginator table xlsx styles README.md",
-    "format:check": "prettier --check src charts dialogs files forms i18n material notifications paginator table xlsx styles README.md",
+    "format": "prettier --write src busy charts dialogs files forms i18n material notifications paginator table xlsx styles README.md",
+    "format:check": "prettier --check src busy charts dialogs files forms i18n material notifications paginator table xlsx styles README.md",
     "prepack": "ng build"
   },
   "peerDependencies": {

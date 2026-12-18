@@ -23,6 +23,7 @@
             "tsConfig": "tsconfig.spec.json",
             "include": [
               "src/**/*.spec.ts",
+              "busy/**/*.spec.ts",
               "dialogs/**/*.spec.ts",
               "forms/**/*.spec.ts",
               "i18n/**/*.spec.ts",
@@ -39,6 +40,7 @@
             "coverageReporters": ["text-summary", "lcov"],
             "coverageInclude": [
               "src/**/*.ts",
+              "busy/src/**/*.ts",
               "dialogs/src/**/*.ts",
               "forms/src/**/*.ts",
               "i18n/src/**/*.ts",
@@ -53,6 +55,7 @@
             "coverageExclude": [
               "src/testing/**",
               "src/index.ts",
+              "busy/src/index.ts",
               "dialogs/src/index.ts",
               "forms/src/index.ts",
               "i18n/src/index.ts",

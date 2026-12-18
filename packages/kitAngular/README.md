@@ -12,6 +12,7 @@ Peers: `@angular/core`, `@angular/common`, `@angular/router`, `@angular/cdk`, `r
 | ------------ | ----------------------------------------------------------------------------------- |
 | (main)       | Calling the API, the login, a screen's data: neither Material nor the translations. |
 | `/i18n`      | The app's texts and numbers.                                                        |
+| `/busy`      | A button's spinner, for what's in the first bundle.                                 |
 | `/material`  | The page's header, hints, menus, load states, buttons.                              |
 | `/dialogs`   | Dialogs, confirmations, changes not saved.                                          |
 | `/forms`     | Form cards and fields.                                                              |
@@ -22,7 +23,7 @@ Peers: `@angular/core`, `@angular/common`, `@angular/router`, `@angular/cdk`, `r
 | `/charts`    | Charts (`echarts`).                                                                 |
 | `/styles`    | Sass: the classes the tables are drawn with.                                        |
 
-Each is a file of its own because the app's config imports some of them: what it imports is in the first page's bundle, the whole entry's Material with it. So the config takes only from the main one, `/i18n`, `/dialogs` and `/paginator`.
+Each is a file of its own because the app's config imports some of them: what it imports is in the first page's bundle, the whole entry's Material with it. So the config takes only from the main one, `/i18n`, `/dialogs` and `/paginator`, and a component in the first bundle its buttons' spinner from `/busy`.
 
 Part of the `@elvis8899/kit-*` packages, which share one version number (see [`packages/README.md`](../README.md)).
 
@@ -301,25 +302,25 @@ interface ApiRegister {
 
 ## Screens' building blocks
 
-| Export                                                |                                                                                                                                                                                                             |
-| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `injectSaving(log)`                                   | A save's requests, one at a time, a signal true meanwhile; a failure logged and its message shown through `ErrorNotifier`, unless `refused` takes it.                                                       |
-| `ErrorNotifier`                                       | Where failures' messages go: the app provides it, `{ provide: ErrorNotifier, useExisting: NotificationService }` (a class with `errorMessage(message)`).                                                    |
-| `reportError(log, notify)`, `orNull(log, notify?)`    | A failed request logged and shown; a load that fails as null.                                                                                                                                               |
-| `isApiRefusal(error)`                                 | The error is the API's refusal (its body, with a `code`), not a request that never reached it or that it failed to answer (a 5xx, coded or not): a refresh it refused ends the session, a lost one may not. |
-| `isChangedMeanwhile(error)`                           | The API refused a write because another save got there first (kit-server's `changedMeanwhileError`): reload before trying again.                                                                            |
-| `Logger`, `LogLevel`                                  | A console logger by source; `Logger.enableProductionMode()` keeps warnings and errors; `Logger.outputs` for more outputs.                                                                                   |
-| `img[appAuthSrc]`                                     | `AuthSrcDirective`: an image behind the token, loaded through the interceptors and shown from an object URL, `fallback` meanwhile or when it fails.                                                         |
-| `objectUrlOf(blob)`                                   | A blob signal's object URL, freed when it changes and when the component goes.                                                                                                                              |
-| `*matCellDef="let row; dataSource: data"`             | `CellDefDirective`: a mat-table cell's row typed from the table's data.                                                                                                                                     |
-| `[appTemplateContext]`, `templateContext<C>()`        | `TemplateContextDirective`: an `<ng-template>`'s `let-` variables typed.                                                                                                                                    |
-| `injectIsSmallScreen()`, `smallScreenQuery`           | Whether the window is narrower than 768px, following resizes.                                                                                                                                               |
-| `injectListLimit(max)`, `provideListLimit(n)`         | How many rows a long list draws; a spec lowers it for every list.                                                                                                                                           |
-| `offered(entries, chosen)`                            | What a picker offers: the active entries plus those already chosen.                                                                                                                                         |
-| `startFrom(record)`                                   | A form's starting values from the record it edits, or blanks.                                                                                                                                               |
-| `pastedRows(text)`                                    | Rows pasted from a spreadsheet.                                                                                                                                                                             |
-| `ExplicitRouteReuseStrategy`                          | Reuses a route's component when its config or component is the same.                                                                                                                                        |
-| `button[appBusy]` (`@elvis8899/kit-angular/material`) | `BusyDirective`: a Material spinner over a button's label while its request runs.                                                                                                                           |
+| Export                                             |                                                                                                                                                                                                             |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `injectSaving(log)`                                | A save's requests, one at a time, a signal true meanwhile; a failure logged and its message shown through `ErrorNotifier`, unless `refused` takes it.                                                       |
+| `ErrorNotifier`                                    | Where failures' messages go: the app provides it, `{ provide: ErrorNotifier, useExisting: NotificationService }` (a class with `errorMessage(message)`).                                                    |
+| `reportError(log, notify)`, `orNull(log, notify?)` | A failed request logged and shown; a load that fails as null.                                                                                                                                               |
+| `isApiRefusal(error)`                              | The error is the API's refusal (its body, with a `code`), not a request that never reached it or that it failed to answer (a 5xx, coded or not): a refresh it refused ends the session, a lost one may not. |
+| `isChangedMeanwhile(error)`                        | The API refused a write because another save got there first (kit-server's `changedMeanwhileError`): reload before trying again.                                                                            |
+| `Logger`, `LogLevel`                               | A console logger by source; `Logger.enableProductionMode()` keeps warnings and errors; `Logger.outputs` for more outputs.                                                                                   |
+| `img[appAuthSrc]`                                  | `AuthSrcDirective`: an image behind the token, loaded through the interceptors and shown from an object URL, `fallback` meanwhile or when it fails.                                                         |
+| `objectUrlOf(blob)`                                | A blob signal's object URL, freed when it changes and when the component goes.                                                                                                                              |
+| `*matCellDef="let row; dataSource: data"`          | `CellDefDirective`: a mat-table cell's row typed from the table's data.                                                                                                                                     |
+| `[appTemplateContext]`, `templateContext<C>()`     | `TemplateContextDirective`: an `<ng-template>`'s `let-` variables typed.                                                                                                                                    |
+| `injectIsSmallScreen()`, `smallScreenQuery`        | Whether the window is narrower than 768px, following resizes.                                                                                                                                               |
+| `injectListLimit(max)`, `provideListLimit(n)`      | How many rows a long list draws; a spec lowers it for every list.                                                                                                                                           |
+| `offered(entries, chosen)`                         | What a picker offers: the active entries plus those already chosen.                                                                                                                                         |
+| `startFrom(record)`                                | A form's starting values from the record it edits, or blanks.                                                                                                                                               |
+| `pastedRows(text)`                                 | Rows pasted from a spreadsheet.                                                                                                                                                                             |
+| `ExplicitRouteReuseStrategy`                       | Reuses a route's component when its config or component is the same.                                                                                                                                        |
+| `button[appBusy]` (`@elvis8899/kit-angular/busy`)  | `BusyDirective`: a Material spinner over a button's label while its request runs. `/material` exports it too, with everything that entry holds: a dialog in the first bundle imports this one.              |
 
 The directives keep the `app` prefix the apps' templates already use.
 

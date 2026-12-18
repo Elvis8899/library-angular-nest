@@ -1,4 +1,4 @@
-export * from "./busy.directive";
+export * from "@elvis8899/kit-angular/busy";
 export * from "./dialogActions/dialogActions.component";
 export * from "./directives/hint.directive";
 export * from "./directives/loaded.directive";
