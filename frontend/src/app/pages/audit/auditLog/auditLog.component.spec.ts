@@ -10,7 +10,6 @@ import {
 } from "@app/pages/audit/audit.entity";
 import { AuditLogComponent } from "@app/pages/audit/auditLog/auditLog.component";
 import { RESOURCE } from "@app/services/liveUpdates.service";
-import { NotificationService } from "@app/services/notification.service";
 import { liveUpdatesTesting } from "@app/shared/utils/test/liveUpdates";
 import { Logger, LogLevel } from "@elvis8899/kit-angular";
 import {
@@ -18,6 +17,7 @@ import {
   createComponentFactory,
   Spectator,
 } from "@elvis8899/kit-angular-testing";
+import { NotificationService } from "@elvis8899/kit-angular/notifications";
 import { provideTranslateService } from "@ngx-translate/core";
 import { BehaviorSubject, of, throwError } from "rxjs";
 

@@ -2,8 +2,7 @@ import { Component, inject } from "@angular/core";
 import { MatButton } from "@angular/material/button";
 import { MatIcon } from "@angular/material/icon";
 import { MatMenuModule } from "@angular/material/menu";
-import { I18nService } from "@app/shared/i18n/i18n.service";
-import { injectCurrentLocale } from "@elvis8899/kit-angular/i18n";
+import { I18nService, injectCurrentLocale } from "@elvis8899/kit-angular/i18n";
 import { TranslatePipe } from "@ngx-translate/core";
 
 // Each language in its own language, so people find theirs whatever the
@@ -22,7 +21,7 @@ const languageNames: Record<string, string> = {
 export class LanguageSelectorComponent {
   private readonly _i18nService = inject(I18nService);
 
-  readonly languages = this._i18nService.supportedLanguages;
+  readonly languages = this._i18nService.languages;
   readonly currentLanguage = injectCurrentLocale();
 
   languageName(language: string | undefined): string {

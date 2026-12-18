@@ -4,8 +4,8 @@ import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { NavigationEnd, Router } from "@angular/router";
 import { SwUpdate, VersionEvent } from "@angular/service-worker";
 import { LiveUpdatesService } from "@app/services/liveUpdates.service";
-import { NotificationService } from "@app/services/notification.service";
 import { Logger } from "@elvis8899/kit-angular";
+import { NotificationService } from "@elvis8899/kit-angular/notifications";
 import { concat, fromEvent, interval, merge } from "rxjs";
 import { filter, first, map, pairwise, throttleTime } from "rxjs/operators";
 

@@ -7,10 +7,10 @@ import { MatIcon } from "@angular/material/icon";
 import { MatInput } from "@angular/material/input";
 import { AuthenticationService } from "@app/services/authentication.service";
 import { LiveUpdatesService } from "@app/services/liveUpdates.service";
-import { NotificationService } from "@app/services/notification.service";
 import { injectSaving, Logger } from "@elvis8899/kit-angular";
 import { StronglyTypedDialog } from "@elvis8899/kit-angular/dialogs";
 import { DialogActionsComponent } from "@elvis8899/kit-angular/material";
+import { NotificationService } from "@elvis8899/kit-angular/notifications";
 import { MIN_PASSWORD_LENGTH } from "@library/contracts";
 import { TranslatePipe } from "@ngx-translate/core";
 

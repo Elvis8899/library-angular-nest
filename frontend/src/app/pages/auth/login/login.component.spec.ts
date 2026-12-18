@@ -6,7 +6,6 @@ import { Router, RouterModule } from "@angular/router";
 import { Credentials, ROLE } from "@app/models/credentials.entity";
 import { LoginComponent } from "@app/pages/auth/login/login.component";
 import { AuthenticationService } from "@app/services/authentication.service";
-import { NotificationService } from "@app/services/notification.service";
 import { MockComponent } from "@app/shared/utils/test/mockComponent";
 import { usePtBR } from "@app/shared/utils/test/translations";
 import { Logger, LogLevel } from "@elvis8899/kit-angular";
@@ -15,6 +14,7 @@ import {
   createSpyObject,
   Spectator,
 } from "@elvis8899/kit-angular-testing";
+import { NotificationService } from "@elvis8899/kit-angular/notifications";
 import { provideTranslateService, TranslateService } from "@ngx-translate/core";
 import { of, Subject, throwError } from "rxjs";
 

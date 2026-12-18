@@ -8,22 +8,23 @@ bun add @elvis8899/kit-angular @elvis8899/kit-routes
 
 Peers: `@angular/core`, `@angular/common`, `@angular/router`, `@angular/cdk`, `rxjs` and `@elvis8899/kit-routes` (its types; the app's contracts depend on it and on `zod`), and, optional, `@ngx-translate/core` for every entry but the main one and `/files`, `@angular/material` with `@angular/forms` for those that draw, `fflate` for `/xlsx`, and `echarts` for `/charts`: an app that doesn't import an entry needn't install what only it uses.
 
-| Entry        | What it has                                                                         |
-| ------------ | ----------------------------------------------------------------------------------- |
-| (main)       | Calling the API, the login, a screen's data: neither Material nor the translations. |
-| `/i18n`      | The app's texts and numbers.                                                        |
-| `/busy`      | A button's spinner, for what's in the first bundle.                                 |
-| `/material`  | The page's header, hints, menus, load states, buttons.                              |
-| `/dialogs`   | Dialogs, confirmations, changes not saved.                                          |
-| `/forms`     | Form cards and fields.                                                              |
-| `/table`     | Tables.                                                                             |
-| `/paginator` | The paginators' labels.                                                             |
-| `/files`     | Saving, opening and printing: no peer of its own.                                   |
-| `/xlsx`      | Excel files, written and read (`fflate`).                                           |
-| `/charts`    | Charts (`echarts`).                                                                 |
-| `/styles`    | Sass: the classes the tables are drawn with.                                        |
+| Entry            | What it has                                                                         |
+| ---------------- | ----------------------------------------------------------------------------------- |
+| (main)           | Calling the API, the login, a screen's data: neither Material nor the translations. |
+| `/i18n`          | The app's texts and numbers.                                                        |
+| `/busy`          | A button's spinner, for what's in the first bundle.                                 |
+| `/material`      | The page's header, hints, menus, load states, buttons.                              |
+| `/dialogs`       | Dialogs, confirmations, changes not saved.                                          |
+| `/forms`         | Form cards and fields.                                                              |
+| `/table`         | Tables.                                                                             |
+| `/notifications` | The messages at the bottom of the screen.                                           |
+| `/paginator`     | The paginators' labels.                                                             |
+| `/files`         | Saving, opening and printing: no peer of its own.                                   |
+| `/xlsx`          | Excel files, written and read (`fflate`).                                           |
+| `/charts`        | Charts (`echarts`).                                                                 |
+| `/styles`        | Sass: the classes the tables are drawn with.                                        |
 
-Each is a file of its own because the app's config imports some of them: what it imports is in the first page's bundle, the whole entry's Material with it. So the config takes only from the main one, `/i18n`, `/dialogs` and `/paginator`, and a component in the first bundle its buttons' spinner from `/busy`.
+Each is a file of its own because the app's config imports some of them: what it imports is in the first page's bundle, the whole entry's Material with it. So the config takes only from the main one, `/i18n`, `/dialogs`, `/notifications` and `/paginator`, and a component in the first bundle its buttons' spinner from `/busy`.
 
 Part of the `@elvis8899/kit-*` packages, which share one version number (see [`packages/README.md`](../README.md)).
 
@@ -195,6 +196,29 @@ export const kitTexts = provideKitTexts({
 | `injectCurrentLocale()`                              | The selected language as a locale for Angular's pipes, following it. The app registers each locale's data (`registerLocaleData`), its specs' setup too. |
 | `TranslatedPaginatorIntl` (`…/paginator`)            | The paginators' labels: `{ provide: MatPaginatorIntl, useClass: TranslatedPaginatorIntl }`.                                                             |
 
+### Languages
+
+`I18nService` (`@elvis8899/kit-angular/i18n`) is the language the app is in: the one saved in this browser, or the app's own. Each language's texts are loaded before it's used, so no screen shows a key, in two parts: what the app starts with (the login, the layout), and what its pages say, loaded with them. The app names them once, in its config and its specs' setup:
+
+```ts
+provideLanguages({
+  texts: {
+    "pt-BR": { core: () => ptBR, pages: () => import("./pages.pt-BR").then((m) => m.ptBRPages) },
+    "en-US": { core: () => import("./en-US").then((m) => m.enUS), pages: () => import("./pages.en-US").then((m) => m.enUSPages) },
+  },
+  fallback: "pt-BR", // its core in the bundle
+  appTitle: "app.home",
+});
+
+// The app's config: the first page waits for the language
+provideAppInitializer(() => inject(I18nService).ready);
+// The layout's route: its pages wait for their texts
+resolve: { texts: () => inject(I18nService).loadPages() },
+```
+
+- `setLanguage(language)`: the nearest one the app has ("en-GB" takes "en-US"), remembered in this browser; the last one picked wins, however slowly its texts load. `language` is the one in use, `languages` those to choose from. A part that failed to load is asked for again next time, and a saved language that can't load leaves the app in its own.
+- `<html lang>` and the tab's title follow it. The title is the open routes' (`data: { title: "users.title" }`), joined by " | ", or `appTitle`. One that isn't a text is named in `titles`: `titles: () => { const school = inject(SchoolService); return { "@school": () => school.name() }; }` gives a route with `title: "@school"` that name, following the signal, and `appTitle` while it's blank.
+
 ### Numbers
 
 `{{ book.price | money }}`, `{{ line.qty | qty }}` (up to 3 decimals) and `{{ batch.volume | volume }}` ("1,235 m³"), from `@elvis8899/kit-angular/i18n`, in the screen's language and following it. The app says how it writes money, in its config and its specs' setup:
@@ -209,6 +233,15 @@ A pipe of the app's own (a unit price to 4 decimals) or a text built in TypeScri
 ### Days and moments
 
 A day or a moment in text built in TypeScript (a sheet, a file's heading) is written as the `date` pipe does: `dayFormat(locale())(day)` gives "13/11/2026" for "2026-11-13" in pt-BR, `momentFormat(locale())(moment)` "13/11/2026 14:30".
+
+## Notifications
+
+`NotificationService` (`@elvis8899/kit-angular/notifications`) shows short messages in a Material snackbar, one at a time. `provideNotifications()`, in the app's config and its specs' setup, makes it where the kit's saves and loads show theirs (`Notifier`, `ErrorNotifier`).
+
+- `success(key, params?)` goes by itself after 4 seconds. `error(key, params?)` and `errorMessage(text)` (the API's, already translated) stay until the person touches, clicks or types something, and 8 seconds more, or until they close it: an error that came while they looked away waits for them.
+- `persistent(key, action)` ("A new version is available": "Update") stays until its action is picked, which it emits once. Other messages show over it, and it comes back after them.
+
+The snackbar loads as the service starts, in a chunk of its own (15 kB), and the newest message asked for before then shows once it has. A spec that reads the snackbar awaits `ready` first. Errors have the class `notification-error` and the rest `notification-success`, for the app's theme to colour.
 
 ## Files and printing
 
@@ -292,8 +325,7 @@ interface ApiRegister {
 }
 
 { provide: LiveChanges, useExisting: LiveUpdatesService }, // changes(resource): Observable<ResourceChange>
-{ provide: Notifier, useExisting: NotificationService }, // success(key, params?), errorMessage(message)
-{ provide: ErrorNotifier, useExisting: NotificationService },
+provideNotifications(), // Notifier and ErrorNotifier: where the messages go
 // The specs' setup only: a change loads at once
 { provide: CHANGE_SETTLE_MS, useValue: 0 },
 ```
@@ -305,7 +337,7 @@ interface ApiRegister {
 | Export                                             |                                                                                                                                                                                                             |
 | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `injectSaving(log)`                                | A save's requests, one at a time, a signal true meanwhile; a failure logged and its message shown through `ErrorNotifier`, unless `refused` takes it.                                                       |
-| `ErrorNotifier`                                    | Where failures' messages go: the app provides it, `{ provide: ErrorNotifier, useExisting: NotificationService }` (a class with `errorMessage(message)`).                                                    |
+| `ErrorNotifier`                                    | Where failures' messages go: `provideNotifications()`, or a class of the app's own with `errorMessage(message)`.                                                                                            |
 | `reportError(log, notify)`, `orNull(log, notify?)` | A failed request logged and shown; a load that fails as null.                                                                                                                                               |
 | `isApiRefusal(error)`                              | The error is the API's refusal (its body, with a `code`), not a request that never reached it or that it failed to answer (a 5xx, coded or not): a refresh it refused ends the session, a lost one may not. |
 | `isChangedMeanwhile(error)`                        | The API refused a write because another save got there first (kit-server's `changedMeanwhileError`): reload before trying again.                                                                            |

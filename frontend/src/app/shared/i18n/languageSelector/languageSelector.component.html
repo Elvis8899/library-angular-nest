@@ -11,7 +11,7 @@
   {{ shortName(currentLanguage()) }}
 </button>
 <mat-menu #languageMenu xPosition="before">
-  @for (language of languages(); track language) {
+  @for (language of languages; track language) {
     <button
       (click)="setLanguage(language)"
       [attr.aria-current]="language === currentLanguage() ? 'true' : null"

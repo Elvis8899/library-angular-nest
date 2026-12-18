@@ -7,7 +7,6 @@ import {
 } from "@angular/router";
 import { SwUpdate, VersionEvent } from "@angular/service-worker";
 import { LiveUpdatesService } from "@app/services/liveUpdates.service";
-import { NotificationService } from "@app/services/notification.service";
 import { AppUpdateService } from "@app/services/update.service";
 import { ptBR } from "@app/shared/i18n/translations/pt-BR";
 import { Logger, LogLevel } from "@elvis8899/kit-angular";
@@ -17,6 +16,7 @@ import {
   SpectatorService,
   SpyObject,
 } from "@elvis8899/kit-angular-testing";
+import { NotificationService } from "@elvis8899/kit-angular/notifications";
 import { provideTranslateService, TranslateService } from "@ngx-translate/core";
 import { NEVER, Subject } from "rxjs";
 
@@ -310,6 +310,7 @@ describe("Update alert", () => {
     const reloadSpy = vi
       .spyOn(spectator.service, "reloadPage")
       .mockImplementation(() => undefined);
+    await spectator.inject(NotificationService).ready;
     // Act
     versionUpdates.next(versionReady);
     spectator.inject(ApplicationRef).tick();

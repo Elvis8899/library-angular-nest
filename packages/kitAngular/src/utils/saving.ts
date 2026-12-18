@@ -11,8 +11,8 @@ import type { Logger } from "./logger";
 
 /**
  * Where a failed request's message goes: the app's notifications. The app
- * provides it, as its own service when that has the method
- * (`{ provide: ErrorNotifier, useExisting: NotificationService }`).
+ * provides it: `provideNotifications()` (`/notifications`), or a service of
+ * its own with the method.
  */
 export abstract class ErrorNotifier {
   /** Shows an error's text, already in the screen's language. */

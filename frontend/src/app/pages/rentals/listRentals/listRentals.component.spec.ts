@@ -15,7 +15,6 @@ import {
   RESOURCE,
   ResourceChange,
 } from "@app/services/liveUpdates.service";
-import { NotificationService } from "@app/services/notification.service";
 import { ptBR } from "@app/shared/i18n/translations/pt-BR";
 import { MockComponent } from "@app/shared/utils/test/mockComponent";
 import { Logger, LogLevel } from "@elvis8899/kit-angular";
@@ -25,6 +24,7 @@ import {
   Spectator,
 } from "@elvis8899/kit-angular-testing";
 import { ConfirmDialog } from "@elvis8899/kit-angular/dialogs";
+import { NotificationService } from "@elvis8899/kit-angular/notifications";
 import { provideTranslateService, TranslateService } from "@ngx-translate/core";
 import { BehaviorSubject, of, Subject, throwError } from "rxjs";
 

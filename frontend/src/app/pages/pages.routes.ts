@@ -9,8 +9,8 @@ import {
   authenticationGuard,
 } from "@app/shared/guards/authentication.guard";
 import { permissionGuard } from "@app/shared/guards/permission.guard";
-import { I18nService } from "@app/shared/i18n/i18n.service";
 import { t } from "@app/shared/i18n/translations/translationKey";
+import { I18nService } from "@elvis8899/kit-angular/i18n";
 
 export const routes: Routes = [
   { path: "", redirectTo: "/login", pathMatch: "full" },

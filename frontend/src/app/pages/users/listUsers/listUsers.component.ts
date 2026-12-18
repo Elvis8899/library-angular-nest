@@ -13,7 +13,6 @@ import {
   LiveUpdatesService,
   RESOURCE,
 } from "@app/services/liveUpdates.service";
-import { NotificationService } from "@app/services/notification.service";
 import {
   ApiService,
   CellDefDirective,
@@ -26,6 +25,7 @@ import {
 import { ConfirmDialog } from "@elvis8899/kit-angular/dialogs";
 import { injectCurrentLocale } from "@elvis8899/kit-angular/i18n";
 import { PageHeaderComponent } from "@elvis8899/kit-angular/material";
+import { NotificationService } from "@elvis8899/kit-angular/notifications";
 import { CustomizedTableComponent } from "@elvis8899/kit-angular/table";
 import { TranslatePipe } from "@ngx-translate/core";
 import { filter } from "rxjs";

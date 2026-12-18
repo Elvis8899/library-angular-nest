@@ -5,7 +5,6 @@ import {
 import { Router, RouterModule } from "@angular/router";
 import { ROLE } from "@app/models/credentials.entity";
 import { AddUsersComponent } from "@app/pages/users/addUser/addUser.component";
-import { NotificationService } from "@app/services/notification.service";
 import { MockComponent } from "@app/shared/utils/test/mockComponent";
 import { Logger, LogLevel } from "@elvis8899/kit-angular";
 import {
@@ -13,6 +12,7 @@ import {
   createComponentFactory,
   Spectator,
 } from "@elvis8899/kit-angular-testing";
+import { NotificationService } from "@elvis8899/kit-angular/notifications";
 import { provideTranslateService } from "@ngx-translate/core";
 import { defer, Subject, throwError } from "rxjs";
 

@@ -42,7 +42,6 @@ import {
   LiveUpdatesService,
   RESOURCE,
 } from "@app/services/liveUpdates.service";
-import { NotificationService } from "@app/services/notification.service";
 import { t } from "@app/shared/i18n/translations/translationKey";
 import {
   ApiService,
@@ -62,6 +61,7 @@ import {
   RowAction,
   RowActionsComponent,
 } from "@elvis8899/kit-angular/material";
+import { NotificationService } from "@elvis8899/kit-angular/notifications";
 import { CustomizedTableComponent } from "@elvis8899/kit-angular/table";
 import { TranslatePipe } from "@ngx-translate/core";
 import { filter } from "rxjs";

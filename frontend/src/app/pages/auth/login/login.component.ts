@@ -9,13 +9,13 @@ import { MatInput } from "@angular/material/input";
 import { ActivatedRoute, Router } from "@angular/router";
 import { defaultRolePage } from "@app/layouts/components/sidebar/navMenuItems";
 import { AuthenticationService } from "@app/services/authentication.service";
-import { NotificationService } from "@app/services/notification.service";
 import { LanguageSelectorComponent } from "@app/shared/i18n/languageSelector/languageSelector.component";
 import { ApiError } from "@elvis8899/kit-angular";
 import {
   BusyDirective,
   ThemeToggleComponent,
 } from "@elvis8899/kit-angular/material";
+import { NotificationService } from "@elvis8899/kit-angular/notifications";
 import { TranslatePipe } from "@ngx-translate/core";
 import { finalize } from "rxjs";
 

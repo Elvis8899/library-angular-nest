@@ -23,7 +23,7 @@ expect.extend(domMatchers);
 defineGlobalsInjections({
   // Each test's module destroyed after it: its styles, overlays and subscriptions go with it
   teardown: { destroyAfterEach: true },
-  providers: [{ provide: ErrorNotifier, useExisting: NotificationService }],
+  providers: [provideNotifications()],
 });
 ```
 

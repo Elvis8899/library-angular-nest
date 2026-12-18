@@ -25,23 +25,21 @@ import { provideServiceWorker } from "@angular/service-worker";
 import { routes } from "@app/pages/pages.routes";
 import { CredentialsService } from "@app/services/credentials.service";
 import { LiveUpdatesService } from "@app/services/liveUpdates.service";
-import { NotificationService } from "@app/services/notification.service";
 import { AppUpdateService } from "@app/services/update.service";
-import { I18nService } from "@app/shared/i18n/i18n.service";
 import { kitTexts, money } from "@app/shared/i18n/kitTexts";
+import { languages } from "@app/shared/i18n/languages";
 import "@app/shared/i18n/locales";
 import { apiInterceptors } from "@app/shared/interceptors/apiInterceptors";
 import {
   BrowserLogin,
-  ErrorNotifier,
   ExplicitRouteReuseStrategy,
   LiveChanges,
   Logger,
-  Notifier,
   ThemeService,
 } from "@elvis8899/kit-angular";
 import { provideUnsavedChanges } from "@elvis8899/kit-angular/dialogs";
-import { provideTranslations } from "@elvis8899/kit-angular/i18n";
+import { I18nService, provideTranslations } from "@elvis8899/kit-angular/i18n";
+import { provideNotifications } from "@elvis8899/kit-angular/notifications";
 import { TranslatedPaginatorIntl } from "@elvis8899/kit-angular/paginator";
 import { environment } from "@env/environment";
 
@@ -51,6 +49,8 @@ export const appConfig: ApplicationConfig = {
     provideTranslations(),
     kitTexts,
     money,
+    languages,
+    provideNotifications(),
     // provideServiceWorker is required for Angular's service workers
     provideServiceWorker("ngsw-worker.js", {
       enabled: environment.production,
@@ -102,9 +102,7 @@ export const appConfig: ApplicationConfig = {
     { provide: BrowserLogin, useExisting: CredentialsService },
     // Where the kit's saves and loads show their messages, and what tells
     // a screen's data to load again
-    { provide: Notifier, useExisting: NotificationService },
     { provide: LiveChanges, useExisting: LiveUpdatesService },
-    { provide: ErrorNotifier, useExisting: NotificationService },
     {
       provide: RouteReuseStrategy,
       useClass: ExplicitRouteReuseStrategy,

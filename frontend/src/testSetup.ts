@@ -8,20 +8,19 @@ import {
 } from "@angular/core";
 import { ɵSharedStylesHost as SharedStylesHost } from "@angular/platform-browser";
 import { LiveUpdatesService } from "@app/services/liveUpdates.service";
-import { NotificationService } from "@app/services/notification.service";
 import { kitTexts, money } from "@app/shared/i18n/kitTexts";
+import { languages } from "@app/shared/i18n/languages";
 import "@app/shared/i18n/locales";
 import {
   CHANGE_SETTLE_MS,
-  ErrorNotifier,
   LiveChanges,
   LOAD_APP,
-  Notifier,
 } from "@elvis8899/kit-angular";
 import {
   defineGlobalsInjections,
   domMatchers,
 } from "@elvis8899/kit-angular-testing";
+import { provideNotifications } from "@elvis8899/kit-angular/notifications";
 
 // toHaveText, toExist, toHaveClass…: the kit's DOM matchers
 expect.extend(domMatchers);
@@ -61,10 +60,10 @@ defineGlobalsInjections({
   providers: [
     kitTexts,
     money,
+    languages,
+    provideNotifications(),
     // As app.config.ts: the messages, and a screen's changes
-    { provide: Notifier, useExisting: NotificationService },
     { provide: LiveChanges, useExisting: LiveUpdatesService },
-    { provide: ErrorNotifier, useExisting: NotificationService },
     // A test's page can't be loaded anew (the kit's BrowserLogin)
     { provide: LOAD_APP, useValue: () => undefined },
     // A screen's data loads again at once on a change (injectScreenData)

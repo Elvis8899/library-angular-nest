@@ -3,12 +3,12 @@ import { Credentials, ROLE } from "@app/models/credentials.entity";
 import { ChangePasswordDialogComponent } from "@app/pages/auth/changePassword/changePassword.dialog.component";
 import { AuthenticationService } from "@app/services/authentication.service";
 import { LiveUpdatesService } from "@app/services/liveUpdates.service";
-import { NotificationService } from "@app/services/notification.service";
 import { Logger, LogLevel } from "@elvis8899/kit-angular";
 import {
   createComponentFactory,
   Spectator,
 } from "@elvis8899/kit-angular-testing";
+import { NotificationService } from "@elvis8899/kit-angular/notifications";
 import { provideTranslateService } from "@ngx-translate/core";
 import { noop, Observable, of, Subject, throwError } from "rxjs";
 

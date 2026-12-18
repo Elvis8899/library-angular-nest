@@ -10,7 +10,6 @@ import {
   coverTypes,
   noCoverImage,
 } from "@app/pages/books/book.entity";
-import { NotificationService } from "@app/services/notification.service";
 import { t } from "@app/shared/i18n/translations/translationKey";
 import {
   ApiService,
@@ -20,6 +19,7 @@ import {
 } from "@elvis8899/kit-angular";
 import { FormCardComponent } from "@elvis8899/kit-angular/forms";
 import { BusyDirective } from "@elvis8899/kit-angular/material";
+import { NotificationService } from "@elvis8899/kit-angular/notifications";
 import { TranslatePipe } from "@ngx-translate/core";
 import { catchError, map, of, switchMap } from "rxjs";
 

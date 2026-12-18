@@ -6,7 +6,6 @@ import { UserEntity } from "@app/models/user.entity";
 import { PaginatedResponse } from "@app/models/utils/paginatedResponse.entity";
 import { ChooseUserDialogComponent } from "@app/pages/books/listBooks/chooseUserDialog/chooseUser.dialog.component";
 import { RESOURCE } from "@app/services/liveUpdates.service";
-import { NotificationService } from "@app/services/notification.service";
 import { liveUpdatesTesting } from "@app/shared/utils/test/liveUpdates";
 import { Logger, LogLevel } from "@elvis8899/kit-angular";
 import {
@@ -15,6 +14,7 @@ import {
   createComponentFactory,
   Spectator,
 } from "@elvis8899/kit-angular-testing";
+import { NotificationService } from "@elvis8899/kit-angular/notifications";
 import { provideTranslateService } from "@ngx-translate/core";
 import { noop, Subject } from "rxjs";
 

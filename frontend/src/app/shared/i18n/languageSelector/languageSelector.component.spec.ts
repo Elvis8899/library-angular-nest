@@ -1,12 +1,12 @@
 import { ApplicationRef } from "@angular/core";
 import { provideRouter } from "@angular/router";
-import { I18nService } from "@app/shared/i18n/i18n.service";
 import { LanguageSelectorComponent } from "@app/shared/i18n/languageSelector/languageSelector.component";
 import { Logger, LogLevel } from "@elvis8899/kit-angular";
 import {
   createComponentFactory,
   Spectator,
 } from "@elvis8899/kit-angular-testing";
+import { I18nService } from "@elvis8899/kit-angular/i18n";
 import { provideTranslateService, TranslateService } from "@ngx-translate/core";
 
 Logger.level = LogLevel.Off;

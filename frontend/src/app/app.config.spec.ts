@@ -8,7 +8,6 @@ import { MAT_SELECT_CONFIG } from "@angular/material/select";
 import { RouteReuseStrategy } from "@angular/router";
 import { appConfig } from "@app/app.config";
 import { LiveUpdatesService } from "@app/services/liveUpdates.service";
-import { NotificationService } from "@app/services/notification.service";
 import {
   ErrorNotifier,
   ExplicitRouteReuseStrategy,
@@ -18,6 +17,7 @@ import {
   Notifier,
 } from "@elvis8899/kit-angular";
 import { createInjectionContextFactory } from "@elvis8899/kit-angular-testing";
+import { NotificationService } from "@elvis8899/kit-angular/notifications";
 import { TranslatedPaginatorIntl } from "@elvis8899/kit-angular/paginator";
 import { environment } from "@env/environment";
 

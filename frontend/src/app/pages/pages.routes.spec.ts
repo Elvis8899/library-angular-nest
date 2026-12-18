@@ -3,12 +3,12 @@ import { defaultRolePage } from "@app/layouts/components/sidebar/navMenuItems";
 import { ROLE } from "@app/models/credentials.entity";
 import { routes } from "@app/pages/pages.routes";
 import { CredentialsService } from "@app/services/credentials.service";
-import { I18nService } from "@app/shared/i18n/i18n.service";
 import { Logger, LogLevel } from "@elvis8899/kit-angular";
 import {
   createServiceFactory,
   SpectatorService,
 } from "@elvis8899/kit-angular-testing";
+import { I18nService } from "@elvis8899/kit-angular/i18n";
 
 Logger.level = LogLevel.Off;
 
