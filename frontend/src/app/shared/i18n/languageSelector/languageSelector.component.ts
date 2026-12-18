@@ -2,8 +2,8 @@ import { Component, inject } from "@angular/core";
 import { MatButton } from "@angular/material/button";
 import { MatIcon } from "@angular/material/icon";
 import { MatMenuModule } from "@angular/material/menu";
-import { injectCurrentLocale } from "@app/shared/i18n/currentLocale";
 import { I18nService } from "@app/shared/i18n/i18n.service";
+import { injectCurrentLocale } from "@elvis8899/kit-angular/i18n";
 import { TranslatePipe } from "@ngx-translate/core";
 
 // Each language in its own language, so people find theirs whatever the

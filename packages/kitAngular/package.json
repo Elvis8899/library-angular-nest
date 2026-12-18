@@ -24,6 +24,10 @@
     "./material": {
       "types": "./dist/types/elvis8899-kit-angular-material.d.ts",
       "default": "./dist/fesm2022/elvis8899-kit-angular-material.mjs"
+    },
+    "./i18n": {
+      "types": "./dist/types/elvis8899-kit-angular-i18n.d.ts",
+      "default": "./dist/fesm2022/elvis8899-kit-angular-i18n.mjs"
     }
   },
   "publishConfig": {
@@ -35,21 +39,29 @@
     "watch": "ng build --watch",
     "typecheck": "tsc -p tsconfig.spec.json --noEmit",
     "test": "ng test",
-    "format": "prettier --write src material README.md",
-    "format:check": "prettier --check src material README.md",
+    "format": "prettier --write src i18n material README.md",
+    "format:check": "prettier --check src i18n material README.md",
     "prepack": "ng build"
   },
   "peerDependencies": {
     "@angular/cdk": "^22.2.0",
     "@angular/common": "^22.2.0",
     "@angular/core": "^22.2.0",
+    "@angular/forms": "^22.2.0",
     "@angular/material": "^22.2.0",
     "@angular/router": "^22.2.0",
     "@elvis8899/kit-routes": "^0.5.0",
+    "@ngx-translate/core": "^18.0.0",
     "rxjs": "^7.8.0"
   },
   "peerDependenciesMeta": {
+    "@angular/forms": {
+      "optional": true
+    },
     "@angular/material": {
+      "optional": true
+    },
+    "@ngx-translate/core": {
       "optional": true
     }
   },
@@ -64,11 +76,13 @@
     "@angular/compiler": "^22.3.2",
     "@angular/compiler-cli": "^22.3.2",
     "@angular/core": "^22.3.2",
+    "@angular/forms": "^22.3.2",
     "@angular/material": "^22.3.2",
     "@angular/platform-browser": "^22.3.2",
     "@angular/router": "^22.3.2",
     "@elvis8899/kit-angular-testing": "^0.5.0",
     "@elvis8899/kit-routes": "^0.5.0",
+    "@ngx-translate/core": "^18.1.0",
     "@vitest/coverage-v8": "^5.1.2",
     "happy-dom": "^21.0.4",
     "ng-packagr": "^22.3.0",

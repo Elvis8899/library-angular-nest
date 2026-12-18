@@ -8,6 +8,8 @@ import {
 } from "@angular/core";
 import { ɵSharedStylesHost as SharedStylesHost } from "@angular/platform-browser";
 import { NotificationService } from "@app/services/notification.service";
+import { kitTexts } from "@app/shared/i18n/kitTexts";
+import "@app/shared/i18n/locales";
 import { CHANGE_SETTLE_MS } from "@app/shared/utils/screenData.utility";
 import { ErrorNotifier, LOAD_APP } from "@elvis8899/kit-angular";
 import {
@@ -51,6 +53,7 @@ class WorkerStylesHost extends SharedStylesHost {
 defineGlobalsInjections({
   teardown: { destroyAfterEach: true },
   providers: [
+    kitTexts,
     // As app.config.ts: a failed save's message (the kit's injectSaving)
     { provide: ErrorNotifier, useExisting: NotificationService },
     // A test's page can't be loaded anew (the kit's BrowserLogin)

@@ -1,0 +1,28 @@
+import { provideKitTexts } from "@elvis8899/kit-angular/i18n";
+
+/** The texts the kit's screen pieces show, for the app and its specs. */
+export const kitTexts = provideKitTexts({
+  noResults: "common.noResults",
+  save: "common.save",
+  confirm: "common.confirm",
+  cancel: "common.cancel",
+  back: "common.back",
+  close: "common.close",
+  moreActions: "common.moreActions",
+  moreInfo: "common.moreInfo",
+  theme: {
+    label: "theme.label",
+    auto: "theme.auto",
+    light: "theme.light",
+    dark: "theme.dark",
+  },
+  paginator: {
+    itemsPerPage: "paginator.itemsPerPage",
+    nextPage: "paginator.nextPage",
+    previousPage: "paginator.previousPage",
+    firstPage: "paginator.firstPage",
+    lastPage: "paginator.lastPage",
+    empty: "paginator.empty",
+    range: "paginator.range",
+  },
+});

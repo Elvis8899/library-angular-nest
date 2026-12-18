@@ -21,14 +21,23 @@
           "builder": "@angular/build:unit-test",
           "options": {
             "tsConfig": "tsconfig.spec.json",
-            "include": ["src/**/*.spec.ts", "material/**/*.spec.ts"],
+            "include": [
+              "src/**/*.spec.ts",
+              "i18n/**/*.spec.ts",
+              "material/**/*.spec.ts"
+            ],
             "setupFiles": ["src/testing/testSetup.ts"],
             "coverage": true,
             "coverageReporters": ["text-summary", "lcov"],
-            "coverageInclude": ["src/**/*.ts", "material/src/**/*.ts"],
+            "coverageInclude": [
+              "src/**/*.ts",
+              "i18n/src/**/*.ts",
+              "material/src/**/*.ts"
+            ],
             "coverageExclude": [
               "src/testing/**",
               "src/index.ts",
+              "i18n/src/index.ts",
               "material/src/index.ts"
             ],
             "coverageThresholds": {

@@ -19,7 +19,8 @@
     "inlineSources": true,
     "types": [],
     "paths": {
-      "@elvis8899/kit-angular": ["./src/index.ts"]
+      "@elvis8899/kit-angular": ["./src/index.ts"],
+      "@elvis8899/kit-angular/i18n": ["./i18n/src/index.ts"]
     }
   },
   "angularCompilerOptions": {
@@ -28,6 +29,6 @@
     "strictInputAccessModifiers": true,
     "strictTemplates": true
   },
-  "include": ["src", "material/src"],
+  "include": ["src", "i18n/src", "material/src"],
   "exclude": ["**/*.spec.ts", "src/testing/**"]
 }

@@ -27,7 +27,8 @@ import { NotificationService } from "@app/services/notification.service";
 import { ThemeService } from "@app/services/theme.service";
 import { AppUpdateService } from "@app/services/update.service";
 import { I18nService } from "@app/shared/i18n/i18n.service";
-import { TranslatedPaginatorIntl } from "@app/shared/i18n/translatedPaginatorIntl.service";
+import { kitTexts } from "@app/shared/i18n/kitTexts";
+import "@app/shared/i18n/locales";
 import { apiInterceptors } from "@app/shared/interceptors/apiInterceptors";
 import {
   CHANGE_SETTLE_MS,
@@ -38,13 +39,15 @@ import {
   ExplicitRouteReuseStrategy,
   Logger,
 } from "@elvis8899/kit-angular";
+import { provideTranslations } from "@elvis8899/kit-angular/i18n";
+import { TranslatedPaginatorIntl } from "@elvis8899/kit-angular/material";
 import { environment } from "@env/environment";
-import { provideTranslateService } from "@ngx-translate/core";
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideZonelessChangeDetection(),
-    provideTranslateService(),
+    provideTranslations(),
+    kitTexts,
     // provideServiceWorker is required for Angular's service workers
     provideServiceWorker("ngsw-worker.js", {
       enabled: environment.production,

@@ -40,6 +40,7 @@ export const ptBR = {
     confirm: "Descartar",
   },
   common: {
+    back: "Voltar",
     cancel: "Cancelar",
     close: "Fechar",
     confirm: "Confirmar",
@@ -50,6 +51,7 @@ export const ptBR = {
     password: "Senha",
     save: "Salvar",
     moreActions: "Mais ações",
+    moreInfo: "Mais informações",
     // Lending example: only its pages use these
     actions: "Ações",
     book: "Livro",

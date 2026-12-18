@@ -51,7 +51,6 @@ import {
   RowAction,
   RowActionsComponent,
 } from "@app/shared/components/rowActions/rowActions.component";
-import { injectCurrentLocale } from "@app/shared/i18n/currentLocale";
 import { t } from "@app/shared/i18n/translations/translationKey";
 import { MoneyPipe } from "@app/shared/pipes/number.pipes";
 import { TypedDialog } from "@app/shared/utils/typedDialog.utility";
@@ -65,6 +64,7 @@ import {
   templateContext,
   TemplateContextDirective,
 } from "@elvis8899/kit-angular";
+import { injectCurrentLocale } from "@elvis8899/kit-angular/i18n";
 import { TranslatePipe } from "@ngx-translate/core";
 import { filter } from "rxjs";
 

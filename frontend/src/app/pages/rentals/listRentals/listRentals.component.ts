@@ -16,7 +16,6 @@ import { ConfirmDialog } from "@app/shared/components/confirmDialog/confirm.dial
 import { CustomizedTableComponent } from "@app/shared/components/customizedTable/customizedTable.component";
 import { PaginatedDataSource } from "@app/shared/components/customizedTable/paginatedDataSource";
 import { PageHeaderComponent } from "@app/shared/components/pageHeader/pageHeader.component";
-import { injectCurrentLocale } from "@app/shared/i18n/currentLocale";
 import { MoneyPipe } from "@app/shared/pipes/number.pipes";
 import { moneyFormat } from "@app/shared/utils/numberFormat.utility";
 import { pageQuery } from "@app/shared/utils/pageRequest.utility";
@@ -29,6 +28,7 @@ import {
   templateContext,
   TemplateContextDirective,
 } from "@elvis8899/kit-angular";
+import { injectCurrentLocale } from "@elvis8899/kit-angular/i18n";
 import { TranslatePipe } from "@ngx-translate/core";
 import { filter } from "rxjs";
 

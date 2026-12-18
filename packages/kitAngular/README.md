@@ -6,7 +6,7 @@ The Angular side of [`@elvis8899/kit-routes`](../kitRoutes/README.md): `ApiServi
 bun add @elvis8899/kit-angular @elvis8899/kit-routes
 ```
 
-Peers: `@angular/core`, `@angular/common`, `@angular/router`, `@angular/cdk`, `rxjs` and `@elvis8899/kit-routes` (its types; the app's contracts depend on it and on `zod`), and `@angular/material` for `@elvis8899/kit-angular/material` only.
+Peers: `@angular/core`, `@angular/common`, `@angular/router`, `@angular/cdk`, `rxjs` and `@elvis8899/kit-routes` (its types; the app's contracts depend on it and on `zod`), and, optional, `@angular/material` with `@angular/forms` for `@elvis8899/kit-angular/material` and `@ngx-translate/core` for it and `@elvis8899/kit-angular/i18n`. The main entry needs neither Material nor the translations.
 
 Part of the `@elvis8899/kit-*` packages, which share one version number (see [`packages/README.md`](../README.md)).
 
@@ -147,6 +147,36 @@ login(request: LoginRequest) {
 The other tabs hear of it through the storage: the same account's tokens (a refresh, the person logging in again) reach them, their screens as they were; a login that ended or became another account's makes them load the app anew, so one person's screen never works with another's tokens.
 
 A spec can't load its page: give the app's test setup `{ provide: LOAD_APP, useValue: () => undefined }`, and a spec that checks it a `vi.fn()`. Two tabs are two injectors over the same storage, told with `window.dispatchEvent(new StorageEvent("storage", { key: "credentials" }))`.
+
+## Texts
+
+The kit has no texts of its own: every one is a key of the app's, read through ngx-translate. The app registers its keys once (as it does its routes), so each input that takes a text (`title`, `label`, `empty`…) takes only those, in its templates too, and gives the kit's pieces the few they show by themselves; a missing or misnamed one doesn't compile.
+
+```ts
+// src/app/textRegister.d.ts; until it's there a TextKey is any string
+import type { TranslationKey } from "@app/shared/i18n/translations/translationKey";
+
+declare module "@elvis8899/kit-angular/i18n" {
+  interface TextRegister {
+    key: TranslationKey;
+  }
+}
+
+// src/app/shared/i18n/kitTexts.ts, in the app's config and its specs' setup
+export const kitTexts = provideKitTexts({
+  noResults: "common.noResults",
+  save: "common.save",
+  // … the rest of KitTexts
+});
+```
+
+| Export (`@elvis8899/kit-angular/i18n`)   |                                                                                                                                                         |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TextRegister`, `TextKey`, `TextParams`  | The app's keys, and what a text's placeholders take.                                                                                                    |
+| `provideKitTexts(texts)`, `KitTexts`     | The keys the kit's pieces show; `injectKitTexts()` reads them.                                                                                          |
+| `provideTranslations()`                  | ngx-translate's service with `PluralParser`: `{{count}} {{count\|item\|itens}}` reads "1 item", "3 itens". Instead of `provideTranslateService()`.      |
+| `injectCurrentLocale()`                  | The selected language as a locale for Angular's pipes, following it. The app registers each locale's data (`registerLocaleData`), its specs' setup too. |
+| `TranslatedPaginatorIntl` (`…/material`) | The paginators' labels: `{ provide: MatPaginatorIntl, useClass: TranslatedPaginatorIntl }`.                                                             |
 
 ## Screens' building blocks
 

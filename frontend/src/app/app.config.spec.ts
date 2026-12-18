@@ -8,7 +8,6 @@ import { MAT_SELECT_CONFIG } from "@angular/material/select";
 import { RouteReuseStrategy } from "@angular/router";
 import { appConfig } from "@app/app.config";
 import { NotificationService } from "@app/services/notification.service";
-import { TranslatedPaginatorIntl } from "@app/shared/i18n/translatedPaginatorIntl.service";
 import {
   CHANGE_SETTLE_MS,
   changeSettleMs,
@@ -20,6 +19,7 @@ import {
   LogLevel,
 } from "@elvis8899/kit-angular";
 import { createInjectionContextFactory } from "@elvis8899/kit-angular-testing";
+import { TranslatedPaginatorIntl } from "@elvis8899/kit-angular/material";
 import { environment } from "@env/environment";
 
 describe("appConfig", () => {

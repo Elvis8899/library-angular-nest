@@ -1,6 +1,6 @@
 import { Pipe, PipeTransform } from "@angular/core";
-import { injectCurrentLocale } from "@app/shared/i18n/currentLocale";
 import { moneyFormat, qtyFormat } from "@app/shared/utils/numberFormat.utility";
+import { injectCurrentLocale } from "@elvis8899/kit-angular/i18n";
 
 type Format = (locale: string | undefined) => (value: number) => string;
 

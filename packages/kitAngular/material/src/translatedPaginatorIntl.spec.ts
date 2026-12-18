@@ -1,11 +1,22 @@
-import { TranslatedPaginatorIntl } from "@app/shared/i18n/translatedPaginatorIntl.service";
-import { enUS } from "@app/shared/i18n/translations/en-US";
-import { ptBR } from "@app/shared/i18n/translations/pt-BR";
 import {
   createServiceFactory,
   SpectatorService,
 } from "@elvis8899/kit-angular-testing";
 import { provideTranslateService, TranslateService } from "@ngx-translate/core";
+import { TranslatedPaginatorIntl } from "./translatedPaginatorIntl";
+
+const ptBR = {
+  paginator: {
+    itemsPerPage: "Itens por página",
+    nextPage: "Próxima página",
+    previousPage: "Página anterior",
+    firstPage: "Primeira página",
+    lastPage: "Última página",
+    empty: "0 de {{length}}",
+    range: "{{start}} – {{end}} de {{length}}",
+  },
+};
+const enUS = { paginator: { itemsPerPage: "Items per page" } };
 
 describe("TranslatedPaginatorIntl", () => {
   let spectator: SpectatorService<TranslatedPaginatorIntl>;

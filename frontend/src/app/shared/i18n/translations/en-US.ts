@@ -39,6 +39,7 @@ export const enUS: CoreTranslations = {
     confirm: "Discard",
   },
   common: {
+    back: "Back",
     cancel: "Cancel",
     close: "Close",
     confirm: "Confirm",
@@ -49,6 +50,7 @@ export const enUS: CoreTranslations = {
     password: "Password",
     save: "Save",
     moreActions: "More actions",
+    moreInfo: "More information",
     // Lending example: only its pages use these
     actions: "Actions",
     book: "Book",
