@@ -4,8 +4,8 @@ import { MatDialog } from "@angular/material/dialog";
 import { MatIcon } from "@angular/material/icon";
 import { ChangePasswordDialogComponent } from "@app/pages/auth/changePassword/changePassword.dialog.component";
 import { CredentialsService } from "@app/services/credentials.service";
-import { ThemeToggleComponent } from "@app/shared/components/themeToggle/themeToggle.component";
 import { LanguageSelectorComponent } from "@app/shared/i18n/languageSelector/languageSelector.component";
+import { ThemeToggleComponent } from "@elvis8899/kit-angular/material";
 import { TranslatePipe } from "@ngx-translate/core";
 
 /**

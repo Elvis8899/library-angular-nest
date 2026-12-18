@@ -24,7 +24,6 @@ import {
 import { provideServiceWorker } from "@angular/service-worker";
 import { routes } from "@app/pages/pages.routes";
 import { NotificationService } from "@app/services/notification.service";
-import { ThemeService } from "@app/services/theme.service";
 import { AppUpdateService } from "@app/services/update.service";
 import { I18nService } from "@app/shared/i18n/i18n.service";
 import { kitTexts } from "@app/shared/i18n/kitTexts";
@@ -38,6 +37,7 @@ import {
   ErrorNotifier,
   ExplicitRouteReuseStrategy,
   Logger,
+  ThemeService,
 } from "@elvis8899/kit-angular";
 import { provideTranslations } from "@elvis8899/kit-angular/i18n";
 import { TranslatedPaginatorIntl } from "@elvis8899/kit-angular/material";

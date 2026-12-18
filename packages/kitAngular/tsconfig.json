@@ -27,7 +27,8 @@
     "compilationMode": "partial",
     "strictInjectionParameters": true,
     "strictInputAccessModifiers": true,
-    "strictTemplates": true
+    "strictTemplates": true,
+    "preserveWhitespaces": true
   },
   "include": ["src", "i18n/src", "material/src"],
   "exclude": ["**/*.spec.ts", "src/testing/**"]

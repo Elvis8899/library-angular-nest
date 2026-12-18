@@ -15,18 +15,20 @@ import {
 } from "@app/services/liveUpdates.service";
 import { NotificationService } from "@app/services/notification.service";
 import { ConfirmDialog } from "@app/shared/components/confirmDialog/confirm.dialog.component";
-import { CustomizedTableComponent } from "@app/shared/components/customizedTable/customizedTable.component";
-import { PaginatedDataSource } from "@app/shared/components/customizedTable/paginatedDataSource";
-import { PageHeaderComponent } from "@app/shared/components/pageHeader/pageHeader.component";
-import { pageQuery } from "@app/shared/utils/pageRequest.utility";
 import {
   ApiService,
   CellDefDirective,
   injectIsSmallScreen,
   injectSaving,
   Logger,
+  pageQuery,
+  PaginatedDataSource,
 } from "@elvis8899/kit-angular";
 import { injectCurrentLocale } from "@elvis8899/kit-angular/i18n";
+import {
+  CustomizedTableComponent,
+  PageHeaderComponent,
+} from "@elvis8899/kit-angular/material";
 import { TranslatePipe } from "@ngx-translate/core";
 import { filter } from "rxjs";
 

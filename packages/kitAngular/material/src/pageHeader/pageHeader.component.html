@@ -1,0 +1,53 @@
+<header class="page-header">
+  <div class="titles">
+    <h1 class="title">
+      {{ title() | translate: titleParams() }}
+      @if (!subtitle() && hint(); as hint) {
+        <app-info-hint [text]="hint" />
+      }
+    </h1>
+    @if (subtitle(); as subtitle) {
+      <p class="subtitle">
+        {{ subtitle | translate }}
+        @if (hint(); as hint) {
+          <app-info-hint [text]="hint" />
+        }
+      </p>
+    }
+  </div>
+  <div class="actions">
+    <ng-content select="[pageActions]" />
+    <!-- A phone's secondary actions, each hidden in the row (appPageMore) -->
+    @if (folded()) {
+      <button
+        [attr.aria-label]="texts.moreActions | translate"
+        [matMenuTriggerFor]="moreMenu"
+        mat-icon-button
+        name="moreActions"
+        type="button"
+      >
+        <mat-icon>more_vert</mat-icon>
+      </button>
+      <mat-menu #moreMenu="matMenu" xPosition="before">
+        <ng-template matMenuContent>
+          @for (action of more(); track action) {
+            <button
+              (click)="action.click()"
+              [disabled]="action.disabled()"
+              mat-menu-item
+              type="button"
+            >
+              <!-- In the item's icon slot, which an @if alone isn't -->
+              <ng-container ngProjectAs="mat-icon">
+                @if (action.icon(); as icon) {
+                  <mat-icon>{{ icon }}</mat-icon>
+                }
+              </ng-container>
+              <span>{{ action.label() }}</span>
+            </button>
+          }
+        </ng-template>
+      </mat-menu>
+    }
+  </div>
+</header>

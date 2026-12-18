@@ -202,6 +202,55 @@ export const kitTexts = provideKitTexts({
 
 The directives keep the `app` prefix the apps' templates already use.
 
+## Screen pieces
+
+Standalone, from `@elvis8899/kit-angular/material` unless said; their fixed words come from `provideKitTexts`.
+
+```html
+<app-page-header title="books.title" subtitle="books.subtitle" hint="books.help">
+  <ng-container pageActions>
+    <button (click)="print()" matButton appPageMore><mat-icon>print</mat-icon> {{ "common.print" | translate }}</button>
+    <button (click)="create()" matButton="filled">{{ "books.create" | translate }}</button>
+  </ng-container>
+</app-page-header>
+
+<app-customized-table [data]="books" empty="books.none">
+  <ng-container matColumnDef="title">…</ng-container>
+  <ng-container matColumnDef="actions">
+    <th *matHeaderCellDef mat-header-cell></th>
+    <td *matCellDef="let book; dataSource: books" mat-cell><app-row-actions [actions]="actions" [row]="book" /></td>
+  </ng-container>
+</app-customized-table>
+```
+
+| Export                                                                 |                                                                                                                                                                                                                                 |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `app-page-header`, `[appPageMore]`                                     | A page's title (`titleParams` for its placeholders), subtitle, an ⓘ `hint`, and its actions (`pageActions`). On a phone, those marked `appPageMore` hide and are listed in a ⋮ menu.                                            |
+| `app-customized-table`                                                 | A paginated table with its progress bar, empty message (`empty`) and paginator; the page projects its columns, `columns` picks those shown.                                                                                     |
+| `PaginatedDataSource`, `pageQuery(req)` (main entry)                   | The table's rows, asked of the API a page at a time (`queryBy`, `sortBy`, `refresh`), and a request's `page` and `limit` as a list's query string takes them. Their types: `PageRequest`, `PaginatedEndpoint`, `PaginatedSort`. |
+| `*appLoaded="rows(); let rows; failed: 'x'; empty: 'y'"`               | A value loaded as undefined (loading), null (failed), then itself: the progress bar, a message, or the content. `app-load-state` is what it shows meanwhile.                                                                    |
+| `app-row-actions`, `RowAction<T>`                                      | A row's ⋮ menu, its actions defined once for every row.                                                                                                                                                                         |
+| `app-dialog-actions`                                                   | A dialog's Cancel and primary button, with the spinner while `busy`, when the dialog stays open; submits `form` or emits `accept`; `destructive` in the error colour, its dismiss Back; `closeOnly` a single Close.             |
+| `app-form-card`                                                        | A form page's card: title, subtitle, fields, and its buttons (`formActions`).                                                                                                                                                   |
+| `[appHint]`, `app-info-hint`                                           | A tooltip that also opens on a tap, for an element whose meaning isn't obvious (text already translated), and an ⓘ button with one (`text` a key, `params`).                                                                    |
+| `app-suggestions`                                                      | A free-text field's suggestions, the earlier `values` containing what its `control` holds; `matching(values, typed)` (main entry) is the rule.                                                                                  |
+| `app-theme-toggle`, `ThemeService`, `DEFAULT_THEME` (main)             | The system's scheme, light or dark: the menu, the service (`preference`, `colorScheme`, `setPreference`; injected at the app's start), and the choice until the user makes one, `"auto"` unless the app provides another.       |
+| `input[appSelectOnFocus]` (main entry)                                 | Selects what's in the field when it takes the focus, so what's typed replaces it.                                                                                                                                               |
+| `[appScrollArea]="name"` (main entry)                                  | A box a keyboard can scroll while its content doesn't fit and holds nothing Tab stops at.                                                                                                                                       |
+| `readPreference`, `readPreferenceText`, `writePreference` (main entry) | A choice remembered in this browser, which blocked storage only forgets.                                                                                                                                                        |
+
+### Styles
+
+The pieces take their colours, shapes and fonts from Material's system variables (`--mat-sys-*`), which the app's theme sets, and these of the app's own, each with a fallback:
+
+| Variable                  | Where                                  | Without it                           |
+| ------------------------- | -------------------------------------- | ------------------------------------ |
+| `--space-1` … `--space-5` | Padding and gaps                       | 4, 8, 16, 24 and 32px                |
+| `--card-background`       | A table's and a form card's background | `--mat-sys-surface-container-lowest` |
+| `--table-border`          | A table's border                       | `--mat-sys-outline-variant`          |
+
+A few class names are the app's to style, and nothing is missing without them: `scroll-fade` (the table's scrolling box), `has-hint` (an element with `appHint`), `message` (what `*appLoaded` says).
+
 ## Development
 
 From the repository's root: `bun run kit:build`, `bun run kit:test`. In this folder: `bun run build` (ng-packagr, to `dist/`, the package npm gets: `publishConfig.directory`), `bun run typecheck` (TypeScript 6, the specs included), `bun run test` (Vitest through Angular's unit-test builder, 100% coverage). The specs run on `@elvis8899/kit-angular-testing` (its matchers registered by `src/testing/testSetup.ts`; built after this package, which it imports) and call `src/testing/specRoutes.ts`'s routes, registered as an app registers its own. `package.json`'s `exports` point into `dist/` for the workspace's apps; ng-packagr writes the published `dist/package.json`'s own (and warns that it replaces them).
