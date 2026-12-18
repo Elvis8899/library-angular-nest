@@ -23,7 +23,7 @@ Part of the `@elvis8899/kit-*` packages, which share one version number (see [`p
 
 The OpenAPI document's fixed texts (an error body's fields, a file's answer) are in Portuguese.
 
-The index exports only these, by what an app does: the routes' registration, the OpenAPI document's pieces and the error answers' internals are the kit's own, and change without a breaking release. What only an app's specs need is in `@elvis8899/kit-server/testing` ([Testing](#testing)), a login's tokens in `@elvis8899/kit-server/sessions` ([Sessions](#sessions)), and the helpers of an app on Prisma in `@elvis8899/kit-server/prisma` ([Prisma](#prisma)).
+The index exports only these, by what an app does: the routes' registration, the OpenAPI document's pieces and the error answers' internals are the kit's own, and change without a breaking release. What only an app's specs need is in `@elvis8899/kit-server/testing` ([Testing](#testing)), a login's tokens in `@elvis8899/kit-server/sessions` ([Sessions](#sessions)), the helpers of an app on Prisma in `@elvis8899/kit-server/prisma` ([Prisma](#prisma)), and the files users upload in `@elvis8899/kit-server/storage` ([File storage](#file-storage)).
 
 ## Usage
 
@@ -295,6 +295,24 @@ const conflicts = mapUniqueViolations(indexesOf(userKeys, { email: "User_email_k
 save = (user: User) => FPF.pipe(this.users.upsert({ … }), TE.mapError(conflicts), TE.asUnit);
 ```
 
+## File storage
+
+`@elvis8899/kit-server/storage` keeps the files users upload. `FileStorage` is the port the use cases take: `put(key, body, mimeType)`, `get(key)` (the file, `{ body, mimeType }`, which a `content` route answers as it is, or none) and `remove(key)`, where removing a missing key succeeds. The caller picks the keys, and checks who may read a file before getting it. Its adapters are `S3FileStorage`, in an entry of its own, and `MemoryFileStorage` for the specs (`files`, by key).
+
+```ts
+import { FileStorage } from "@elvis8899/kit-server/storage";
+import { s3BucketOf, S3FileStorage, s3Settings } from "@elvis8899/kit-server/storage/s3";
+
+factory(FileStorage, [], () => new S3FileStorage(s3BucketOf(s3Settings(process.env))));
+```
+
+- **The bucket** is any S3-compatible one: `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_REGION` (us-east-1), and for a self-hosted server `S3_ENDPOINT` and `S3_FORCE_PATH_STYLE=true`. `s3Settings` throws naming what's missing. The start creates a missing bucket, and fails when the storage can't be reached.
+- **`keyOf`**, for an app with tenants: `new S3FileStorage(bucket, { keyOf: (key) => `${tenantId()}/${key}` })` keeps each one's files under its id. One that throws fails the call before anything is sent; `new MemoryFileStorage(keyOf)` fails there too, holding the files by the keys the use cases gave.
+- **`onRequest(operation, outcome)`** is told of each request: `put`, `get` or `remove`, and `ok`, `missing` (no such file) or `error`.
+- **A row and its file**: store the file before the row points to it, `RTE.orElseW(removeUnsavedRTE(storage, key))` after the write that may fail, and `removeUnusedRTE(storage, key)` for one nothing points to any more, whose failure is only logged.
+- **What a file is**: `fileTypeOf(body)` tells JPEG, PNG, WebP, GIF and PDF by their first bytes, never by the name or the type the browser sent; `cleanFileName(name, type)` takes a name's path and control characters off; `fileExtensions` has each type's. An app's own enum of them, in its contracts, has these media types as its values.
+- **The specs' buckets**: `emptyBucket(bucket)` and `deleteBucket(bucket)`, on the `S3Bucket` `s3BucketOf` gives.
+
 ## Testing
 
 `@elvis8899/kit-server/testing` holds the checks of what the kit promises, which every app's specs run, and the pieces of their harnesses. It imports no test runner: each check answers the problems it finds (none when the app holds), and the app's specs expect them empty, so it works with any runner; its setup file registers the run checks' hooks.
@@ -385,6 +403,7 @@ Run the e2e specs, read `sort -u extraFields.txt`, then for each field either le
 - **Peers**, which the app installs and configures itself, one copy shared with the kit: `fastify`, `zod`, `fp-ts` (the app writes its pipelines with the same types), `pino` and `pino-http` (`createAppLog` builds the app's log on them), `@fastify/request-context` (registered by `serveApi`, read by the app).
 - **Dependencies**, the plugins `serveApi` registers itself: `@fastify/helmet`, `@fastify/multipart`, `@fastify/rate-limit`, `@fastify/swagger`, `@fastify/swagger-ui`; `jsonwebtoken`, the sessions' (their options are the kit's own types); and `@elvis8899/kit-routes`, at the kit's version.
 - `@types/node`, for the types of `Buffer` and `node:http`'s `Server`.
+- **Optional peers**, installed only by an app that uses their entry: `@aws-sdk/client-s3` for `/storage/s3`.
 - No Prisma: `/prisma` reads the shapes of Prisma's client and errors (Prisma 7 and its pg adapter), so an app on another database installs nothing for it.
 
 ## Development

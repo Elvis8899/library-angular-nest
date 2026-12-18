@@ -8,6 +8,7 @@ import {
   Subscription,
 } from "@elvis8899/kit-server";
 import { AccessVersionStore } from "@elvis8899/kit-server/sessions";
+import { FileStorage, MemoryFileStorage } from "@elvis8899/kit-server/storage";
 import {
   fakeProviders,
   handlerContainer,
@@ -20,14 +21,12 @@ import { PasswordHasher } from "@modules/user/domain/passwordHasher.port";
 import { BcryptPasswordHasher } from "@modules/user/utils/bcryptPasswordHasher";
 import { AuditLog } from "@shared/audit/auditLog";
 import { FakeAuditLog } from "@shared/audit/fakeAuditLog";
-import { FakeFileStorage } from "@shared/storage/fakeFileStorage";
-import { FileStorage } from "@shared/storage/fileStorage";
 import { useCaseRunProviders } from "@shared/useCaseRuns.providers";
 import { FakeClock } from "@test/util/fakeClock";
 import { portBindings } from "@test/util/portBindings";
 import { appRunChecks } from "@test/util/runChecks";
 
-// A port bound to its fake, which get(FakeFileStorage) also returns, typed,
+// A port bound to its fake, which get(MemoryFileStorage) also returns, typed,
 // for specs that inspect it
 const fakeRepository = <Port>(
   port: abstract new (...args: never) => Port,
@@ -51,14 +50,14 @@ const defaultProviders = async (): Promise<readonly Provider[]> => [
   ...authSessionProviders,
   ...fakeProviders(await portBindings()),
   { provide: AccessVersionStore, useClass: UserAccessVersions },
-  ...fakeRepository(FileStorage, FakeFileStorage),
+  ...fakeRepository(FileStorage, MemoryFileStorage),
 ];
 
 /**
  * A container for command and query handlers: every repository bound to
  * its in-memory fake (the refresh sessions the kit's MemoryRefreshSessions), the app's logger (silent in the specs), real UUIDs
  * and the domain event publisher, bcrypt for passwords, files kept in
- * memory (FakeFileStorage), the audit in memory (FakeAuditLog) and a
+ * memory (MemoryFileStorage), the audit in memory (FakeAuditLog) and a
  * FakeClock (2026-10-21, 12:00 UTC). Pass the handlers under test; a
  * provider given here replaces the default for its token, as the last
  * binding wins. Get providers with the typed `get(UserRepository)`.

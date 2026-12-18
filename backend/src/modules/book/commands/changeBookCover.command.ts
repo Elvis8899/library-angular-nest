@@ -10,6 +10,11 @@ import {
   Upload,
   UUID,
 } from "@elvis8899/kit-server";
+import {
+  FileStorage,
+  removeUnsavedRTE,
+  removeUnusedRTE,
+} from "@elvis8899/kit-server/storage";
 import { Resource } from "@library/contracts";
 import { BookInfoRepository } from "@modules/book/database/bookInfo.repository.port";
 import {
@@ -19,8 +24,6 @@ import {
 } from "@modules/book/domain/bookCover";
 import { bookInfoNotFoundException } from "@modules/book/domain/bookInfo.errors";
 import { changedRTE } from "@shared/domainEventPublisher/resourceChanged.event";
-import { FileStorage } from "@shared/storage/fileStorage";
-import { removeUnsavedRTE, removeUnusedRTE } from "@shared/storage/storedFiles";
 import { z } from "zod";
 
 const Input = z.object({ id: UUID, upload: given<Upload>() });

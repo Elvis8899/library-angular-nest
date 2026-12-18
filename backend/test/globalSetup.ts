@@ -1,11 +1,14 @@
 import { ListBucketsCommand } from "@aws-sdk/client-s3";
 import { PrismaClient } from "@db/generated/client";
+import {
+  deleteBucket,
+  S3Bucket,
+  s3BucketOf,
+  s3Settings,
+} from "@elvis8899/kit-server/storage/s3";
 import { workerDatabaseUrl } from "@elvis8899/kit-server/testing";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { s3BucketOf } from "@shared/storage/s3FileStorage";
-import { storageConfig } from "@shared/storage/storage.config";
 import { newTestRun, testRunStart } from "@test/util/testRun";
-import { deleteBucket } from "@test/util/workerStorage";
 import type { TestProject } from "vitest/node";
 
 const quote = (identifier: string) => `"${identifier.replaceAll('"', '""')}"`;
@@ -47,14 +50,14 @@ const dropDatabases = async (
 const deleteBuckets = async (
   isGone: (name: string) => boolean,
 ): Promise<void> => {
-  const storage = s3BucketOf(storageConfig());
+  const storage = s3BucketOf(s3Settings(process.env));
   try {
     const { Buckets = [] } = await storage.client.send(
       new ListBucketsCommand({ Prefix: `${storage.name}-` }),
     );
     for (const { Name } of Buckets)
       if (Name !== undefined && isGone(Name))
-        await deleteBucket(storage.client, Name);
+        await deleteBucket(new S3Bucket(storage.client, Name));
   } finally {
     storage.client.destroy();
   }
@@ -83,7 +86,7 @@ export default async function globalSetup(
     throw new Error(
       `DATABASE_URL names ${template}, which isn't a test database`,
     );
-  const bucket = storageConfig().bucket;
+  const bucket = s3Settings(process.env).bucket;
   if (!bucket.includes("test"))
     throw new Error(`S3_BUCKET names ${bucket}, which isn't a test bucket`);
 

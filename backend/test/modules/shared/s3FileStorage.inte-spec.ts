@@ -1,20 +1,25 @@
 import { S3ServiceException } from "@aws-sdk/client-s3";
 import { executeTask, O } from "@elvis8899/kit-server";
-import { FileType } from "@shared/storage/fileType";
-import { s3BucketOf, S3FileStorage } from "@shared/storage/s3FileStorage";
-import { storageConfig } from "@shared/storage/storage.config";
-import { deleteBucket } from "@test/util/workerStorage";
+import {
+  deleteBucket,
+  s3BucketOf,
+  S3FileStorage,
+  s3Settings,
+} from "@elvis8899/kit-server/storage/s3";
+import { FileType } from "@library/contracts";
 import { randomUUID } from "node:crypto";
 
 // Against the dev compose file's storage (S3_ENDPOINT), in a bucket of its
 // own, removed first so the start creates it
+// What the kit's S3FileStorage does with a real server's answers
 describe("[Integration] S3FileStorage", () => {
-  const config = { ...storageConfig(), bucket: `${storageConfig().bucket}-s3` };
+  const settings = s3Settings(process.env);
+  const config = { ...settings, bucket: `${settings.bucket}-s3` };
   const bucket = s3BucketOf(config);
   const storage = new S3FileStorage(bucket);
 
   beforeAll(async () => {
-    await deleteBucket(bucket.client, config.bucket);
+    await deleteBucket(bucket);
     await storage.onInit();
   });
 
@@ -28,7 +33,7 @@ describe("[Integration] S3FileStorage", () => {
     await executeTask(storage.put(key, body, FileType.Pdf));
 
     expect(await executeTask(storage.get(key))).toEqual(
-      O.some({ body, contentType: FileType.Pdf }),
+      O.some({ body, mimeType: FileType.Pdf }),
     );
 
     await executeTask(storage.remove(key));

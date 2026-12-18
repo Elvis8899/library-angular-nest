@@ -1,9 +1,12 @@
-import { FPF, Logger, perform, RTE } from "@elvis8899/kit-server";
-import { FileStorage } from "@shared/storage/fileStorage";
+import { FPF, RTE } from "../application/monads.js";
+import { perform } from "../application/perform.js";
+import type { Logger } from "../logger/logger.js";
+import type { FileStorage } from "./fileStorage.js";
 
 /**
- * Removes a file stored for a row whose write then failed: the write's
- * error stands, whether or not the removal works.
+ * Removes a file stored for a row whose write then failed, as that write's
+ * `RTE.orElseW`: the write's error stands, whether or not the removal
+ * works.
  */
 export const removeUnsavedRTE =
   (storage: FileStorage, key: string) =>

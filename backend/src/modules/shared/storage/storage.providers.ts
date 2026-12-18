@@ -1,14 +1,19 @@
 import { factory, Provider } from "@elvis8899/kit-server";
-import { FileStorage } from "@shared/storage/fileStorage";
+import { FileStorage } from "@elvis8899/kit-server/storage";
 import {
-  S3Bucket,
   s3BucketOf,
   S3FileStorage,
-} from "@shared/storage/s3FileStorage";
-import { storageConfig } from "@shared/storage/storage.config";
+  s3Settings,
+} from "@elvis8899/kit-server/storage/s3";
+import "@shared/utils/config/dotenv";
 
-/** The bucket from the environment (S3_*), for every module's files. */
+/** The files users upload (the books' covers), in the bucket the
+ * environment names (S3_*), read when it's created, so each test worker
+ * gets its own. */
 export const storageProviders: readonly Provider[] = [
-  factory(S3Bucket, [], () => s3BucketOf(storageConfig())),
-  { provide: FileStorage, useClass: S3FileStorage },
+  factory(
+    FileStorage,
+    [],
+    () => new S3FileStorage(s3BucketOf(s3Settings(process.env))),
+  ),
 ];

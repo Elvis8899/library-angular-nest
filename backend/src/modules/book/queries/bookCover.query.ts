@@ -9,13 +9,13 @@ import {
   orFail,
   perform,
 } from "@elvis8899/kit-server";
+import { FileStorage } from "@elvis8899/kit-server/storage";
 import { BookInfoRepository } from "@modules/book/database/bookInfo.repository.port";
 import { coverKey } from "@modules/book/domain/bookCover";
 import {
   bookCoverNotFoundException,
   bookInfoNotFoundException,
 } from "@modules/book/domain/bookInfo.errors";
-import { FileStorage } from "@shared/storage/fileStorage";
 import { z } from "zod";
 
 const Input = z.object({ id: UUID });
@@ -52,8 +52,6 @@ export class BookCoverQuery extends Query(Input)<FileContent> {
           ),
         ),
       ),
-      // Its type, from its bytes when it was stored
-      RTE.map(({ body, contentType }) => ({ mimeType: contentType, body })),
     );
   }
 }

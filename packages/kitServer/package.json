@@ -34,6 +34,14 @@
     "./prisma": {
       "types": "./dist/prisma/index.d.ts",
       "default": "./dist/prisma/index.js"
+    },
+    "./storage": {
+      "types": "./dist/storage/index.d.ts",
+      "default": "./dist/storage/index.js"
+    },
+    "./storage/s3": {
+      "types": "./dist/storage/s3.d.ts",
+      "default": "./dist/storage/s3.js"
     }
   },
   "files": [
@@ -50,7 +58,7 @@
     "build": "tsc6 --build",
     "watch": "tsc6 --build --watch",
     "typecheck": "tsc -p tsconfig.spec.json",
-    "test": "vitest run --coverage && node dist/index.js && node dist/testing/index.js && node dist/sessions/index.js && node dist/prisma/index.js",
+    "test": "vitest run --coverage && node dist/index.js && node dist/testing/index.js && node dist/sessions/index.js && node dist/prisma/index.js && node dist/storage/index.js && node dist/storage/s3.js",
     "format": "prettier --write src",
     "format:check": "prettier --check src",
     "prepack": "tsc6 --build"
@@ -65,6 +73,7 @@
     "jsonwebtoken": "^9.0.3"
   },
   "peerDependencies": {
+    "@aws-sdk/client-s3": "^3.1000.0",
     "@fastify/request-context": "^7.0.5",
     "fastify": "^5.12.8",
     "fp-ts": "^2.16.11",
@@ -72,7 +81,13 @@
     "pino-http": "^11.0.0",
     "zod": "^4.6.7"
   },
+  "peerDependenciesMeta": {
+    "@aws-sdk/client-s3": {
+      "optional": true
+    }
+  },
   "devDependencies": {
+    "@aws-sdk/client-s3": "^3.1184.0",
     "@fastify/request-context": "^7.0.6",
     "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^26.6.11",

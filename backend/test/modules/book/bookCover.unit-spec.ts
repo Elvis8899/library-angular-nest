@@ -1,4 +1,6 @@
 import { E, executeTask, HttpError, TE } from "@elvis8899/kit-server";
+import { MemoryFileStorage } from "@elvis8899/kit-server/storage";
+import { FileType } from "@library/contracts";
 import { ChangeBookCover } from "@modules/book/commands/changeBookCover.command";
 import { DeleteBookInfo } from "@modules/book/commands/deleteBookInfo.command";
 import { RemoveBookCover } from "@modules/book/commands/removeBookCover.command";
@@ -13,8 +15,6 @@ import {
 } from "@modules/book/domain/bookInfo.errors";
 import { BookCoverQuery } from "@modules/book/queries/bookCover.query";
 import { FakeAuditLog } from "@shared/audit/fakeAuditLog";
-import { FakeFileStorage } from "@shared/storage/fakeFileStorage";
-import { FileType } from "@shared/storage/fileType";
 import { BookInfoBuilder } from "@test/modules/book/bookInfoBuilder";
 import { seedBook } from "@test/modules/book/createBook";
 import { createTestId, TableNameEnum } from "@test/util/defaultIds";
@@ -67,7 +67,7 @@ describe("[Unit] Book covers", () => {
       cover: get(BookCoverQuery),
       deleteBook: get(DeleteBookInfo),
       books: get(FakeBookInfoRepository),
-      files: get(FakeFileStorage),
+      files: get(MemoryFileStorage),
       audit: get(FakeAuditLog),
     }),
   );
