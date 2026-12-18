@@ -1,8 +1,8 @@
-import { useE2eApp } from "@test/util/e2eApp";
-
+import { JwtService } from "@elvis8899/kit-server/sessions";
 import { BcryptPasswordHasher } from "@modules/user/utils/bcryptPasswordHasher";
 import { MockAuthCheckBuilder } from "@test/dataBuilders/mockAuthCheckBuilder";
 import { UserBuilder } from "@test/dataBuilders/userBuilder";
+import { useE2eApp } from "@test/util/e2eApp";
 import { HttpStatus } from "@test/util/httpStatus";
 
 const passwordHasher = new BcryptPasswordHasher();
@@ -109,18 +109,23 @@ describe("[e2e] POST /v1/refresh", () => {
 });
 
 describe("[e2e] POST /v1/logout", () => {
-  it("Should revoke refresh tokens issued before logout", async () => {
-    // Given a logged in user whose refresh token works
-    const { refreshToken, user } = await login(
-      new UserBuilder().buildCreateDTO(),
-    );
+  it("Should end the session that asks, its user's others going on", async () => {
+    // Given a user logged in on two devices
+    const [here, elsewhere] = [
+      await login(new UserBuilder().buildCreateDTO()),
+      await login(new UserBuilder().buildCreateDTO()),
+    ];
 
-    // When the user logs out
-    authGuardMock.withSub(user.id);
+    // When it logs out of one
+    const { sid } = await e2e
+      .get(JwtService)
+      .verifyAsync<{ sid: string }>(here.accessToken);
+    authGuardMock.withSub(here.user.id).withSid(sid);
     await e2e.api.post("logout");
     authGuardMock.reset();
 
-    // Then the old refresh token is rejected
-    expect(await refusedRefresh(refreshToken)).toEqual(sessionExpired);
+    // Then that one's refresh token is rejected, and the other's works
+    expect(await refusedRefresh(here.refreshToken)).toEqual(sessionExpired);
+    expect((await refresh(elsewhere.refreshToken)).accessToken).toBeTruthy();
   });
 });

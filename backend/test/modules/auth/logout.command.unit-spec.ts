@@ -1,9 +1,13 @@
 import { executeTask, HttpError, O } from "@elvis8899/kit-server";
-import { AccessVersions } from "@elvis8899/kit-server/sessions";
+import {
+  MemoryRefreshSessions,
+  SessionHandshake,
+  Sessions,
+} from "@elvis8899/kit-server/sessions";
 import { LogoutCommand } from "@modules/auth/commands/logout.command";
+import { sessionAccountOf } from "@modules/auth/utils/sessions";
 import { UserRepository } from "@modules/user/database/user.repository.port";
 import { UserBuilder } from "@test/dataBuilders/userBuilder";
-import { createTestId, TableNameEnum } from "@test/util/defaultIds";
 import { useHandlerModule } from "@test/util/handlerModule";
 
 describe("[Unit] Logout", () => {
@@ -12,35 +16,45 @@ describe("[Unit] Logout", () => {
   const ctx = useHandlerModule({ providers: [LogoutCommand] }, (get) => ({
     userRepository: get(UserRepository),
     logoutCommand: get(LogoutCommand),
-    accessVersions: get(AccessVersions),
+    sessions: get(Sessions),
+    stored: get(MemoryRefreshSessions),
   }));
 
-  it("Should end the user's sessions, its access tokens refused at once", async () => {
-    await executeTask(ctx.userRepository.save(user));
-    await executeTask(ctx.accessVersions.isCurrent(user.id, 0));
-
-    await ctx.logoutCommand.execute({ userId: user.id });
-
-    const stored = await executeTask(ctx.userRepository.findById(user.id));
-    expect(stored).toEqual(
-      O.some(
-        expect.objectContaining({
-          tokenVersion: user.tokenVersion + 1,
-          accessVersion: user.accessVersion + 1,
-        }),
-      ),
+  // A login on a device: its access token, and the session it names
+  const login = async () => {
+    const { accessToken } = await executeTask(
+      ctx.sessions.start(sessionAccountOf(user)),
     );
-    expect(await executeTask(ctx.accessVersions.isCurrent(user.id, 0))).toBe(
-      false,
+    const sessions: SessionHandshake = ctx.sessions;
+    const { sid } = await sessions.handshake({ token: accessToken });
+    return { accessToken, sid };
+  };
+  const statusOf = async ({ accessToken }: { accessToken: string }) =>
+    (await ctx.sessions.verifyAccess(accessToken)).status;
+
+  it("Should end the session that asks, its access tokens refused at once, the user's others going on", async () => {
+    await executeTask(ctx.userRepository.save(user));
+    const [here, elsewhere] = [await login(), await login()];
+
+    await ctx.logoutCommand.execute({ userId: user.id, sid: here.sid });
+
+    expect([await statusOf(here), await statusOf(elsewhere)]).toEqual([
+      "outdated",
+      "current",
+    ]);
+    expect(ctx.stored.held().map(({ id }) => id)).toEqual([elsewhere.sid]);
+    expect(await executeTask(ctx.userRepository.findById(user.id))).toEqual(
+      O.some(user),
     );
   });
 
-  it("Should succeed for a user that no longer exists", async () => {
-    const resultPromise = ctx.logoutCommand.execute({
-      userId: createTestId(TableNameEnum.User, 9),
-    });
+  it("Should succeed for a token from before they named a session, ending none", async () => {
+    await executeTask(ctx.userRepository.save(user));
+    await login();
 
-    await expect(resultPromise).resolves.toBeUndefined();
+    await ctx.logoutCommand.execute({ userId: user.id });
+
+    expect(ctx.stored.held()).toHaveLength(1);
   });
 
   it("Should reject an invalid user id", async () => {

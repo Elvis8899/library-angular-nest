@@ -9,10 +9,16 @@ import {
   sessionAccount,
   sessionSettings,
   sessionsContainer,
+  spyLogger,
 } from "../specHelpers.js";
 import { AccessVersions } from "./accessVersions.js";
 import { JwtService } from "./jwtService.js";
-import { Sessions, refreshGraceMs } from "./sessions.js";
+import {
+  Sessions,
+  refreshGraceMs,
+  type RefreshedAccounts,
+  type SessionAccount,
+} from "./sessions.js";
 
 describe("Sessions", () => {
   let ctx: ReturnType<typeof sessionsContainer>;
@@ -27,14 +33,27 @@ describe("Sessions", () => {
     FPF.unsafeCoerce<unknown, Record<string, unknown>>(
       jsonwebtoken.verify(token, secret),
     );
-  // A refresh: its token's claims, then the account's new tokens
-  const refresh = async (refreshToken: string, account = sessionAccount()) =>
+  // A refresh of the account, as the app finds it
+  const refreshing = (
+    refreshToken: string,
+    accounts: Partial<RefreshedAccounts<SessionAccount>> = {},
+    { logger } = spyLogger(),
+  ) =>
     executeTask(
-      FPF.pipe(
-        sessions.refreshClaims(refreshToken),
-        TE.chain((claims) => sessions.rotate(claims, account)),
-      ),
+      sessions.refresh(refreshToken, {
+        find: () => TE.right(O.some(sessionAccount())),
+        mayRefresh: () => true,
+        account: (account) => account,
+        ...accounts,
+      })({ logger }),
     );
+  // Its tokens, the account as it is now
+  const refresh = async (refreshToken: string, account = sessionAccount()) =>
+    (
+      await refreshing(refreshToken, {
+        find: () => TE.right(O.some(account)),
+      })
+    ).tokens;
 
   describe("start", () => {
     it("Should start a session, removing the account's expired ones, and sign its tokens", async () => {
@@ -134,10 +153,12 @@ describe("Sessions", () => {
 
       // Its answer lost: the same token again within the minute
       ctx.clock.pass(refreshGraceMs / 1000);
-      const retried = await refresh(refreshToken);
-      expect(claimsOf(retried.refreshToken).sid).toBe(
-        claimsOf(refreshToken).sid,
-      );
+      const { tokens: retried, sid, replayed } = await refreshing(refreshToken);
+      expect({ sid, replayed }).toEqual({
+        sid: claimsOf(refreshToken).sid,
+        replayed: true,
+      });
+      expect(claimsOf(retried.refreshToken).sid).toBe(sid);
 
       // A second later the minute since its replacement is past
       ctx.clock.pass(1);
@@ -193,6 +214,60 @@ describe("Sessions", () => {
       );
     });
 
+    it("Should answer the account it found for the token's, its session, and no replay", async () => {
+      const { refreshToken } = await executeTask(
+        sessions.start(sessionAccount()),
+      );
+      const user = { key: "user-1", role: "reader" };
+      const find = vi.fn((_: string) => TE.right(O.some(user)));
+
+      const refreshed = await executeTask(
+        sessions.refresh(refreshToken, {
+          find,
+          mayRefresh: ({ role }) => role === "reader",
+          account: ({ key, role }) =>
+            sessionAccount({ id: key, claims: { email: role } }),
+        })(spyLogger()),
+      );
+
+      expect(find.mock.calls).toEqual([["user-1"]]);
+      expect(refreshed).toEqual({
+        user,
+        sid: claimsOf(refreshToken).sid,
+        replayed: false,
+        tokens: {
+          accessToken: expect.any(String),
+          refreshToken: expect.any(String),
+        },
+      });
+      expect(claimsOf(refreshed.tokens.refreshToken).email).toBe("reader");
+    });
+
+    it("Should refuse an account that's gone or may not refresh, keeping its session, and log why", async () => {
+      const { refreshToken } = await executeTask(
+        sessions.start(sessionAccount()),
+      );
+      const failure = new Error("database down");
+      const log = spyLogger();
+
+      await expect(
+        refreshing(refreshToken, { find: () => TE.right(O.none) }, log),
+      ).rejects.toBeInstanceOf(SessionEnded);
+      await expect(
+        refreshing(refreshToken, { mayRefresh: () => false }),
+      ).rejects.toBeInstanceOf(SessionEnded);
+      await expect(
+        refreshing(refreshToken, { find: () => TE.left(failure) }),
+      ).rejects.toBe(failure);
+
+      expect(log.root.warn).toHaveBeenCalledWith(
+        "Error - Sessions.refresh failed",
+      );
+      expect(O.isSome(ctx.store.find(String(claimsOf(refreshToken).sid)))).toBe(
+        true,
+      );
+    });
+
     it("Should refuse a token that isn't a refresh token", async () => {
       const { accessToken } = await executeTask(
         sessions.start(sessionAccount()),
@@ -205,9 +280,73 @@ describe("Sessions", () => {
         );
 
       for (const token of [accessToken, withoutSession, "not-a-jwt"])
-        await expect(
-          executeTask(sessions.refreshClaims(token)),
-        ).rejects.toBeInstanceOf(SessionEnded);
+        await expect(refreshing(token)).rejects.toBeInstanceOf(SessionEnded);
+    });
+  });
+
+  describe("end", () => {
+    // What a request's check says of each token
+    const statuses = async (...tokens: readonly { accessToken: string }[]) =>
+      Promise.all(
+        tokens.map(
+          async ({ accessToken }) =>
+            (await sessions.verifyAccess(accessToken)).status,
+        ),
+      );
+    const sidOf = (token: string) => String(claimsOf(token).sid);
+
+    it("Should end one session, its tokens refused at once and its login's others going on", async () => {
+      const phone = await executeTask(sessions.start(sessionAccount()));
+      const desk = await executeTask(sessions.start(sessionAccount()));
+      const later = await refresh(phone.refreshToken);
+      const heard = vi.fn();
+      ctx.container.get(AccessVersions).watch(heard);
+
+      const sid = sidOf(phone.refreshToken);
+      await executeTask(sessions.end({ sub: "user-1", sid }));
+
+      expect(await statuses(phone, later, desk)).toEqual([
+        "outdated",
+        "outdated",
+        "current",
+      ]);
+      await expect(refresh(later.refreshToken)).rejects.toBeInstanceOf(
+        SessionEnded,
+      );
+      expect((await refresh(desk.refreshToken)).accessToken).toBeTruthy();
+      expect(heard.mock.calls).toEqual([
+        [{ userIds: ["user-1"], reason: "ended", only: { sid } }],
+      ]);
+    });
+
+    it("Should keep it in mind until its access tokens expired", async () => {
+      const first = await executeTask(sessions.start(sessionAccount()));
+      const second = await executeTask(sessions.start(sessionAccount()));
+      const end = ({ refreshToken }: typeof first) =>
+        executeTask(sessions.end({ sub: "user-1", sid: sidOf(refreshToken) }));
+      await end(first);
+      ctx.clock.pass(sessionSettings.accessTokenTtl);
+      await end(second);
+      expect(await statuses(first, second)).toEqual(["outdated", "outdated"]);
+
+      // Past it only the token's own expiry, the real clock's, is left
+      ctx.clock.pass(61);
+      await end(second);
+      expect(await statuses(first, second)).toEqual(["current", "outdated"]);
+    });
+
+    it("Should end nothing for a token without a session, nor when the store fails", async () => {
+      const tokens = await executeTask(sessions.start(sessionAccount()));
+      await executeTask(sessions.end({ sub: "user-1" }));
+      const failure = new Error("database down");
+      vi.spyOn(ctx.store, "deleteById").mockReturnValue(TE.left(failure));
+
+      await expect(
+        executeTask(
+          sessions.end({ sub: "user-1", sid: sidOf(tokens.refreshToken) }),
+        ),
+      ).rejects.toBe(failure);
+      expect(await statuses(tokens)).toEqual(["current"]);
     });
   });
 

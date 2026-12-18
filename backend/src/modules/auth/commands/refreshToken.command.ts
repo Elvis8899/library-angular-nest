@@ -3,13 +3,11 @@ import {
   Command,
   FPF,
   injectable,
-  orFail,
   perform,
   RTE,
 } from "@elvis8899/kit-server";
 import { Sessions } from "@elvis8899/kit-server/sessions";
 import { AuthResponse } from "@library/contracts";
-import { invalidRefreshTokenException } from "@modules/auth/domain/auth.errors";
 import { RefreshTokenInput } from "@modules/auth/domain/credentials";
 import { sessionAccountOf } from "@modules/auth/utils/sessions";
 import { authResponseOf } from "@modules/auth/utils/tokens";
@@ -34,29 +32,15 @@ export class RefreshTokenCommand extends Command(Input)<AuthResponse> {
 
   protected pipeline({ refresh: { refreshToken } }: Input) {
     return FPF.pipe(
-      // Its signature, expiry, audience and issuer, and a session
-      perform(this.sessions).refreshClaims(refreshToken),
-
-      // The user still exists and is active; the sessions check its token
-      // version (logout, deactivation or a new password ended them), rotate
-      // the session (a token used again ends it, but the one just replaced
-      // within a minute) and sign new tokens with the user's current data
-      RTE.chainW((claims) =>
-        FPF.pipe(
-          orFail(
-            perform(this.userRepository).findById(claims.sub),
-            invalidRefreshTokenException,
-          ),
-          RTE.filterOrElseW(
-            (user) => user.active,
-            invalidRefreshTokenException,
-          ),
-          RTE.bindTo("user"),
-          RTE.bindW("tokens", ({ user }) =>
-            perform(this.sessions).rotate(claims, sessionAccountOf(user)),
-          ),
-        ),
-      ),
+      // The token checked, its user found and active, the session rotated
+      // (a token used again ends it, but the one just replaced within a
+      // minute) and new tokens signed with the user's current data; refused
+      // after logout, deactivation or a new password, which ended it
+      this.sessions.refresh(refreshToken, {
+        find: this.userRepository.findById,
+        mayRefresh: (user) => user.active,
+        account: sessionAccountOf,
+      }),
       RTE.tap(({ user }) =>
         perform(this.userRepository).recordAccess({
           id: user.id,

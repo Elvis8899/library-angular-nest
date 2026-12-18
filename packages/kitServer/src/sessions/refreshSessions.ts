@@ -33,10 +33,18 @@ export interface SessionRotation {
 }
 
 /**
- * Where the refresh sessions are kept: the app's table, through its
- * adapter (`rotationUpdates` gives its two conditional writes), or memory
- * in specs (`MemoryRefreshSessions`, in `/testing`). There is no read: a
- * session is there while `rotate` takes it.
+ * What a rotation did: `"rotated"` from the session's current token;
+ * `"replayed"` from the one the last rotation replaced, within its grace
+ * (its answer lost, or the same token sent twice); `"refused"`, nothing
+ * written: that token was used before, or the session is gone.
+ */
+export type RotationOutcome = "rotated" | "replayed" | "refused";
+
+/**
+ * Where the refresh sessions are kept: the app's table
+ * (`PrismaRefreshSessions`, in `/prisma`), or memory in specs
+ * (`MemoryRefreshSessions`). There is no read: a session is there while
+ * `rotate` takes it.
  */
 export abstract class RefreshSessionStore {
   abstract create: (session: RefreshSession) => TE.TaskEither<Error, void>;
@@ -44,9 +52,11 @@ export abstract class RefreshSessionStore {
    * Atomically replaces the session's jti, only if it still is `jti`
    * (keeping `jti` as the previous one, rotated `now`), or if `jti` is the
    * previous one, replaced since `reusableSince` (keeping when it was).
-   * False when that refresh token was used before, or the session is gone.
+   * It only stores: what a replay or a refusal means is `Sessions`'.
    */
-  abstract rotate: (rotation: SessionRotation) => TE.TaskEither<Error, boolean>;
+  abstract rotate: (
+    rotation: SessionRotation,
+  ) => TE.TaskEither<Error, RotationOutcome>;
   /** Ends the session; nothing when it's gone already. */
   abstract deleteById: (id: string) => TE.TaskEither<Error, void>;
   /** Removes the user's sessions expired before `now`. */
@@ -58,26 +68,37 @@ export abstract class RefreshSessionStore {
 
 /**
  * The rotation's rule on one session, for a store holding sessions in
- * memory: the session once rotated, or none when the token can't rotate
- * it. From the current jti, the replaced one becomes the previous; from the
- * previous one, within its grace, only the current one changes, so the
- * grace still counts from the first rotation.
+ * memory: the session once rotated and how, or none when the token can't
+ * rotate it. From the current jti, the replaced one becomes the previous;
+ * from the previous one, within its grace, only the current one changes, so
+ * the grace still counts from the first rotation.
  */
 export const rotatedSession =
   ({ id, jti, newJti, expiresAt, now, reusableSince }: SessionRotation) =>
-  (session: RefreshSession): O.Option<RefreshSession> => {
+  (
+    session: RefreshSession,
+  ): O.Option<{
+    session: RefreshSession;
+    outcome: Exclude<RotationOutcome, "refused">;
+  }> => {
     if (session.id !== id) return O.none;
     if (session.currentJti === jti)
       return O.some({
-        ...session,
-        currentJti: newJti,
-        previousJti: jti,
-        rotatedAt: now,
-        expiresAt,
+        session: {
+          ...session,
+          currentJti: newJti,
+          previousJti: jti,
+          rotatedAt: now,
+          expiresAt,
+        },
+        outcome: "rotated",
       });
     const { previousJti, rotatedAt } = session;
     return previousJti === jti && rotatedAt && rotatedAt >= reusableSince
-      ? O.some({ ...session, currentJti: newJti, expiresAt })
+      ? O.some({
+          session: { ...session, currentJti: newJti, expiresAt },
+          outcome: "replayed",
+        })
       : O.none;
   };
 
@@ -85,8 +106,8 @@ export const rotatedSession =
  * The rotation's rule as two conditional writes, for a store in a database:
  * the first from the current jti, then, when it wrote nothing, the second
  * from the previous one within its grace. Each is a filter and the fields
- * it sets, as Prisma's `updateMany` takes them; one row written is a
- * rotation, none a refusal. Two concurrent uses of one current token can't
+ * it sets, as Prisma's `updateMany` takes them; one row written by the first
+ * is a rotation, by the second a replay, none a refusal. Two concurrent uses of one current token can't
  * both win the first.
  */
 export const rotationUpdates = ({

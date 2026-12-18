@@ -312,6 +312,23 @@ describe("serveApi", () => {
     lines.length = 0;
   });
 
+  it("Should log each request without its credentials, the app's own names too", async () => {
+    api = await serveApi(options({ secretNames: ["id"] }));
+
+    await api.fastify.inject({
+      url: "/api/files/s3cret?access_token=s3cret",
+      headers: auth,
+    });
+
+    expect(lines.at(-1)).toMatchObject({
+      msg: "request completed",
+      req: {
+        url: "/api/files/[Redacted]?access_token=[Redacted]",
+        headers: { authorization: "[Redacted]" },
+      },
+    });
+  });
+
   it("Should serve the routes at the prefix behind every route's checks, and their document", async () => {
     api = await serveApi(options());
 

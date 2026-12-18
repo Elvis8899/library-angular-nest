@@ -116,7 +116,7 @@ describe("[e2e] Socket", () => {
     });
   });
 
-  it("Should refuse a token from before its user's sessions ended", async () => {
+  it("Should refuse a token whose session logged out", async () => {
     const token = await tokenFor(UserRoleEnum.Client, 2);
     await e2e
       .http()
@@ -155,7 +155,7 @@ describe("[e2e] Socket", () => {
         .set("Authorization", `Bearer ${token}`)
         .expect(status);
 
-    // The other user's socket stays connected, and still hears a change
+    // The other socket stays connected, and still hears a change
     const expectStillConnected = async (other: {
       socket: Socket;
       received: ResourceChange[];
@@ -168,13 +168,13 @@ describe("[e2e] Socket", () => {
       expect(other.socket.connected).toBe(true);
     };
 
-    it("Should close when its user logs out elsewhere, another user's staying connected", async () => {
+    it("Should close when its session logs out, its user's other session staying connected", async () => {
       const user = await userOf(UserRoleEnum.Client, 2);
       const [here, elsewhere] = [await loginOf(user), await loginOf(user)];
       const socket = await connectWith(here);
-      const other = await connectWith(await tokenFor(UserRoleEnum.Admin, 1));
+      const other = await connectWith(elsewhere);
 
-      await post("/v1/logout", elsewhere, 204);
+      await post("/v1/logout", here, 204);
 
       await vi.waitFor(() => {
         expect(socket.closed).toEqual([serverClosed]);

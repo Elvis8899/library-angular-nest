@@ -3,6 +3,7 @@ import { executeTask } from "../application/executeTask.js";
 import { TE } from "../application/monads.js";
 import { AccessVersionRows, sessionsContainer } from "../specHelpers.js";
 import { AccessVersions } from "./accessVersions.js";
+import { Sessions } from "./sessions.js";
 import {
   sessionRoom,
   sessionRoomsOf,
@@ -82,6 +83,27 @@ describe("SocketSessions", () => {
     await executeTask(versions.changed(["user-1"]));
     expect(writer.disconnect).toHaveBeenCalledWith(true);
     expect(otherBrowser.disconnect).toHaveBeenCalledTimes(1);
+  });
+
+  it("Should close only the sockets of a session that ended by itself, one still opening too", async () => {
+    const { container, versions: rows } = sessionsContainer();
+    rows.versions.set("user-1", 0);
+    const [sockets, sessions] = [
+      container.get(SocketSessions),
+      container.get(Sessions),
+    ];
+    const [left, other, late] = [socketOf(), socketOf(), socketOf()];
+    const claims = { sub: "user-1", av: 0, sid: "session-1" };
+    await sockets.opened(left, claims);
+    await sockets.opened(other, { ...claims, sid: "session-2" });
+
+    await executeTask(sessions.end(claims));
+
+    expect(left.disconnect).toHaveBeenCalledWith(true);
+    expect(other.disconnect).not.toHaveBeenCalled();
+    // Its handshake passed just before
+    expect(await sockets.opened(late, claims)).toBe(false);
+    expect(late.disconnect).toHaveBeenCalledWith(true);
   });
 
   it("Should spare nothing when the writer's session is unknown", async () => {

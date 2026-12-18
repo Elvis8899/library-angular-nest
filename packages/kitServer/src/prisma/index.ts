@@ -5,6 +5,10 @@
 // works as the generated one does, and the kit takes no Prisma dependency.
 
 export type { Refusable, WritesSide, Written } from "./moduleWrites.js";
+export {
+  PrismaRefreshSessions,
+  type RefreshSessionRows,
+} from "./prismaRefreshSessions.js";
 export { prismaTasks, type PrismaTasks } from "./prismaTasks.js";
 export { rowReads, type RowReadsOptions } from "./rowReads.js";
 export {

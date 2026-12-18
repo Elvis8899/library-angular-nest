@@ -1,7 +1,9 @@
 import { z } from "zod";
-import { E, FPF, TE } from "../application/monads.js";
+import { loggerOnLeftR } from "../application/handleLog.js";
+import { E, FPF, O, RTE, TE } from "../application/monads.js";
 import { Clock } from "../clock/clock.js";
 import { unauthorized } from "../http/httpError.js";
+import type { Logger } from "../logger/logger.js";
 import { RealUUIDGeneratorService } from "../uuid/realUUIDGenerator.service.js";
 import { AccessVersions } from "./accessVersions.js";
 import type { ClaimCheck, ClaimRequest } from "./claimCheck.js";
@@ -86,14 +88,36 @@ export interface AccessClaims {
   iss: string;
 }
 
-/** A verified refresh token's claims, which refreshing reads. */
-export const RefreshClaims = z.object({
+/** The app's accounts, as a refresh asks of them. */
+export interface RefreshedAccounts<User> {
+  /** The account a refresh token is for, by its id, read fresh: none once
+   * it's gone. */
+  find: (userId: string) => TE.TaskEither<Error, O.Option<User>>;
+  /** Whether it may still refresh: active, not deactivated or pending. */
+  mayRefresh: (user: User) => boolean;
+  /** It as the sessions see it, what its new tokens say. */
+  account: (user: User) => SessionAccount;
+}
+
+/** A refresh: the account as `find` read it, and its new tokens. */
+export interface RefreshedSession<User> {
+  user: User;
+  tokens: SessionTokens;
+  /** The session rotated, which the refresh token names. */
+  sid: string;
+  /** Whether it was the token the last refresh had just replaced, sent
+   * again within the grace: what an app's audit may note. */
+  replayed: boolean;
+}
+
+// A verified refresh token's claims, which refreshing reads
+const RefreshClaims = z.object({
   sub: z.string(),
   ver: z.number().int(),
   sid: z.string(),
   jti: z.string(),
 });
-export type RefreshClaims = z.output<typeof RefreshClaims>;
+type RefreshClaims = z.output<typeof RefreshClaims>;
 
 /** What an access token is: current, with its claims; from before its
  * login's access changed (`outdated`), with its claims too; or not one of
@@ -140,8 +164,8 @@ export const jwtOptionsOf = (settings: SessionSettings): JwtOptions => ({
 /**
  * A login's sessions, from its first tokens to its last: the token pair
  * issued for a login (`start`), a refresh token checked and its session
- * rotated, with a grace for the token just replaced (`refreshClaims`, then
- * `rotate`), and the one check of an access token (`verifyAccess`), which
+ * rotated, with a grace for the token just replaced (`refresh`), one
+ * session ended (`end`), and the one check of an access token (`verifyAccess`), which
  * every request's (`AccessTokenCheck`) and every socket's handshake
  * (`handshake`) ask, with the app's claim check if it has one
  * (`ClaimCheck`). The app keeps the accounts: it finds them, decides who
@@ -192,12 +216,94 @@ export class Sessions {
   };
 
   /**
-   * A refresh token's claims, once its signature, audience, issuer and
-   * expiry check out; refused (`sessionEnded`) otherwise, or when it has
-   * no session (a token issued before sessions rotated). The app then
-   * finds its account (`sub`) and decides whether it may still refresh.
+   * A refresh: the token checked (signature, audience, issuer, expiry, a
+   * session), its account found and allowed by the app, its session
+   * rotated, and new tokens signed with the account as it is now. Refused
+   * (`sessionEnded`) when any of those fails, when its version is past (its
+   * sessions ended), or when the token was used before: then the whole
+   * session ends, since it may have been stolen, both the thief and the
+   * owner logging in again. But the token just replaced refreshes once more
+   * within the grace (`refreshGraceMs`): its answer may have been lost, and
+   * the browser sends it again (`replayed`).
+   *
+   * A pipeline's step as it is, its failure logged (`perform` can't type a
+   * method generic in the app's user):
+   *
+   *   this.sessions.refresh(refreshToken, {
+   *     find: this.users.findById,
+   *     mayRefresh: (user) => user.active,
+   *     account: sessionAccountOf,
+   *   })
    */
-  refreshClaims = (refreshToken: string): TE.TaskEither<Error, RefreshClaims> =>
+  refresh = <User>(
+    refreshToken: string,
+    accounts: RefreshedAccounts<User>,
+  ): RTE.ReaderTaskEither<{ logger: Logger }, Error, RefreshedSession<User>> =>
+    FPF.pipe(
+      RTE.fromTaskEither(this.refreshed(refreshToken, accounts)),
+      RTE.tapError(RTE.fromReaderK(loggerOnLeftR("Sessions.refresh failed"))),
+    );
+
+  private refreshed = <User>(
+    refreshToken: string,
+    { find, mayRefresh, account: accountOf }: RefreshedAccounts<User>,
+  ): TE.TaskEither<Error, RefreshedSession<User>> =>
+    FPF.pipe(
+      this.refreshClaims(refreshToken),
+      TE.chain((claims) =>
+        FPF.pipe(
+          find(claims.sub),
+          TE.chain(TE.fromOption(() => this.errors.sessionEnded())),
+          TE.filterOrElse(mayRefresh, () => this.errors.sessionEnded()),
+          TE.chain((user) =>
+            FPF.pipe(
+              this.rotate(claims, accountOf(user)),
+              TE.map((rotated) => ({ user, sid: claims.sid, ...rotated })),
+            ),
+          ),
+        ),
+      ),
+    );
+
+  /**
+   * Ends the session an access token belongs to (its claims' `sub` and
+   * `sid`), the login's others going on: logging out of one device. Its
+   * refresh tokens are refused for good, whichever it was rotated to; its
+   * access tokens at once, as outdated ones, so a tab still holding one
+   * refreshes, is refused and logs in again; its open sockets close. A
+   * process that restarts forgets the access tokens' part: one not expired
+   * yet passes again until it does, `accessTokenTtl` at most.
+   *
+   * A token from before access tokens carried `sid` names no session, and
+   * ends none. To log out everywhere, the app moves the login's versions
+   * and tells `AccessVersions.ended([userId])`.
+   */
+  end = ({
+    sub,
+    sid,
+  }: {
+    sub: string;
+    sid?: string | undefined;
+  }): TE.TaskEither<Error, void> =>
+    sid === undefined
+      ? TE.right(undefined)
+      : FPF.pipe(
+          this.store.deleteById(sid),
+          TE.map(() => {
+            const now = this.clock.now();
+            // A refresh that rotated just before may still be signing
+            const until =
+              now.getTime() + this.settings.accessTokenTtl * 1000 + 60_000;
+            this.versions.endedSession(
+              { userId: sub, sid },
+              { now, until: new Date(until) },
+            );
+          }),
+        );
+
+  private refreshClaims = (
+    refreshToken: string,
+  ): TE.TaskEither<Error, RefreshClaims> =>
     FPF.pipe(
       TE.tryCatch(
         () =>
@@ -216,19 +322,12 @@ export class Sessions {
       ),
     );
 
-  /**
-   * The session of a refresh token rotated, and the account's new tokens.
-   * Refused (`sessionEnded`) when the token is another account's, its
-   * version is past (its sessions ended), or it was used before: then the
-   * whole session ends, since it may have been stolen, both the thief and
-   * the owner logging in again. But the token just replaced rotates once
-   * more within the grace (`refreshGraceMs`): its answer may have been
-   * lost, and the browser sends it again.
-   */
-  rotate = (
+  // The session rotated and the account's new tokens, or, its token used
+  // before, the session ended
+  private rotate = (
     claims: RefreshClaims,
     account: SessionAccount,
-  ): TE.TaskEither<Error, SessionTokens> => {
+  ): TE.TaskEither<Error, { tokens: SessionTokens; replayed: boolean }> => {
     if (claims.sub !== account.id || claims.ver !== account.tokenVersion)
       return TE.left(this.errors.sessionEnded());
     const now = this.clock.now();
@@ -242,12 +341,18 @@ export class Sessions {
         now,
         reusableSince: new Date(now.getTime() - this.graceMs),
       }),
-      TE.chain((rotated) =>
-        rotated
-          ? this.sign(account, next)
-          : FPF.pipe(
+      TE.chain((outcome) =>
+        outcome === "refused"
+          ? FPF.pipe(
               this.store.deleteById(claims.sid),
               TE.chain(() => TE.left(this.errors.sessionEnded())),
+            )
+          : FPF.pipe(
+              this.sign(account, next),
+              TE.map((tokens) => ({
+                tokens,
+                replayed: outcome === "replayed",
+              })),
             ),
       ),
     );
@@ -271,7 +376,11 @@ export class Sessions {
     if (claims === undefined) return { status: "invalid" };
     if (this.claimCheck && !(await this.claimCheck.accepts(claims, request)))
       return { status: "invalid" };
-    const current = await this.versions.isCurrent(claims.sub, claims.av ?? 0)();
+    const current = await this.versions.isCurrent(
+      claims.sub,
+      claims.av ?? 0,
+      claims.sid,
+    )();
     if (E.isLeft(current)) throw current.left;
     return { status: current.right ? "current" : "outdated", claims };
   };

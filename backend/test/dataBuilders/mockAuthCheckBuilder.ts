@@ -46,6 +46,11 @@ export class MockAuthCheckBuilder implements RouteCheck {
     return this;
   }
 
+  withSid(sid: string) {
+    this.overrides.sid = sid;
+    return this;
+  }
+
   withRole(role: UserRoleEnum) {
     this.overrides.role = role;
     return this;

@@ -88,7 +88,9 @@ export const toUsers = <Broadcast extends { except(room: string): Broadcast }>(
  * login page; and a changed access's, so its client refreshes, connects
  * again and is checked again at the handshake, joining the rooms of its
  * new access. An `ended` that spares a session (`except`, the writer's own)
- * leaves that session's sockets open. A socket server keeps each socket from its handshake
+ * leaves that session's sockets open, and one session's own end
+ * (`Sessions.end`) closes that session's alone. A socket server keeps each
+ * socket from its handshake
  * (`opened`, which joins it to its login's and its session's rooms, so
  * `toUsers` reaches it) to its disconnection (`closed`).
  *
@@ -128,7 +130,11 @@ export class SocketSessions {
       this.open.get(claims.sub) ?? new Map<SessionSocket, string | undefined>();
     sockets.set(socket, claims.sid);
     this.open.set(claims.sub, sockets);
-    const current = await this.versions.isCurrent(claims.sub, claims.av ?? 0)();
+    const current = await this.versions.isCurrent(
+      claims.sub,
+      claims.av ?? 0,
+      claims.sid,
+    )();
     if (E.isRight(current) && current.right) return true;
     this.closed(socket, claims.sub);
     socket.disconnect(true);
@@ -143,13 +149,19 @@ export class SocketSessions {
   };
 
   // Either reason closes them, the client telling them apart by its
-  // refresh, refused or not; but a spared session's stay open
-  private readonly changed: AccessChangeListener = ({ userIds, except }) => {
+  // refresh, refused or not; but a spared session's stay open, and those of
+  // the others when one session ended
+  private readonly changed: AccessChangeListener = ({
+    userIds,
+    except,
+    only,
+  }) => {
     for (const userId of userIds) {
       const sockets = this.open.get(userId);
       if (!sockets) continue;
       for (const [socket, sid] of sockets) {
         if (except !== undefined && sid === except.sid) continue;
+        if (only !== undefined && sid !== only.sid) continue;
         this.closed(socket, userId);
         socket.disconnect(true);
       }

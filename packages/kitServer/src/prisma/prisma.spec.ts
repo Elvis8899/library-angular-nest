@@ -27,6 +27,7 @@ describe("The package's prisma entry", () => {
   it("Should export the Prisma helpers", () => {
     expect(Object.keys(prisma).sort()).toEqual(
       [
+        "PrismaRefreshSessions",
         "ensureWritten",
         "indexesOf",
         "mapForeignKeyViolation",

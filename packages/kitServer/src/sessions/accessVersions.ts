@@ -28,6 +28,9 @@ export interface AccessChange {
   /** The session an `ended` spared (`EndedOptions.except`): the writer's
    * own, whose tab gets its new tokens in the write's answer. */
   except?: SparedSession;
+  /** The one session that ended (`Sessions.end`), the login's others going
+   * on: a listener closes its sockets alone. */
+  only?: SparedSession;
 }
 
 /** A login's session, by the id its tokens carry (`sid`). */
@@ -80,6 +83,9 @@ export class AccessVersions {
   // Each login's latest read, one that found no login too: forgotten, a
   // slower read from before its deletion would bring it back
   private readonly held = new Map<string, HeldVersion>();
+  // The sessions ended by themselves, their login's versions as they were,
+  // until no access token of theirs can be valid
+  private readonly endedSessions = new Map<string, Date>();
   // How many reads started, which numbers them
   private reads = 0;
   private readonly listeners = new Set<AccessChangeListener>();
@@ -90,17 +96,21 @@ export class AccessVersions {
   ) {}
 
   /** Whether a token carrying `version` is the login's current one; never
-   * for a login that doesn't exist. */
+   * for a login that doesn't exist, nor for a session (`sid`) that ended by
+   * itself. */
   isCurrent = (
     userId: string,
     version: number,
+    sid?: string,
   ): TE.TaskEither<Error, boolean> =>
-    this.holds(userId, version)
-      ? TE.right(true)
-      : FPF.pipe(
-          this.hold([userId]),
-          TE.map(() => this.holds(userId, version)),
-        );
+    sid !== undefined && this.endedSessions.has(sid)
+      ? TE.right(false)
+      : this.holds(userId, version)
+        ? TE.right(true)
+        : FPF.pipe(
+            this.hold([userId]),
+            TE.map(() => this.holds(userId, version)),
+          );
 
   /**
    * After a write that moved these logins' access versions, their access
@@ -132,7 +142,24 @@ export class AccessVersions {
   };
 
   /**
-   * Hears each change `changed` and `ended` tell, after it is held and
+   * One session of a login ended, its others going on (`Sessions.end`,
+   * which an app calls instead): its access tokens are refused from the
+   * next request, kept in mind `until` the last of them expires, and the
+   * listeners close its sockets. Nothing is announced: the login's other
+   * tabs have nothing to do.
+   */
+  endedSession = (
+    { userId, sid }: { userId: string; sid: string },
+    { now, until }: { now: Date; until: Date },
+  ): void => {
+    for (const [ended, expiry] of this.endedSessions)
+      if (expiry < now) this.endedSessions.delete(ended);
+    this.endedSessions.set(sid, until);
+    this.tell({ userIds: [userId], reason: "ended", only: { sid } });
+  };
+
+  /**
+   * Hears each change `changed`, `ended` and `Sessions.end` tell, after it is held and
    * announced, until the returned function is called. A listener that
    * throws doesn't stop the others, nor the write that told it.
    */

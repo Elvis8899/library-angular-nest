@@ -67,35 +67,35 @@ export const refreshSessionRepositorySuite = (kind: RepositoryKind) =>
       const stored = session(1);
       await executeTask(ctx.sessions.create(stored));
 
-      expect(await rotates(stored, 2)).toBe(true);
+      expect(await rotates(stored, 2)).toBe("rotated");
       // Reused: the jti is no longer the current one
-      expect(await rotates(stored, 3)).toBe(false);
-      expect(await rotates({ ...stored, currentJti: jti(2) })).toBe(true);
+      expect(await rotates(stored, 3)).toBe("refused");
+      expect(await rotates({ ...stored, currentJti: jti(2) })).toBe("rotated");
     });
 
     it("Should rotate again from the token just replaced, for a while", async () => {
       const { id } = session(1);
       await executeTask(ctx.sessions.create(session(1)));
       // 1 replaced by 2 at noon
-      expect(await rotating(id, 1, 2)).toBe(true);
+      expect(await rotating(id, 1, 2)).toBe("rotated");
 
       // Its answer lost: 1 again, within the grace, replaces 2 by 3
       expect(
         await rotating(id, 1, 3, {
           reusableSince: new Date("2026-10-21T11:59:30Z"),
         }),
-      ).toBe(true);
-      expect(await rotating(id, 2, 4)).toBe(false);
+      ).toBe("replayed");
+      expect(await rotating(id, 2, 4)).toBe("refused");
       // From the first rotation's time: past it, 1 no longer rotates
       expect(
         await rotating(id, 1, 5, {
           reusableSince: new Date("2026-10-21T12:00:01Z"),
         }),
-      ).toBe(false);
+      ).toBe("refused");
       // 3 rotates as the current one; then 1 isn't the previous any more
-      expect(await rotating(id, 3, 6)).toBe(true);
-      expect(await rotating(id, 1, 7)).toBe(false);
-      expect(await rotating(id, 3, 8)).toBe(true);
+      expect(await rotating(id, 3, 6)).toBe("rotated");
+      expect(await rotating(id, 1, 7)).toBe("refused");
+      expect(await rotating(id, 3, 8)).toBe("replayed");
     });
 
     it("Should delete a session, even if it no longer exists", async () => {
@@ -104,7 +104,7 @@ export const refreshSessionRepositorySuite = (kind: RepositoryKind) =>
       await executeTask(ctx.sessions.deleteById(session(1).id));
       await executeTask(ctx.sessions.deleteById(session(1).id));
 
-      expect(await rotates(session(1))).toBe(false);
+      expect(await rotates(session(1))).toBe("refused");
     });
 
     it("Should delete only the user's sessions expired before now, rotated ones too", async () => {
@@ -129,9 +129,11 @@ export const refreshSessionRepositorySuite = (kind: RepositoryKind) =>
 
       await executeTask(ctx.sessions.deleteExpired(user.id, now));
 
-      expect(await rotates(session(1))).toBe(false);
-      expect(await rotates(session(2))).toBe(true);
-      expect(await rotates(session(5))).toBe(true);
-      expect(await rotates({ ...session(3), currentJti: jti(4) })).toBe(false);
+      expect(await rotates(session(1))).toBe("refused");
+      expect(await rotates(session(2))).toBe("rotated");
+      expect(await rotates(session(5))).toBe("rotated");
+      expect(await rotates({ ...session(3), currentJti: jti(4) })).toBe(
+        "refused",
+      );
     });
   });

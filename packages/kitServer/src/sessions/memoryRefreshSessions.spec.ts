@@ -39,9 +39,10 @@ describe("MemoryRefreshSessions", () => {
 
     expect([
       await rotate(store, "s1", "s1-j1"),
+      await rotate(store, "s1", "s1-j1"),
       await rotate(store, "s1", "s1-j0"),
       await rotate(store, "s9", "s9-j1"),
-    ]).toEqual([true, false, false]);
+    ]).toEqual(["rotated", "replayed", "refused", "refused"]);
     expect(store.find("s1")).toEqual(
       O.some(
         expect.objectContaining({ currentJti: "s1-j2", previousJti: "s1-j1" }),
@@ -61,8 +62,6 @@ describe("MemoryRefreshSessions", () => {
     await executeTask(store.deleteById("s4"));
     await executeTask(store.deleteExpired("u1", later));
 
-    expect(
-      ["s1", "s2", "s3", "s4"].map((id) => O.isSome(store.find(id))),
-    ).toEqual([false, true, true, false]);
+    expect(store.held().map(({ id }) => id)).toEqual(["s2", "s3"]);
   });
 });

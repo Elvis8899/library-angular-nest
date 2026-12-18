@@ -32,11 +32,14 @@ describe("A refresh session's rotation", () => {
   it("Should rotate from the current jti, keeping it as the previous one", () => {
     expect(rotatedSession(rotation("j1"))(session)).toEqual(
       O.some({
-        ...session,
-        currentJti: "j9",
-        previousJti: "j1",
-        rotatedAt: noon,
-        expiresAt: tomorrow,
+        session: {
+          ...session,
+          currentJti: "j9",
+          previousJti: "j1",
+          rotatedAt: noon,
+          expiresAt: tomorrow,
+        },
+        outcome: "rotated",
       }),
     );
   });
@@ -50,7 +53,10 @@ describe("A refresh session's rotation", () => {
     };
 
     expect(rotatedSession(rotation("j1"))(rotated)).toEqual(
-      O.some({ ...rotated, currentJti: "j9", expiresAt: tomorrow }),
+      O.some({
+        session: { ...rotated, currentJti: "j9", expiresAt: tomorrow },
+        outcome: "replayed",
+      }),
     );
     expect(
       rotatedSession(

@@ -26,9 +26,8 @@ export {
 export { MemoryRefreshSessions } from "./memoryRefreshSessions.js";
 export {
   RefreshSessionStore,
-  rotatedSession,
-  rotationUpdates,
   type RefreshSession,
+  type RotationOutcome,
   type SessionRotation,
 } from "./refreshSessions.js";
 export {
@@ -36,12 +35,13 @@ export {
   type SessionProviderOptions,
 } from "./sessionProviders.js";
 export {
-  RefreshClaims,
   Sessions,
   jwtOptionsOf,
   refreshGraceMs,
   type AccessCheck,
   type AccessClaims,
+  type RefreshedAccounts,
+  type RefreshedSession,
   type SessionAccount,
   type SessionErrors,
   type SessionHandshake,
