@@ -27,7 +27,10 @@ const loginOf = (id: string, version = 1): Login => ({
 
 const refreshRequest = vi.fn<(refreshToken: string) => Observable<Login>>();
 
-const OPTIONS = new InjectionToken<{ logoutPage?: string }>("options", {
+const OPTIONS = new InjectionToken<{
+  logoutPage?: string;
+  homePage?: string;
+}>("options", {
   providedIn: "root",
   factory: () => ({}),
 });
@@ -463,6 +466,16 @@ describe("BrowserLogin", () => {
       const tab = anaLeaves("/books");
       tab.login.end();
       expect(tab.loaded).toHaveBeenCalledExactlyOnceWith();
+    });
+
+    it.each([
+      ["/logout", "/home"],
+      ["/app/logout", "/app/home"],
+    ])("Should load the app's own first page from %s, %s", (address, page) => {
+      TestBed.overrideProvider(OPTIONS, { useValue: { homePage: "/home" } });
+      const tab = anaLeaves(address);
+      tab.login.end();
+      expect(tab.loaded).toHaveBeenCalledExactlyOnceWith(page);
     });
 
     it("Should go by the app's own address for it", () => {

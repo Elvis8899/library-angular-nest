@@ -51,6 +51,10 @@ export interface BrowserLoginOptions<L extends LoginTokens> {
   /** The address that logs out when it's opened ("/logout" when left out),
    * as the router writes it. The app is never loaded anew there. */
   logoutPage?: string;
+  /** Where the app is loaded anew instead, as the router writes it ("/"
+   * when left out): the first page of who's logged in, where "/" is
+   * something else (a public site). */
+  homePage?: string;
 }
 
 /** Loads the app anew: at `page`, or at the address the tab is on. A spec
@@ -299,13 +303,13 @@ export abstract class BrowserLogin<L extends LoginTokens> {
   // app's first page: what loads it is another person's login, which would
   // end as well
   private _loadAnew(page?: string): void {
-    const { logoutPage = "/logout" } = this._options;
+    const { logoutPage = "/logout", homePage = "/" } = this._options;
     const path = this._document.location.pathname.replace(/\/$/, "");
     // What's before it is where the app is served ("" or "/app")
     const opened =
       page ??
       (path.endsWith(logoutPage)
-        ? `${path.slice(0, -logoutPage.length)}/`
+        ? path.slice(0, -logoutPage.length) + homePage
         : undefined);
     if (opened === undefined) this._loadApp();
     else this._loadApp(opened);
