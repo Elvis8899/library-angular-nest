@@ -1,10 +1,7 @@
 import { Component, input, InputSignal } from "@angular/core";
 import { MatIcon } from "@angular/material/icon";
-import {
-  injectKitTexts,
-  type TextKey,
-  type TextParams,
-} from "@elvis8899/kit-angular/i18n";
+import type { TextKey, TextParams } from "@elvis8899/kit-angular";
+import { injectKitTexts } from "@elvis8899/kit-angular/i18n";
 import { TranslatePipe } from "@ngx-translate/core";
 import { HintDirective } from "../directives/hint.directive";
 

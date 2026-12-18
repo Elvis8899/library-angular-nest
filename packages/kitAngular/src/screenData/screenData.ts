@@ -1,16 +1,7 @@
 import { computed, inject, InjectionToken, Signal } from "@angular/core";
 import { toObservable, toSignal } from "@angular/core/rxjs-interop";
 import {
-  LiveUpdatesService,
-  RESOURCE,
-} from "@app/services/liveUpdates.service";
-import { NotificationService } from "@app/services/notification.service";
-import { TranslationKey } from "@app/shared/i18n/translations/translationKey";
-import { afterChange } from "@app/shared/utils/loading.utility";
-import { Logger, orNull } from "@elvis8899/kit-angular";
-import {
   EMPTY,
-  filter,
   map,
   merge,
   Observable,
@@ -21,20 +12,12 @@ import {
   switchMap,
   timer,
 } from "rxjs";
-
-/** A resource whose changes reload the data; with `key`, only the changes
- * of that record (or of none in particular). */
-export type Watched =
-  RESOURCE | { resource: RESOURCE; key: () => string | null | undefined };
-
-interface Params<P> {
-  params: () => P;
-  /** Whether a change of params keeps the value shown until the new one
-   * arrives (another page of the same list), rather than blanking it:
-   * blanking shortens the page, and the browser's scroll anchoring then
-   * jumps to what's below. */
-  keep?: (before: P, after: P) => boolean;
-}
+import type { TextKey, TextParams } from "../texts/textRegister";
+import type { Logger } from "../utils/logger";
+import { orNull } from "../utils/saving";
+import { changesOf, LiveChanges, type Watched } from "./changes";
+import { afterChange } from "./loading";
+import { Notifier } from "./notifier";
 
 interface Source {
   /** The resources whose changes load it again (and every one after the
@@ -48,21 +31,27 @@ interface Source {
   debounce?: number;
 }
 
+interface Params<P> {
+  params: () => P;
+  /** Whether a change of params keeps the value shown until the new one
+   * arrives (another page of the same list), rather than blanking it:
+   * blanking shortens the page, and the browser's scroll anchoring then
+   * jumps to what's below. */
+  keep?: (before: P, after: P) => boolean;
+}
+
 /**
  * A screen's data: undefined while it first loads (and after its
  * parameters change, unless `keep` says to keep it), then the value, or
- * null when it failed. A change
- * or `reload()` loads it again and keeps the value meanwhile.
+ * null when it failed. A change or `reload()` loads it again and keeps the
+ * value meanwhile.
  */
 export type ScreenData<T> = Signal<T | null | undefined> & {
   /** Loads again: after a write this screen made. */
   reload(): void;
   /** What a write from this screen subscribes with: once it's done, the
    * message (with its params) and a reload; a failure reported. */
-  changed(
-    message: TranslationKey,
-    params?: Record<string, unknown>,
-  ): Partial<Observer<unknown>>;
+  changed(message: TextKey, params?: TextParams): Partial<Observer<unknown>>;
 };
 
 /**
@@ -70,11 +59,14 @@ export type ScreenData<T> = Signal<T | null | undefined> & {
  * this screen's own save (whose echo the socket usually brings first), or
  * the other changes the same save announced. One load for all of them.
  */
-export const changeSettleMs = 500;
+const changeSettleMs = 500;
 
-/** The wait screens give a change: changeSettleMs in the app
- * (app.config.ts), 0 in specs, which load at once (testSetup.ts). */
-export const CHANGE_SETTLE_MS = new InjectionToken<number>("ChangeSettleMs");
+/** The wait screens give a change: half a second, 0 in the specs' setup,
+ * which load at once. */
+export const CHANGE_SETTLE_MS = new InjectionToken<number>("ChangeSettleMs", {
+  providedIn: "root",
+  factory: () => changeSettleMs,
+});
 
 /**
  * When data loads again: once its changes settle (CHANGE_SETTLE_MS, or a
@@ -97,27 +89,13 @@ export const injectReloads = (
   ).pipe(switchMap((trigger) => trigger));
 };
 
-const changesOf = (
-  live: LiveUpdatesService,
-  watched: readonly Watched[],
-): Observable<unknown> =>
-  merge(
-    ...watched.map((each) =>
-      typeof each === "string"
-        ? live.changes(each)
-        : live
-            .changes(each.resource)
-            .pipe(filter(({ key }) => !key || key === each.key())),
-    ),
-  );
-
 /**
  * A screen's data, loaded at once and again on its resources' changes,
  * its failure logged and its message shown. Built in an injection context.
  *
- *   readonly users = injectScreenData(log, {
- *     watch: [RESOURCE.USERS],
- *     load: () => this._api.get("users"),
+ *   readonly books = injectScreenData(log, {
+ *     watch: [RESOURCE.BOOKS],
+ *     load: () => this._api.get("books"),
  *   });
  *
  * With `params`, a load per value, made again when it changes:
@@ -140,13 +118,11 @@ export function injectScreenData<T, P>(
   log: Logger,
   source: Source & Partial<Params<P>> & { load: (params: P) => Observable<T> },
 ): ScreenData<T> {
-  const notify = inject(NotificationService);
+  const notify = inject(Notifier);
   const watched = source.watch ?? [];
   // The socket only when something is watched
   const changes =
-    watched.length === 0
-      ? EMPTY
-      : changesOf(inject(LiveUpdatesService), watched);
+    watched.length === 0 ? EMPTY : changesOf(inject(LiveChanges), watched);
   const reloads = new Subject<void>();
   const triggers = injectReloads(changes, reloads, source.debounce);
   const params: Observable<P> = source.params

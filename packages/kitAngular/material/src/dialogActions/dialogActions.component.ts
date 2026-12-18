@@ -13,7 +13,8 @@ import {
   MatDialogClose,
   MatDialogRef,
 } from "@angular/material/dialog";
-import { injectKitTexts, type TextKey } from "@elvis8899/kit-angular/i18n";
+import type { TextKey } from "@elvis8899/kit-angular";
+import { injectKitTexts } from "@elvis8899/kit-angular/i18n";
 import { TranslatePipe } from "@ngx-translate/core";
 import { BusyDirective } from "../busy.directive";
 

@@ -15,8 +15,9 @@ import {
   MatTable,
   MatTableModule,
 } from "@angular/material/table";
+import type { TextKey } from "@elvis8899/kit-angular";
 import { PaginatedDataSource } from "@elvis8899/kit-angular";
-import { injectKitTexts, type TextKey } from "@elvis8899/kit-angular/i18n";
+import { injectKitTexts } from "@elvis8899/kit-angular/i18n";
 import { TranslatePipe } from "@ngx-translate/core";
 import { switchMap } from "rxjs";
 

@@ -10,7 +10,7 @@ import {
   untracked,
   ViewContainerRef,
 } from "@angular/core";
-import type { TextKey } from "@elvis8899/kit-angular/i18n";
+import type { TextKey } from "@elvis8899/kit-angular";
 import { LoadStateComponent } from "../loadState/loadState.component";
 
 export interface LoadedContext<T> {

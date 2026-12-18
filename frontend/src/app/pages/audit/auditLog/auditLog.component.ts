@@ -14,11 +14,11 @@ import {
   noAuditFilters,
 } from "@app/pages/audit/audit.entity";
 import { RESOURCE } from "@app/services/liveUpdates.service";
-import { injectScreenData } from "@app/shared/utils/screenData.utility";
 import {
   ApiService,
   CellDefDirective,
   injectIsSmallScreen,
+  injectScreenData,
   Logger,
   pageQuery,
   PaginatedDataSource,

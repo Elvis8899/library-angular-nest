@@ -7,16 +7,15 @@ import { MatPaginatorIntl } from "@angular/material/paginator";
 import { MAT_SELECT_CONFIG } from "@angular/material/select";
 import { RouteReuseStrategy } from "@angular/router";
 import { appConfig } from "@app/app.config";
+import { LiveUpdatesService } from "@app/services/liveUpdates.service";
 import { NotificationService } from "@app/services/notification.service";
-import {
-  CHANGE_SETTLE_MS,
-  changeSettleMs,
-} from "@app/shared/utils/screenData.utility";
 import {
   ErrorNotifier,
   ExplicitRouteReuseStrategy,
-  Logger,
+  LiveChanges,
   LogLevel,
+  Logger,
+  Notifier,
 } from "@elvis8899/kit-angular";
 import { createInjectionContextFactory } from "@elvis8899/kit-angular-testing";
 import { TranslatedPaginatorIntl } from "@elvis8899/kit-angular/material";
@@ -52,10 +51,15 @@ describe("appConfig", () => {
     );
   });
 
-  it("should let a screen's data wait for a change's followers", () => {
+  it("should give a screen's data its changes and its messages' place", () => {
     const spectator = createContext();
 
-    expect(spectator.inject(CHANGE_SETTLE_MS)).toBe(changeSettleMs);
+    expect(spectator.inject(Notifier)).toBe(
+      spectator.inject(NotificationService),
+    );
+    expect(spectator.inject(LiveChanges)).toBe(
+      spectator.inject(LiveUpdatesService),
+    );
   });
 
   it("should let the selects show a null option as chosen", () => {

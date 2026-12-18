@@ -1,11 +1,8 @@
 import { DestroyRef, inject, Injectable } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { MatPaginatorIntl } from "@angular/material/paginator";
-import {
-  injectKitTexts,
-  type TextKey,
-  type TextParams,
-} from "@elvis8899/kit-angular/i18n";
+import type { TextKey, TextParams } from "@elvis8899/kit-angular";
+import { injectKitTexts } from "@elvis8899/kit-angular/i18n";
 import { TranslateService } from "@ngx-translate/core";
 import { startWith } from "rxjs";
 

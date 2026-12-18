@@ -13,6 +13,13 @@ export * from "./lists/pageRequest";
 export * from "./lists/paginatedDataSource";
 // Light or dark
 export * from "./theme/theme.service";
+// The app's texts' keys
+export * from "./texts/textRegister";
+// A screen's data
+export { LiveChanges, type Change, type Watched } from "./screenData/changes";
+export * from "./screenData/loading";
+export * from "./screenData/notifier";
+export * from "./screenData/screenData";
 // Screens' building blocks
 export * from "./directives/authSrc.directive";
 export * from "./directives/cellDef.directive";

@@ -1,6 +1,6 @@
 import { Component, input, InputSignal } from "@angular/core";
 import { MatProgressBar } from "@angular/material/progress-bar";
-import type { TextKey } from "@elvis8899/kit-angular/i18n";
+import type { TextKey } from "@elvis8899/kit-angular";
 import { TranslatePipe } from "@ngx-translate/core";
 
 /** What `*appLoaded` shows instead of its content: the progress bar while

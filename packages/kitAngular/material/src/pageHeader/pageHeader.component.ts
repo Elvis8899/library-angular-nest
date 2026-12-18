@@ -13,12 +13,9 @@ import {
   MatMenuItem,
   MatMenuTrigger,
 } from "@angular/material/menu";
+import type { TextKey, TextParams } from "@elvis8899/kit-angular";
 import { injectIsSmallScreen } from "@elvis8899/kit-angular";
-import {
-  injectKitTexts,
-  type TextKey,
-  type TextParams,
-} from "@elvis8899/kit-angular/i18n";
+import { injectKitTexts } from "@elvis8899/kit-angular/i18n";
 import { TranslatePipe } from "@ngx-translate/core";
 import { InfoHintComponent } from "../infoHint/infoHint.component";
 import { PageMoreDirective } from "./pageMore.directive";

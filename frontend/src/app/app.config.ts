@@ -23,6 +23,7 @@ import {
 } from "@angular/router";
 import { provideServiceWorker } from "@angular/service-worker";
 import { routes } from "@app/pages/pages.routes";
+import { LiveUpdatesService } from "@app/services/liveUpdates.service";
 import { NotificationService } from "@app/services/notification.service";
 import { AppUpdateService } from "@app/services/update.service";
 import { I18nService } from "@app/shared/i18n/i18n.service";
@@ -30,13 +31,11 @@ import { kitTexts } from "@app/shared/i18n/kitTexts";
 import "@app/shared/i18n/locales";
 import { apiInterceptors } from "@app/shared/interceptors/apiInterceptors";
 import {
-  CHANGE_SETTLE_MS,
-  changeSettleMs,
-} from "@app/shared/utils/screenData.utility";
-import {
   ErrorNotifier,
   ExplicitRouteReuseStrategy,
+  LiveChanges,
   Logger,
+  Notifier,
   ThemeService,
 } from "@elvis8899/kit-angular";
 import { provideTranslations } from "@elvis8899/kit-angular/i18n";
@@ -92,11 +91,11 @@ export const appConfig: ApplicationConfig = {
       provide: MAT_SELECT_CONFIG,
       useValue: { canSelectNullableOptions: true },
     },
-    // Where a failed save's message goes (the kit's injectSaving)
+    // Where the kit's saves and loads show their messages, and what tells
+    // a screen's data to load again
+    { provide: Notifier, useExisting: NotificationService },
+    { provide: LiveChanges, useExisting: LiveUpdatesService },
     { provide: ErrorNotifier, useExisting: NotificationService },
-    // How long a screen's data waits for a change's followers
-    // (injectScreenData)
-    { provide: CHANGE_SETTLE_MS, useValue: changeSettleMs },
     {
       provide: RouteReuseStrategy,
       useClass: ExplicitRouteReuseStrategy,

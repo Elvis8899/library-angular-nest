@@ -1,19 +1,13 @@
 import { ApplicationRef, signal } from "@angular/core";
-import { RESOURCE } from "@app/services/liveUpdates.service";
-import { NotificationService } from "@app/services/notification.service";
-import {
-  CHANGE_SETTLE_MS,
-  changeSettleMs,
-  injectScreenData,
-  ScreenData,
-} from "@app/shared/utils/screenData.utility";
-import { liveUpdatesTesting } from "@app/shared/utils/test/liveUpdates";
-import { Logger, LogLevel } from "@elvis8899/kit-angular";
 import {
   createInjectionContextFactory,
   SpectatorInjectionContext,
 } from "@elvis8899/kit-angular-testing";
-import { of, Subject, throwError } from "rxjs";
+import { filter, of, Subject, throwError } from "rxjs";
+import { Logger, LogLevel } from "../utils/logger";
+import { LiveChanges, type Change } from "./changes";
+import { Notifier } from "./notifier";
+import { CHANGE_SETTLE_MS, injectScreenData, ScreenData } from "./screenData";
 
 Logger.level = LogLevel.Off;
 
@@ -21,13 +15,22 @@ describe("injectScreenData", () => {
   let spectator: SpectatorInjectionContext;
   const notify = { errorMessage: vi.fn(), success: vi.fn() };
   const log = new Logger("test");
-  const live = liveUpdatesTesting();
+  const changes = new Subject<Change>();
+  const live = {
+    change: (resource: Change["resource"], details: Partial<Change> = {}) => {
+      changes.next({ resource, ...details });
+    },
+  };
   const createInjectionContext = createInjectionContextFactory({
     providers: [
-      { provide: NotificationService, useValue: notify },
-      live.provider,
-      // The real wait, which the other specs skip
-      { provide: CHANGE_SETTLE_MS, useValue: changeSettleMs },
+      { provide: Notifier, useValue: notify },
+      {
+        provide: LiveChanges,
+        useValue: {
+          changes: (resource: string) =>
+            changes.pipe(filter((change) => change.resource === resource)),
+        },
+      },
     ],
   });
 
@@ -96,18 +99,18 @@ describe("injectScreenData", () => {
     const id = signal("u1");
     spectator.runInInjectionContext(() =>
       injectScreenData(log, {
-        watch: [{ resource: RESOURCE.USERS, key: id }],
+        watch: [{ resource: "users", key: id }],
         load,
       }),
     );
     const settled = (change: () => void) => {
       change();
-      vi.advanceTimersByTime(changeSettleMs);
+      vi.advanceTimersByTime(500);
     };
     // Act
-    settled(() => live.change(RESOURCE.USERS, { key: "u2" }));
-    settled(() => live.change(RESOURCE.USERS, { key: "u1" }));
-    settled(() => live.change(RESOURCE.USERS));
+    settled(() => live.change("users", { key: "u2" }));
+    settled(() => live.change("users", { key: "u1" }));
+    settled(() => live.change("users"));
     // Assert: the first load, then u1's and no user's in particular
     expect(load).toHaveBeenCalledTimes(3);
     vi.useRealTimers();
@@ -119,14 +122,14 @@ describe("injectScreenData", () => {
     const load = vi.fn(() => of("x"));
     spectator.runInInjectionContext(() =>
       injectScreenData(log, {
-        watch: [RESOURCE.USERS],
+        watch: ["users"],
         load,
       }),
     );
     // Act: one save's changes
-    live.change(RESOURCE.USERS, { key: "u1" });
-    live.change(RESOURCE.USERS, { key: "u2" });
-    vi.advanceTimersByTime(changeSettleMs - 1);
+    live.change("users", { key: "u1" });
+    live.change("users", { key: "u2" });
+    vi.advanceTimersByTime(500 - 1);
     // Assert: still waiting
     expect(load).toHaveBeenCalledTimes(1);
     vi.advanceTimersByTime(1);
@@ -139,14 +142,14 @@ describe("injectScreenData", () => {
     vi.useFakeTimers();
     const load = vi.fn(() => of("x"));
     const data = spectator.runInInjectionContext(() =>
-      injectScreenData(log, { watch: [RESOURCE.USERS], load }),
+      injectScreenData(log, { watch: ["users"], load }),
     );
     // Act: the socket's echo of the screen's save, then its own reload
-    live.change(RESOURCE.USERS);
+    live.change("users");
     data.reload();
     // Assert
     expect(load).toHaveBeenCalledTimes(2);
-    vi.advanceTimersByTime(changeSettleMs);
+    vi.advanceTimersByTime(500);
     expect(load).toHaveBeenCalledTimes(2);
     vi.useRealTimers();
   });
@@ -157,14 +160,14 @@ describe("injectScreenData", () => {
     const load = vi.fn(() => of("x"));
     spectator.runInInjectionContext(() =>
       injectScreenData(log, {
-        watch: [RESOURCE.USERS],
+        watch: ["users"],
         debounce: 1000,
         load,
       }),
     );
     // Act
-    live.change(RESOURCE.USERS);
-    live.change(RESOURCE.USERS);
+    live.change("users");
+    live.change("users");
     vi.advanceTimersByTime(999);
     // Assert
     expect(load).toHaveBeenCalledTimes(1);
@@ -244,5 +247,17 @@ describe("injectScreenData", () => {
     });
     expect(load).toHaveBeenCalledTimes(2);
     expect(notify.errorMessage).toHaveBeenCalledWith("Recusado");
+  });
+
+  it("Should load at once on a change with no wait (the specs' setup)", () => {
+    const fast = createInjectionContext({
+      providers: [{ provide: CHANGE_SETTLE_MS, useValue: 0 }],
+    });
+    const load = vi.fn(() => of(1));
+    fast.runInInjectionContext(() =>
+      injectScreenData(log, { watch: ["users"], load }),
+    );
+    live.change("users");
+    expect(load).toHaveBeenCalledTimes(2);
   });
 });

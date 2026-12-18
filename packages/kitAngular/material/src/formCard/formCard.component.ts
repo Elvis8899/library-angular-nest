@@ -1,6 +1,6 @@
 import { Component, input, InputSignal } from "@angular/core";
 import { MatCardModule } from "@angular/material/card";
-import type { TextKey } from "@elvis8899/kit-angular/i18n";
+import type { TextKey } from "@elvis8899/kit-angular";
 import { TranslatePipe } from "@ngx-translate/core";
 
 /**

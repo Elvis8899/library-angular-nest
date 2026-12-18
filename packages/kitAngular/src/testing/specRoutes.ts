@@ -59,6 +59,7 @@ export type SpecRoutes = ApiRoutesOf<{ spec: typeof specRoutes }>;
 declare module "../api/apiRoutes" {
   interface ApiRegister {
     routes: SpecRoutes;
+    change: { resource: "users" | "stock"; key?: string; section?: string };
   }
 }
 

@@ -15,7 +15,7 @@ Part of the `@elvis8899/kit-*` packages, which share one version number (see [`p
 The app's contracts export their routes by `"METHOD path"` (kit-routes' `ApiRoutesOf`). The app names them once, by declaration merging, in a `.d.ts` its tsconfig includes:
 
 ```ts
-// src/app/apiRoutes.d.ts
+// src/app/kitRegister.d.ts
 import type { ApiRoutes } from "@my-app/contracts";
 
 declare module "@elvis8899/kit-angular" {
@@ -153,10 +153,10 @@ A spec can't load its page: give the app's test setup `{ provide: LOAD_APP, useV
 The kit has no texts of its own: every one is a key of the app's, read through ngx-translate. The app registers its keys once (as it does its routes), so each input that takes a text (`title`, `label`, `empty`…) takes only those, in its templates too, and gives the kit's pieces the few they show by themselves; a missing or misnamed one doesn't compile.
 
 ```ts
-// src/app/textRegister.d.ts; until it's there a TextKey is any string
+// src/app/kitRegister.d.ts; until it's there a TextKey is any string
 import type { TranslationKey } from "@app/shared/i18n/translations/translationKey";
 
-declare module "@elvis8899/kit-angular/i18n" {
+declare module "@elvis8899/kit-angular" {
   interface TextRegister {
     key: TranslationKey;
   }
@@ -170,13 +170,52 @@ export const kitTexts = provideKitTexts({
 });
 ```
 
-| Export (`@elvis8899/kit-angular/i18n`)   |                                                                                                                                                         |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `TextRegister`, `TextKey`, `TextParams`  | The app's keys, and what a text's placeholders take.                                                                                                    |
-| `provideKitTexts(texts)`, `KitTexts`     | The keys the kit's pieces show; `injectKitTexts()` reads them.                                                                                          |
-| `provideTranslations()`                  | ngx-translate's service with `PluralParser`: `{{count}} {{count\|item\|itens}}` reads "1 item", "3 itens". Instead of `provideTranslateService()`.      |
-| `injectCurrentLocale()`                  | The selected language as a locale for Angular's pipes, following it. The app registers each locale's data (`registerLocaleData`), its specs' setup too. |
-| `TranslatedPaginatorIntl` (`…/material`) | The paginators' labels: `{ provide: MatPaginatorIntl, useClass: TranslatedPaginatorIntl }`.                                                             |
+| Export (`@elvis8899/kit-angular/i18n`)               |                                                                                                                                                         |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TextRegister`, `TextKey`, `TextParams` (main entry) | The app's keys, and what a text's placeholders take.                                                                                                    |
+| `provideKitTexts(texts)`, `KitTexts`                 | The keys the kit's pieces show; `injectKitTexts()` reads them.                                                                                          |
+| `provideTranslations()`                              | ngx-translate's service with `PluralParser`: `{{count}} {{count\|item\|itens}}` reads "1 item", "3 itens". Instead of `provideTranslateService()`.      |
+| `injectCurrentLocale()`                              | The selected language as a locale for Angular's pipes, following it. The app registers each locale's data (`registerLocaleData`), its specs' setup too. |
+| `TranslatedPaginatorIntl` (`…/material`)             | The paginators' labels: `{ provide: MatPaginatorIntl, useClass: TranslatedPaginatorIntl }`.                                                             |
+
+## A screen's data
+
+```ts
+readonly books = injectScreenData(log, {
+  watch: [RESOURCE.BOOKS, { resource: RESOURCE.USERS, key: this.id }],
+  load: () => this._api.get("books"),
+});
+
+readonly page = injectScreenData(log, {
+  params: () => this.query(), // a load per value
+  keep: (before, after) => before.search === after.search, // another page keeps the rows
+  load: (query) => this._api.get("books", { query }),
+});
+
+remove(book: Book) {
+  this._api.delete("books/:id", { params: { id: book.id } })
+    .subscribe(this.books.changed("books.removed", { title: book.title }));
+}
+```
+
+`books()` is undefined while it loads, null when it failed (logged, its message shown; `quiet` only logs), then the value, which a later load keeps meanwhile: what `*appLoaded` takes. It loads again when a watched resource changes, once for the changes that come together (half a second, `debounce` for longer), on `reload()`, and after a write that subscribes with `changed(message, params?)`.
+
+A resource is watched by its name, or with some of its change's other fields, only for the changes of those values or of none in particular. The change's shape is the app's, registered beside its routes, and its live updates and notifications are provided once, in the app's config and its specs' setup:
+
+```ts
+interface ApiRegister {
+  routes: ApiRoutes;
+  change: ResourceChange; // { resource: Resource; key?: string }
+}
+
+{ provide: LiveChanges, useExisting: LiveUpdatesService }, // changes(resource): Observable<ResourceChange>
+{ provide: Notifier, useExisting: NotificationService }, // success(key, params?), errorMessage(message)
+{ provide: ErrorNotifier, useExisting: NotificationService },
+// The specs' setup only: a change loads at once
+{ provide: CHANGE_SETTLE_MS, useValue: 0 },
+```
+
+`loadedTogether({ order, config })` is one such value of several, for one `*appLoaded`; `injectReloads(changes, reloads?, wait?)` the same settling for a screen not built on `injectScreenData`, and `afterChange(log, notify, reload)` the observer `changed` is made of.
 
 ## Screens' building blocks
 
