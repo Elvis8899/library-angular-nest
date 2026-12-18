@@ -99,6 +99,12 @@ export class HeldBackStrategy extends PathLocationStrategy {
     super.ngOnDestroy();
   }
 
+  /** Closes the layer open on top, or answers false: nothing is, or a
+   * dialog is over it. */
+  closeLayer(): boolean {
+    return closeLayer(this._document, this.layers);
+  }
+
   /** Makes the last move held after all, with nothing asked. */
   goOn() {
     this._goesOn = true;
@@ -112,8 +118,7 @@ export class HeldBackStrategy extends PathLocationStrategy {
         this._goesOn = false;
         return false;
       }
-      if (!closeLayer(this._document, this.layers) && !this.holds())
-        return false;
+      if (!this.closeLayer() && !this.holds()) return false;
       this._wanted = this._navigation?.currentEntry;
       this._isBack = this._wayBack();
     }

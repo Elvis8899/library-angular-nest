@@ -16,7 +16,8 @@ import {
 import { injectKitTexts } from "@elvis8899/kit-angular/i18n";
 import { ConfirmDialog } from "../confirmDialog/confirm.dialog.component";
 import { HeldBackStrategy } from "./heldBack.strategy";
-import { tellsItsChanges, UnsavedPage } from "./unsavedPage";
+import { isDialogChanged, isDialogSaving } from "./openDialogs";
+import { UnsavedPage } from "./unsavedPage";
 
 /**
  * Nothing a person changed is dropped without asking, in a dialog or on a
@@ -62,14 +63,6 @@ export const provideUnsavedChanges = ({
         const asking = new WeakSet();
         const discarded = new WeakSet();
 
-        // What the dialog of this id shows now
-        const shows = (id: string, selector: string): boolean =>
-          document.querySelector(`#${id} ${selector}`) !== null;
-        const isChanged = (dialog: unknown, id: string): boolean =>
-          tellsItsChanges(dialog)
-            ? dialog.hasUnsavedChanges()
-            : shows(id, ".ng-dirty");
-
         const ask = (config: MatDialogConfig, container: HTMLElement) => {
           asking.add(config);
           // The click outside took the focus from the field, and the question
@@ -102,7 +95,7 @@ export const provideUnsavedChanges = ({
           if (asking.has(config)) return false;
           const container = document.getElementById(String(config.id));
           if (!container) return true;
-          const changed = isChanged(dialog, container.id);
+          const changed = isDialogChanged(document, dialog, container.id);
           if (changed) ask(config, container);
           return !changed;
         };
@@ -116,7 +109,7 @@ export const provideUnsavedChanges = ({
               (ref) => ref.getState() === MatDialogState.OPEN,
             );
           const changed = open.filter((ref) =>
-            isChanged(ref.componentInstance, ref.id),
+            isDialogChanged(document, ref.componentInstance, ref.id),
           );
           const page = injector.get(UnsavedPage);
           if (changed.length === 0 && !page.isAsking) {
@@ -131,7 +124,7 @@ export const provideUnsavedChanges = ({
             return true;
           }
           const top = open[open.length - 1];
-          const isSaving = shows(top.id, "[aria-busy=true]");
+          const isSaving = isDialogSaving(document, top.id);
           if (!isSaving && (changed.includes(top) || !top.disableClose))
             top.close();
           return true;
