@@ -37,10 +37,10 @@ import {
   Logger,
   ThemeService,
 } from "@elvis8899/kit-angular";
-import { provideUnsavedChanges } from "@elvis8899/kit-angular/dialogs";
 import { I18nService, provideTranslations } from "@elvis8899/kit-angular/i18n";
 import { provideNotifications } from "@elvis8899/kit-angular/notifications";
 import { TranslatedPaginatorIntl } from "@elvis8899/kit-angular/paginator";
+import { provideUnsavedChanges } from "@elvis8899/kit-angular/unsaved-changes";
 import { environment } from "@env/environment";
 
 export const appConfig: ApplicationConfig = {
