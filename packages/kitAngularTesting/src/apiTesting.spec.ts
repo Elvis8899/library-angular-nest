@@ -137,14 +137,34 @@ describe("apiTesting", () => {
     expect(update).toHaveBeenCalledOnce();
   });
 
+  it("Should send nothing until subscribed, and once for each subscription, as HttpClient", async () => {
+    const remove = api.fn("DELETE reasons/:id/tags/:tag");
+    const params = { id: "r1", tag: "t1" };
+    const call = service.delete("reasons/:id/tags/:tag", { params });
+    expect(remove).not.toHaveBeenCalled();
+    expect(api.routes()).toEqual([]);
+
+    await firstValueFrom(call);
+    await firstValueFrom(call);
+    expect(remove).toHaveBeenCalledTimes(2);
+    expect(api.sent("DELETE reasons/:id/tags/:tag")).toEqual([
+      { params },
+      { params },
+    ]);
+  });
+
+  it("Should answer with what the route answers when subscribed", async () => {
+    api.answer("GET reasons", []);
+    const list = service.get("reasons");
+    api.answer("GET reasons", [{ id: "r1", name: "Chuva" }]);
+    expect(await firstValueFrom(list)).toEqual([{ id: "r1", name: "Chuva" }]);
+  });
+
   it("Should throw on a call to a route without an answer, naming it", () => {
-    // GET reasons and PUT reasons/:id have the mocks of the tests above
     expect(() =>
-      service.delete("reasons/:id/tags/:tag", {
-        params: { id: "r1", tag: "t1" },
-      }),
-    ).toThrow("apiTesting: no answer for DELETE reasons/:id/tags/:tag");
-    expect(api.routes()).toEqual(["DELETE reasons/:id/tags/:tag"]);
+      service.download("files/:id", { params: { id: "f1" } }),
+    ).toThrow("apiTesting: no answer for GET files/:id");
+    expect(api.routes()).toEqual([]);
   });
 
   it("Should stand in for ApiService where it's provided", () => {
