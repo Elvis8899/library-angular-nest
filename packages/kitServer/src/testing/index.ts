@@ -39,6 +39,7 @@ export {
   type E2eApi,
   type E2eCall,
   type E2eClient,
+  type E2eClientOptions,
   type E2eRefusal,
   type E2eRequest,
   type FileAnswer,

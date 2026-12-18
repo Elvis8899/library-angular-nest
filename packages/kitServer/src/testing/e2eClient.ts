@@ -14,6 +14,7 @@ import type {
 } from "@elvis8899/kit-routes";
 import { z } from "zod";
 import { FPF } from "../application/monads.js";
+import { extraFields } from "./extraFields.js";
 
 /** A request being built, as an HTTP agent for specs makes one
  * (supertest's `Test` is one): a promise of its answer. */
@@ -65,6 +66,19 @@ export interface Refusal<Code extends ErrorCode = ErrorCode> {
   status: number;
   code?: Code;
   details?: Record<string, unknown>;
+}
+
+/** What the client is given besides the tables and the agent. */
+export interface E2eClientOptions {
+  /** What the API's paths start with: `/v1/`. */
+  prefix?: string;
+  /**
+   * Told of each answer with fields its contract doesn't have, the call
+   * going on, instead of the call failing: while an app upgrades, to list
+   * them all in one run of its suite. Left out, as it should be, such an
+   * answer fails the call.
+   */
+  onExtraFields?: (found: string) => void;
 }
 
 /** What a call needs beyond its route: headers (a real token's
@@ -120,7 +134,8 @@ type Download<M extends Method, Routes extends RouteMap> = <
  * `ApiService` calls them: `api.put("books/:id", { params: { id }, body })`.
  * A call expects its route's status (201 for a create, 204 for a delete,
  * 200 otherwise) and answers the body read with the route's contract,
- * failing with what the API answered otherwise. */
+ * failing with what the API answered otherwise, or on a field the contract
+ * doesn't have. */
 export interface E2eApi<Routes extends RouteMap> {
   get: Call<"GET", Routes>;
   post: Call<"POST", Routes>;
@@ -207,8 +222,11 @@ const answerOf = (answers: RouteSpec["answers"], body: unknown): unknown => {
  * HTTP agent: each call names its route by method and path as the
  * frontend's `ApiService` does, sends its parameters, query string, body or
  * upload, and reads the answer with the route's contract, so a spec can't
- * call one route and read another's answer. `prefix` is what the API's
- * paths start with (`/v1/`).
+ * call one route and read another's answer. A field the contract doesn't
+ * have fails the call, named by its path: the API sends what a use case
+ * answers unfiltered, and Zod drops what it doesn't know, so a password
+ * hash added to a user would otherwise go out with no spec noticing.
+ * `prefix` is what the API's paths start with (`/v1/`).
  *
  *   const { api, refusal } = e2eClient(apiRouteTables, () => request(app.server), { prefix: "/v1/" });
  *   const book = await api.get("books/:id", { params: { id } });
@@ -219,7 +237,7 @@ export const e2eClient = <
 >(
   tables: Tables,
   http: () => E2eAgent,
-  { prefix = "/" }: { prefix?: string } = {},
+  { prefix = "/", onExtraFields }: E2eClientOptions = {},
 ): E2eClient<Extract<ApiRoutesOf<Tables>, RouteMap>> => {
   const routes = new Map(
     Object.values(tables)
@@ -271,7 +289,16 @@ export const e2eClient = <
         throw new Error(
           `${label} answered ${String(answer.status)}, not ${String(expected)}: ${JSON.stringify(answer.body)}`,
         );
-      return answerOf(route.spec.answers, answer.body);
+      const { answers } = route.spec;
+      const read = answerOf(answers, answer.body);
+      const extra =
+        answers === undefined ? [] : extraFields(answers, answer.body);
+      if (extra.length > 0) {
+        const found = `${method} ${path} answers fields its contract doesn't have: ${extra.join(", ")}`;
+        if (!onExtraFields) throw new Error(found);
+        onExtraFields(found);
+      }
+      return read;
     };
 
   const refused =

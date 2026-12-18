@@ -209,6 +209,39 @@ describe("e2eClient", () => {
     );
   });
 
+  it("Should fail an answer with a field its contract doesn't have, naming the route and the field", async () => {
+    const { http } = fakeAgent(({ url }) =>
+      url === "/books"
+        ? { body: [book, { ...book, owner: { password: "x" } }] }
+        : { body: { ...book, password: "x" } },
+    );
+    const { api } = e2eClient(tables, http);
+
+    await expect(
+      api.get("books/:id", { params: { id: "b1" } }),
+    ).rejects.toThrow(
+      "GET books/:id answers fields its contract doesn't have: password",
+    );
+    await expect(api.get("books")).rejects.toThrow(
+      "GET books answers fields its contract doesn't have: [].owner",
+    );
+  });
+
+  it("Should tell onExtraFields instead, the call going on", async () => {
+    const { http } = fakeAgent(() => ({ body: { ...book, password: "x" } }));
+    const found: string[] = [];
+    const { api } = e2eClient(tables, http, {
+      onExtraFields: (extra) => found.push(extra),
+    });
+
+    const answer = await api.get("books/:id", { params: { id: "b1" } });
+
+    expect(answer).toEqual({ ...book, addedAt: new Date(book.addedAt) });
+    expect(found).toEqual([
+      "GET books/:id answers fields its contract doesn't have: password",
+    ]);
+  });
+
   it("Should fail a route the tables don't have", async () => {
     const { http } = fakeAgent(() => ({}));
     const { api } = e2eClient(tables, http);
