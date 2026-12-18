@@ -46,6 +46,7 @@ describe("The package's audit entry", () => {
       "AuditEntry",
       "AuditLog",
       "MemoryAuditLog",
+      "auditEntryOf",
       "auditedRuns",
       "currentRequesterId",
       "identifyRequester",

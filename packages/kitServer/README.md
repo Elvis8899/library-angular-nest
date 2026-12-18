@@ -150,7 +150,7 @@ Domain errors register their codes when their classes load: a route listing a co
 - where nothing names a path's parts, its long opaque segments (16 characters or more with a digit or a capital), so a record's UUID too: the page in `Referer`, which may be the one a link with a token opened, and a path no route matches;
 - the cookies an answer sets (with `createAppLog`).
 
-`serveApi({ secretNames: ["pin"] })` adds names of the app's own; nothing takes one away. A route's secret named otherwise (`:code`) needs its name there. The routes, the checks and the use cases read the request as it came. What a use case logs of its input is its `logged`'s.
+`serveApi({ secretNames: ["pin"] })` adds names of the app's own; nothing takes one away. A route's secret named otherwise (`:code`) needs its name there. `secretPages: ["/invites/:token"]` names the app's pages whose address holds a secret: every parameter of theirs is hidden in `Referer`, however short, where without it only the long ones are. The routes, the checks and the use cases read the request as it came. What a use case logs of its input is its `logged`'s.
 
 `createAppLog({ name, level, pretty })` writes JSON lines with the app's `name` and the time in ISO, or with `pretty` one readable line each through `pino-pretty`, which the app installs; a spec reads them from its own `stream`.
 
@@ -189,7 +189,8 @@ export class SchoolClaims extends ClaimCheck<AuthClaims> {
     super();
   }
   async accepts(claims: AuthClaims & AccessClaims, { headers }: ClaimRequest) {
-    const school = await this.schools.schoolFor(headers.host);
+    const [host] = [headers.host].flat(); // a header may be a list
+    const school = await this.schools.schoolFor(host);
     return O.isSome(school) && claims.sch === school.value.id;
   }
 }

@@ -36,6 +36,22 @@ export interface RequestAddress {
 const isOpaque = (segment: string): boolean =>
   segment.length >= 16 && /[0-9A-Z]/.test(segment);
 
+// Which parts of a path are the parameters of one of the app's pages, if
+// it's one of them
+const parametersOf = (
+  path: string,
+  pages: readonly (readonly string[])[],
+): readonly boolean[] | undefined => {
+  const parts = path.split("/");
+  return pages
+    .find(
+      (page) =>
+        page.length === parts.length &&
+        page.every((part, i) => part.startsWith(":") || part === parts[i]),
+    )
+    ?.map((part) => part.startsWith(":"));
+};
+
 const textOf = (encoded: string): string => {
   try {
     return decodeURIComponent(encoded);
@@ -50,11 +66,14 @@ const textOf = (encoded: string): string => {
  * (its name's end: `Authorization`, `Cookie`, `X-Api-Key`, `accessToken`,
  * `:token`), or by the app's own `names`, and any value that is a bearer
  * token or a JWT whatever its name. Where nothing names a path's parts (a
- * path no route matches, the page in `Referer`), its long opaque segments.
+ * path no route matches, the page in `Referer`), its long opaque segments,
+ * and every parameter of the app's `pages` (`/invites/:token`), however
+ * short.
  */
 export const hideSecrets = (
   { url, routeUrl, query, headers }: RequestAddress,
   names: readonly string[] = [],
+  pages: readonly string[] = [],
 ): { url: string; query: unknown; headers: Record<string, unknown> } => {
   const own = new Set(names.map(bare));
   const isSecret = (name: string): boolean =>
@@ -65,11 +84,18 @@ export const hideSecrets = (
       ? hidden
       : value;
 
-  const pathOf = (path: string, route?: string): string => {
+  const secretPages = pages.map((page) => page.split("/"));
+
+  const pathOf = (address: string, route?: string): string => {
+    const origin = /^\w+:\/\/[^/]*/.exec(address)?.[0] ?? "";
+    const path = address.slice(origin.length).replace(/\/$/, "");
+    const slash = address.slice(origin.length + path.length);
     const declared = route?.split("/");
-    return path
+    const parameters = declared ? [] : parametersOf(path, secretPages);
+    const shown = path
       .split("/")
       .map((segment, index) => {
+        if (parameters?.[index]) return hidden;
         const secret = declared
           ? [...(declared[index] ?? "").matchAll(/:(\w+)/g)].some(
               ([, name = ""]) => isSecret(name),
@@ -78,6 +104,7 @@ export const hideSecrets = (
         return secret || secretValue.test(segment) ? hidden : segment;
       })
       .join("/");
+    return origin + shown + slash;
   };
   const searchOf = (search: string): string =>
     search

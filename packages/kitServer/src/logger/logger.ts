@@ -79,19 +79,21 @@ export class Logger {
  * with `req`, `res` and `responseTime`), under Fastify's id (`req-1`), and
  * gives the lines logged while it's handled its `req`. What's logged is a
  * copy of the request's address and headers without its credentials
- * (`hideSecrets`, with the app's own `secretNames`), whatever the instance
+ * (`hideSecrets`, with the app's own `secretNames` and `secretPages`), whatever the instance
  * was built with.
  */
 export const logRequests = (
   fastify: FastifyInstance,
   log: HttpLogger,
   secretNames: readonly string[] = [],
+  secretPages: readonly string[] = [],
 ): void => {
   fastify.addHook("onRequest", (request, reply, done) => {
     const { raw, id, url, query, headers, routeOptions } = request;
     const shown = hideSecrets(
       { url, routeUrl: routeOptions.url, query, headers },
       secretNames,
+      secretPages,
     );
     // The request itself but for what's hidden: pino-http reads and sets
     // the rest (`id`, `log`) on it

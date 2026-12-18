@@ -313,18 +313,23 @@ describe("serveApi", () => {
   });
 
   it("Should log each request without its credentials, the app's own names too", async () => {
-    api = await serveApi(options({ secretNames: ["id"] }));
+    api = await serveApi(
+      options({ secretNames: ["id"], secretPages: ["/invites/:code"] }),
+    );
 
     await api.fastify.inject({
       url: "/api/files/s3cret?access_token=s3cret",
-      headers: auth,
+      headers: { ...auth, referer: "https://app.example/invites/s3cret" },
     });
 
     expect(lines.at(-1)).toMatchObject({
       msg: "request completed",
       req: {
         url: "/api/files/[Redacted]?access_token=[Redacted]",
-        headers: { authorization: "[Redacted]" },
+        headers: {
+          authorization: "[Redacted]",
+          referer: "https://app.example/invites/[Redacted]",
+        },
       },
     });
   });

@@ -96,6 +96,31 @@ describe("hideSecrets", () => {
     });
   });
 
+  it("Should hide every parameter of the app's pages, however short", () => {
+    const shown = (address: string) =>
+      hideSecrets(
+        { ...request, headers: { referer: address } },
+        [],
+        ["/convite/:token", "/verificar/:code/:step"],
+      ).headers["referer"];
+
+    expect([
+      shown("https://app.example/convite/abc123?tab=2"),
+      shown("https://app.example/convite/abc123/"),
+      shown("/verificar/K7/2"),
+      shown("https://app.example/convite"),
+      shown("https://app.example/livros/abc123"),
+      shown("https://app.example"),
+    ]).toEqual([
+      "https://app.example/convite/[Redacted]?tab=2",
+      "https://app.example/convite/[Redacted]/",
+      "/verificar/[Redacted]/[Redacted]",
+      "https://app.example/convite",
+      "https://app.example/livros/abc123",
+      "https://app.example",
+    ]);
+  });
+
   it("Should hide the app's own names too, however they're spelled", () => {
     expect(
       hideSecrets(

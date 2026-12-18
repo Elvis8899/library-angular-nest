@@ -1,7 +1,9 @@
 export { auditedRuns } from "./auditedRuns.js";
 export {
   AuditEntry,
+  auditEntryOf,
   type AuditNames,
+  type AuditedCommand,
   type NewAuditEntry,
 } from "./auditEntry.js";
 export { AuditLog, type AuditFilter } from "./auditLog.js";

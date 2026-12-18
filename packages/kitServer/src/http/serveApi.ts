@@ -65,6 +65,11 @@ export interface ApiOptions {
    * already (`Authorization`, `Cookie`, `X-Api-Key`, `accessToken`,
    * `:token`), and nothing shows them. */
   secretNames?: readonly string[];
+  /** The app's pages whose address holds a secret, as its router writes
+   * them (`/invites/:token`): the request log hides every parameter of
+   * theirs in `Referer`, however short. Elsewhere only the long ones are
+   * hidden. */
+  secretPages?: readonly string[];
   /** What Swagger says of the API. */
   info: ApiInfo;
   /** The languages a domain error's text is written in, as the app names
@@ -148,6 +153,7 @@ export const serveApi = async ({
   onChecked,
   requestLog,
   secretNames,
+  secretPages,
   info,
   locales,
   swaggerPath = "/swagger",
@@ -176,7 +182,7 @@ export const serveApi = async ({
 
   const fastify = Fastify({ trustProxy });
   // First, so whatever the request runs logs with it
-  logRequests(fastify, requestLog, secretNames);
+  logRequests(fastify, requestLog, secretNames, secretPages);
   // NestJS's name for what it logs unanswered
   const logger = container.get(Logger).withContext("ExceptionsHandler");
   fastify.setErrorHandler(
