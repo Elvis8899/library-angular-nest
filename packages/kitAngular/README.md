@@ -6,7 +6,7 @@ The Angular side of [`@elvis8899/kit-routes`](../kitRoutes/README.md): `ApiServi
 bun add @elvis8899/kit-angular @elvis8899/kit-routes
 ```
 
-Peers: `@angular/core`, `@angular/common`, `@angular/router`, `@angular/cdk`, `rxjs` and `@elvis8899/kit-routes` (its types; the app's contracts depend on it and on `zod`), and, optional, `@ngx-translate/core` for every entry but the main one and `/files`, `@angular/material` with `@angular/forms` for those that draw, and `fflate` for `/xlsx`: an app that doesn't import an entry needn't install what only it uses.
+Peers: `@angular/core`, `@angular/common`, `@angular/router`, `@angular/cdk`, `rxjs` and `@elvis8899/kit-routes` (its types; the app's contracts depend on it and on `zod`), and, optional, `@ngx-translate/core` for every entry but the main one and `/files`, `@angular/material` with `@angular/forms` for those that draw, `fflate` for `/xlsx`, and `echarts` for `/charts`: an app that doesn't import an entry needn't install what only it uses.
 
 | Entry        | What it has                                                                         |
 | ------------ | ----------------------------------------------------------------------------------- |
@@ -19,6 +19,7 @@ Peers: `@angular/core`, `@angular/common`, `@angular/router`, `@angular/cdk`, `r
 | `/paginator` | The paginators' labels.                                                             |
 | `/files`     | Saving, opening and printing: no peer of its own.                                   |
 | `/xlsx`      | Excel files, written and read (`fflate`).                                           |
+| `/charts`    | Charts (`echarts`).                                                                 |
 | `/styles`    | Sass: the classes the tables are drawn with.                                        |
 
 Each is a file of its own because the app's config imports some of them: what it imports is in the first page's bundle, the whole entry's Material with it. So the config takes only from the main one, `/i18n`, `/dialogs` and `/paginator`.
@@ -241,6 +242,23 @@ saveSheets([sheetOf("Sales", columns, sales)], "sales", from, to);
 - `readXlsx(bytes)` gives each sheet's rows of cells that hold something (`col`, `text`, `value`), `textsOf(row)` a row's texts; it throws `NotXlsxError` on anything else (an old `.xls`, a PDF). Finding a document's fields among them is the app's.
 
 A spec reads what a screen saved with `catchSavedFiles` (`@elvis8899/kit-angular-testing`).
+
+## Charts
+
+```html
+<app-chart [data]="history()" [label]="'stock.perDay' | translate" chartId="stock" kind="bar" yAxisName="m³" />
+```
+
+`app-chart` (`ChartComponent`, `@elvis8899/kit-angular/charts`) draws lines or bars over categories (days, weeks, months) with ECharts, which is a chunk of its own, some 500 kB, loaded with the first chart shown: import the component in pages loaded lazily, and nothing of it is in the first bundle. `loadCharts()` loads it sooner.
+
+- `data` (`ChartData`): the `categories` and, per series, its `key`, `label`, a value or null per category, and how it's drawn (`stack`, `dashed`, `kind`, `right` for a second axis) and written (`format`, its unit); `notes` per category, marked ✎; `stackTotal`.
+- Above it, a box per series shows or hides it (`defaultOn: false` starts hidden, `group` gathers some under a heading). The choice is remembered per `chartId` and, with a `BrowserLogin`, per account (`chartSeries:<account>:<chart>`).
+- A screen reader gets the figures as a table named `label` (the series' names without one): a row per category, the series shown, the stacks' total and the notes. It's also what everyone sees when ECharts can't load.
+- Its texts are `KitTexts.chart`, optional until the app shows a chart, which throws without them.
+- Its colours are `chartPalette`, in order of the series, told apart in both schemes. An app's own: `{ provide: CHART_PALETTE, useValue: { light: ["#…"], dark: ["#…"] } }`.
+- `chartSheet(name, data, { category, notes })` is the chart's figures as a sheet for `saveSheets`.
+
+Its specs call `chartTesting()` (`@elvis8899/kit-angular-testing/charts`).
 
 ## A screen's data
 

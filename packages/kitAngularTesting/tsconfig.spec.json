@@ -8,6 +8,6 @@
   "angularCompilerOptions": {
     "compilationMode": "full"
   },
-  "include": ["src"],
+  "include": ["src", "charts/src"],
   "exclude": []
 }

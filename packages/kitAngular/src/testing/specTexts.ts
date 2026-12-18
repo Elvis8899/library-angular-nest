@@ -23,6 +23,11 @@ export const specTexts = {
     light: "theme.light",
     dark: "theme.dark",
   },
+  chart: {
+    pickOne: "chart.pickOne",
+    category: "chart.category",
+    notes: "chart.notes",
+  },
   unsavedChanges: {
     title: "unsavedChanges.title",
     page: "unsavedChanges.page",

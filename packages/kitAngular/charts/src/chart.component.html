@@ -1,0 +1,75 @@
+@if (groups(); as groups) {
+  <div class="picker">
+    @for (group of groups; track group.heading) {
+      <div class="group">
+        @if (group.heading; as heading) {
+          <span class="heading">{{ heading }}</span>
+        }
+        @for (series of group.series; track series.key) {
+          <mat-checkbox
+            (change)="toggle(series, $event.checked)"
+            [checked]="shown().includes(series)"
+            [name]="'series-' + series.key"
+          >
+            <span class="series">
+              <span
+                [class.dashed]="series.dashed"
+                [style.border-color]="color(series)"
+                aria-hidden="true"
+                class="swatch"
+              ></span>
+              {{ series.label }}
+            </span>
+          </mat-checkbox>
+        }
+      </div>
+    }
+  </div>
+}
+@if (!shown().length) {
+  <p class="message">{{ texts.pickOne | translate }}</p>
+}
+<div
+  #canvas
+  [hidden]="!shown().length || undrawn()"
+  [style.height.px]="height()"
+  aria-hidden="true"
+  class="canvas"
+></div>
+<!-- What the drawing says, for who can't see it, and for everyone when it
+couldn't load -->
+@if (shown().length) {
+  <div [class.unseen]="!undrawn()" class="figures">
+    <table>
+      <caption>
+        {{
+          name()
+        }}
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">{{ texts.category | translate }}</th>
+          @for (heading of table().headings; track $index) {
+            <th scope="col">{{ heading }}</th>
+          }
+          @if (table().noted) {
+            <th scope="col">{{ texts.notes | translate }}</th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of table().rows; track $index) {
+          <tr>
+            <th scope="row">{{ row.category }}</th>
+            @for (value of row.values; track $index) {
+              <td>{{ value }}</td>
+            }
+            @if (table().noted) {
+              <td>{{ row.note }}</td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

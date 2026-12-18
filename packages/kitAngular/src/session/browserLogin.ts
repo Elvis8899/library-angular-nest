@@ -1,5 +1,6 @@
 import { DOCUMENT } from "@angular/common";
 import {
+  computed,
   DestroyRef,
   inject,
   InjectionToken,
@@ -124,6 +125,13 @@ export abstract class BrowserLogin<L extends LoginTokens> {
 
   /** The login this tab works with; null when logged out. */
   readonly current: Signal<L | null> = this._current.asReadonly();
+
+  /** The id of its account, or null: what a choice remembered in this
+   * browser is kept by, so one person's isn't another's. */
+  readonly accountId: Signal<string | null> = computed(() => {
+    const login = this._current();
+    return login && this._options.accountOf(login);
+  });
 
   protected constructor(private readonly _options: BrowserLoginOptions<L>) {
     this._key = _options.key ?? "credentials";

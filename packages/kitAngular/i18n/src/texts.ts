@@ -41,6 +41,15 @@ export interface KitTexts {
     light: TextKey;
     dark: TextKey;
   };
+  /** What `app-chart` says; an app without charts leaves it out. */
+  chart?: {
+    /** With every series hidden: "Pick at least one series above". */
+    pickOne: TextKey;
+    /** The charts' figures as a table, for a screen reader: the heading of
+     * the categories' column ("Period") and of the notes' ("Notes"). */
+    category: TextKey;
+    notes: TextKey;
+  };
   /** The question before dropping changes not saved (`provideUnsavedChanges`,
    * `unsavedChangesGuard`). */
   unsavedChanges: {

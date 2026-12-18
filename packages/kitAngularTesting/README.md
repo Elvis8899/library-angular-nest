@@ -99,6 +99,7 @@ it("Should save the book", () => {
 
 - `screenSizeTesting()`, in a `describe`: `providers: [screenSize.provider]` stands in for the `BreakpointObserver` kit-angular's `injectIsSmallScreen` asks; each test starts on a desk, `screenSize.small()` makes it a phone and `small(false)` a desk again.
 - `catchSavedFiles()`, in a test: catches what the screens save until it ends, instead of the browser; `saved()` is the last file's `name` and `blob` (a blank name for one opened). An Excel one reads back with `readXlsx(new Uint8Array(await saved().blob.arrayBuffer()))`.
+- `chartTesting()`, in a `describe`, from `@elvis8899/kit-angular-testing/charts` (it needs `echarts`): draws `app-chart` at once, with ECharts loaded and the chart 600 by 320 pixels, as the test DOM lays nothing out; `resize({ width, height })` changes its container.
 - `blockStorage()`: `localStorage` refuses every read and write, as a browser that blocks it, until `vi.unstubAllGlobals()` (in the spec's `afterEach`).
 
 ## Row actions

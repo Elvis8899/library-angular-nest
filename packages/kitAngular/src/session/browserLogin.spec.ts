@@ -85,11 +85,13 @@ describe("BrowserLogin", () => {
     it("Should keep the login for the next time the app loads", async () => {
       const tab = openTab();
       expect(tab.login.current()).toBeNull();
+      expect(tab.login.accountId()).toBeNull();
 
       expect(await firstValueFrom(tab.login.enter(loginOf("ana")))).toEqual(
         loginOf("ana"),
       );
       expect(tab.login.current()).toEqual(loginOf("ana"));
+      expect(tab.login.accountId()).toBe("ana");
       tab.close();
       expect(openTab().login.current()).toEqual(loginOf("ana"));
     });

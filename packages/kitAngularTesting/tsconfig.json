@@ -19,7 +19,8 @@
     "inlineSources": true,
     "types": [],
     "paths": {
-      "@elvis8899/kit-angular-testing": ["./src/index.ts"]
+      "@elvis8899/kit-angular-testing": ["./src/index.ts"],
+      "@elvis8899/kit-angular-testing/charts": ["./charts/src/index.ts"]
     }
   },
   "angularCompilerOptions": {
@@ -28,6 +29,6 @@
     "strictInputAccessModifiers": true,
     "strictTemplates": true
   },
-  "include": ["src"],
+  "include": ["src", "charts/src"],
   "exclude": ["**/*.spec.ts", "src/testing/**"]
 }
