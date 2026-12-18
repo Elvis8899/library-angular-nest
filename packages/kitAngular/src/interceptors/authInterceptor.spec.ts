@@ -10,7 +10,7 @@ import {
 } from "@angular/common/http/testing";
 import { InjectionToken } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
-import { authInterceptor } from "./authInterceptor";
+import { authInterceptor, sharedReadMs } from "./authInterceptor";
 
 // What the app's options read, injected as an app's would be
 const Session = new InjectionToken<{ token?: string; language?: string }>(
@@ -104,6 +104,67 @@ describe("authInterceptor", () => {
       statusText: "Error",
     });
     expect(failed).toBe(true);
+  });
+
+  describe("a read asked for again while one is in flight", () => {
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+
+    // Parts of a page asking for the same list: what each one got
+    const ask = () => {
+      const got: unknown[] = [];
+      client.get("/v1/items").subscribe((body) => got.push(body));
+      return got;
+    };
+    const inFlight = () => http.match("/v1/items");
+
+    it("Should share it as a page opens", () => {
+      setUp();
+      const parts = [ask()];
+      vi.advanceTimersByTime(sharedReadMs - 1);
+      parts.push(ask());
+      flushed("/v1/items");
+      expect(parts).toEqual([[{}], [{}]]);
+    });
+
+    it("Should send one more for a reload, shared by the parts that reload together", () => {
+      setUp();
+      const opened = [ask(), ask()];
+      const [old] = inFlight();
+      // Someone else's change, heard and settled while the first is slow
+      vi.advanceTimersByTime(sharedReadMs);
+      const reloaded = [ask(), ask()];
+      const [fresh, ...more] = inFlight();
+      expect(more).toEqual([]);
+
+      // The older one ending leaves the newer shared
+      old?.flush("old");
+      reloaded.push(ask());
+      fresh?.flush("new");
+      expect(opened).toEqual([["old"], ["old"]]);
+      expect(reloaded).toEqual([["new"], ["new"], ["new"]]);
+      http.verify();
+    });
+
+    it.each([
+      ["answered", HttpStatusCode.Created],
+      // It may have been saved before its answer was lost
+      ["failed", HttpStatusCode.GatewayTimeout],
+    ])("Should send another once a write %s, however soon", (_, status) => {
+      setUp();
+      const opened = ask();
+      const [old] = inFlight();
+      const reloaded: unknown[][] = [];
+      // The screen reloads as its save ends
+      const reload = () => reloaded.push(ask());
+      client.post("/v1/orders", {}).subscribe({ next: reload, error: reload });
+      http.expectOne("/v1/orders").flush({}, { status, statusText: "Done" });
+
+      const [fresh] = inFlight();
+      old?.flush("old");
+      fresh?.flush("new");
+      expect([opened, reloaded]).toEqual([["old"], [["new"]]]);
+    });
   });
 
   it("Should send every write, the same or not", () => {
