@@ -1,6 +1,6 @@
 {
   "name": "@elvis8899/kit-angular-testing",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Angular specs on Vitest: a TestBed wrapper with Spectator's API, DOM matchers, and a stand-in for kit-angular's ApiService typed by an app's routes",
   "keywords": [
     "angular",
@@ -40,8 +40,8 @@
     "@angular/common": "^22.2.0",
     "@angular/core": "^22.2.0",
     "@angular/platform-browser": "^22.2.0",
-    "@elvis8899/kit-angular": "^0.5.0",
-    "@elvis8899/kit-routes": "^0.5.0",
+    "@elvis8899/kit-angular": "^0.6.0",
+    "@elvis8899/kit-routes": "^0.6.0",
     "rxjs": "^7.8.0",
     "vitest": "^5.0.0"
   },
@@ -59,8 +59,8 @@
     "@angular/material": "^22.3.2",
     "@angular/platform-browser": "^22.3.2",
     "@angular/router": "^22.3.2",
-    "@elvis8899/kit-angular": "^0.5.0",
-    "@elvis8899/kit-routes": "^0.5.0",
+    "@elvis8899/kit-angular": "^0.6.0",
+    "@elvis8899/kit-routes": "^0.6.0",
     "@vitest/coverage-v8": "^5.1.2",
     "happy-dom": "^21.0.4",
     "ng-packagr": "^22.3.0",

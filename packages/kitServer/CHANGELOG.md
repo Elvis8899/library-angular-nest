@@ -1,5 +1,60 @@
 # @elvis8899/kit-server
 
+## 0.6.0
+
+### Minor Changes
+
+- f19f0b2: Who changed what, in a new entry, `/audit`: `AuditLog` (the port: `record`, `findPage`), `MemoryAuditLog` for the specs, `auditedRuns` (the run hook, with the `unaudited` commands' names), `keepRequester` (`serveApi`'s `onChecked`), `identifyRequester` (a login's account) and `noteForAudit` (what a run learned and its input doesn't say). `/prisma` gains `PrismaAuditLog`, which an app's adapter extends naming its model. An app whose entries name more than the record (a section) gives its schema to both adapters, which filter by it too.
+
+  An app deletes its own copy, its `declare module "@fastify/request-context"` of `requesterId` and `auditNote` included, and imports these (README, "Audit"). The table and its rows stay as they are.
+
+- e1050b4: `/testing` gains the two checks of an app's sources against its database, each answering its problems, none when the app holds:
+
+  - `uniqueIndexProblems({ migrations, sources, unbreakable, names })`: every unique index the migrations leave (partial ones, constraints, drops and renames included) is mapped to its domain error or listed with why no write breaks it, and every index the sources name exists.
+  - `moduleSeamProblems({ modules, schema, owners, allowed, … })`: no module imports another's repository port, names another's table on a Prisma client, or imports a module that imports it back. Exceptions say why, and one nothing needs any more is a problem.
+
+  An app with its own `uniqueIndexes` and `moduleSeams` specs replaces their bodies with these (README, "The sources and the database").
+
+- 066ee44: The small pieces every app copied: `DateType` and `BaseDateEntity` (an entity's moments), `toDbDate`, `fromDbDate` and `DbDateColumn` (a `@db.Date` column as its day), `monthDays`, `dayStartIn(timeZone)` (the instant a day starts, daylight saving included), `PageRequestSchema`, `PageRequest` and `PaginatedQueryParams` (a page's query as its rows' window), `parseTrustProxy` (`serveApi`'s `trustProxy` from the environment), and in `/prisma` `rowsOf` (a raw query's rows checked by their schema). An app imports them instead of its own, under the same names.
+- 1453642: The files users upload, in two new entries. `/storage` has the port `FileStorage` (`put`, `get`, `remove`), `MemoryFileStorage` for the specs, `fileTypeOf` (the type from the bytes), `cleanFileName`, `fileExtensions`, and `removeUnsavedRTE` and `removeUnusedRTE` for a row's file. `/storage/s3` has `S3FileStorage` over an S3-compatible bucket (`s3BucketOf(s3Settings(process.env))`), with `keyOf` for an app that keeps each tenant's files apart and `onRequest` for its metrics, and `emptyBucket` and `deleteBucket` for the specs. Only `/storage/s3` needs `@aws-sdk/client-s3`, an optional peer.
+
+  An app with its own copy deletes it, imports these and provides `FileStorage` with a factory (README, "File storage"). A stored file's type is `mimeType`, as a `content` route's answer.
+
+- 00cc50c: Prometheus' metrics, in a new entry, `/metrics` (`prom-client` becomes an optional peer, only for it): `Metrics` (requests by route and status, use cases by outcome, the 5xx and the conflicts as totals there at 0 from the start, `watched` outcomes at 0 too, and `counter` for what an app counts of its own), `timedRuns` (the run hook), `observeRequests` (`serveApi`'s `setup`), `storageRequests` (`S3FileStorage`'s `onRequest`) and `serveMetrics` (`GET /metrics` on its own port, the process' metrics included). `/testing` gains `useCaseRuns` and `requestsTo`, which read what was counted.
+
+  The names and labels are those of the apps' own copies, so their dashboards and alerts stay as they are. An app deletes its copy, provides `Metrics` and calls `serveMetrics(metrics, { port, host })` where it started its own server (README, "Metrics").
+
+- 62afb35: The request log never holds a credential. `serveApi` printed each request's headers and address as they came, so the log held every `Authorization` token and the tokens in links (`invites/:token`, `?access_token=`, the page in `Referer`). They are now `[Redacted]`, whichever pino-http the app passes: headers, query parameters and path parameters named as credentials, values that are a bearer token or a JWT, and the long opaque parts of `Referer` and of a path no route matches. `serveApi({ secretNames })` adds an app's own names; nothing takes one away.
+
+  `createAppLog({ name, level, pretty })` is the app's one log: `requestLog` for `serveApi`, and `logger`, the container's `Logger`. It's built when first used, and each line carries the app's `name`, which the apps' own settings dropped.
+
+  An app gets the hiding by upgrading. To use `createAppLog`, it deletes its `logger.config.ts` and `httpLogger.ts` (with any `redact` of its own, and the `requestId` merged into `http`'s `IncomingMessage`, which nothing reads), writes `export const appLog = createAppLog({ name: appInfo.name, level, pretty })` from its environment, and gives `appLog.logger` to the `Logger` provider and `appLog.requestLog` to `serveApi`. The kit now loads `pino` and `pino-http` itself, its peers as before. A log query that reads a route's `:token`, or a record's id from `Referer`, finds `[Redacted]`.
+
+- 855b949: A refresh is one call, a session can end by itself, and the refresh sessions' stores only store.
+
+  - `Sessions.refresh(token, { find, mayRefresh, account })` replaces `refreshClaims` and `rotate`. It checks the token, finds its account, asks whether it may refresh, rotates the session and answers `{ user, tokens, sid, replayed }`, `replayed` when the token was the one the last refresh had just replaced.
+  - `RefreshSessionStore.rotate` answers `"rotated" | "replayed" | "refused"` instead of a boolean.
+  - `PrismaRefreshSessions` (`/prisma`) is that store over an app's Prisma model. `MemoryRefreshSessions` gains `held()`.
+  - `Sessions.end({ sub, sid })` ends the session an access token names, its login's others going on: logging out of one device. Its refresh tokens are refused for good, its access tokens at once (after a restart of the API, only once they expire, `accessTokenTtl` at most), and its sockets close. Logging out everywhere is as before: the app's write that moves both versions, then `AccessVersions.ended([userId])`.
+
+  Breaks, and what an app changes:
+
+  - Its refresh command calls `this.sessions.refresh(refreshToken, { find: this.users.findById, mayRefresh: (user) => user.active, account: sessionAccountOf })`, a pipeline's step as it is (no `perform`), instead of `refreshClaims`, its own lookup and `rotate`. An audit note of a replay moves there, from `replayed`.
+  - Its database adapter becomes `class RealRefreshSessionRepository extends PrismaRefreshSessions { constructor(prisma: PrismaService) { super(() => prisma.refreshSession); } }`. Any other `RefreshSessionStore` answers the three outcomes.
+  - Its fake store goes, for `MemoryRefreshSessions` in the port binding and the specs.
+  - Gone from `/sessions`: `rotatedSession`, `rotationUpdates` and `RefreshClaims`, now the stores' and the sessions' own.
+  - A port suite expects the outcomes instead of true and false.
+  - An app that listens with `AccessVersions.watch` itself reads the change's new `only`, the one session that ended.
+
+- 8defc2a: `e2eClient` (`/testing`) fails a call whose answer has a field its route's contract doesn't: `GET users/:id answers fields its contract doesn't have: password`. The API sends what a use case answers unfiltered and a contract drops what it doesn't know, so an internal field added to an answer went out with every spec passing. Nested objects, lists, records, unions (held to the option that fits best), intersections, codecs and transforms are read; `z.unknown()` and loose objects take anything.
+
+  An app whose answers already carry more fails its e2e specs after the upgrade. To find them all in one run, pass `onExtraFields: (found) => appendFileSync("extraFields.txt", found + "\n")` to `e2eClient`, run the e2e specs and read `sort -u extraFields.txt`; leave each field out of the answer or add it to the contract, then take the option away (README, "Finding every extra field").
+
+### Patch Changes
+
+- eff8a44: `AccessVersions` no longer lets a slow read put back a version a write replaced. For a login not held yet (after the API restarts), a request's check that started reading before a deactivation, a logout or a new password, and answered after it, held the old version again, so the revoked access tokens passed until they expired or another token of that login was checked. Reads now count in the order they started: what a later one found stays, a deleted login included. An app changes nothing.
+- @elvis8899/kit-routes@0.6.0
+
 ## 0.5.0
 
 ### Minor Changes

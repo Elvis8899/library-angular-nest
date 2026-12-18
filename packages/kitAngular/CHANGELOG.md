@@ -1,5 +1,69 @@
 # @elvis8899/kit-angular
 
+## 0.6.0
+
+### Minor Changes
+
+- 570da6f: `BrowserLogin`: one module for this browser's login, which every app copied (the stored credentials, the refresh shared by the tab's requests and by its tabs, the token already replaced). It also fixes what the copies got wrong:
+
+  - with two tabs open, when one person logged out and another logged in, the first person's tab took the new login and went on with the old screens (or ended it). Now a tab whose login ended or became another account's loads the app anew, and never uses or ends the other's. The same account logging in again keeps every tab's screens;
+  - whatever ends or replaces a login (logging out, an expired session, a link, another login) runs the same clean-up, `onEnd`: a push subscription, what a service keeps of the person's;
+  - a token replaced while a request was on its way isn't refreshed a second time (the request goes again with the stored one, for any app);
+  - a refresh answered after the person logged out no longer brings the login back.
+
+  What an app changes (its README section, "This browser's login"):
+
+  - its credentials service extends `BrowserLogin<Credentials>`, with `read`, `accountOf` and `refresh` (the request its authentication service made) given to `super`, and drops its own storage, signal, `storage` listener and lock. `setCredentials(login)` becomes `enter(login)` (an Observable of the login, or of nothing when the app loads anew: `switchMap`, not `map`), `clearCredentials()` and `setCredentials()` `end()`, the authentication service's `refresh` the login's. The storage key stays `credentials` and the lock `auth-refresh`, so open tabs of the old version go on working. A login without a refresh token is no longer read, and there's no "remember" variant in `sessionStorage`: tabs with their own copy of a single-use token end each other's sessions;
+  - **`SessionRecovery` (breaking)**: `refresh()` and `end()` give way to `login` (the credentials service) and `goToLogin()` (the navigation alone); `end()` is now the kit's, which forgets the login and calls it. `loginAgain`, `renewals`, `accessChangedCode` and `lostAccess` are as before;
+  - an app's own interceptor for replaced tokens goes;
+  - its socket client calls `credentials.refresh(tokenOfTheHandshake)` on a refused handshake, `credentials.refresh()` when the API closed the socket, and `session.end()` when the API refused it;
+  - its test setup provides `{ provide: LOAD_APP, useValue: () => undefined }`.
+
+- bf9c922: The dialogs' pieces, in `@elvis8899/kit-angular/dialogs` (the README's "Dialogs"): `StronglyTypedDialog`, `TypedDialog` and `opener` with what it answers (`saved`, `valueOr`, `valueOrNull`, `closed`), `ConfirmDialog` (with `details`, its dismiss saying Back), and the changes not saved: `provideUnsavedChanges({ layers })`, which asks before a click outside, Escape or Back drops what was changed in a dialog or on a page, with the `unsavedChangesGuard` and `HasUnsavedChanges` the routes use. kit-angular-testing has `rowActionNames` and `clickRowAction` for `app-row-actions`.
+
+  An app deletes its copies, gives `KitTexts.unsavedChanges` its texts and puts `provideUnsavedChanges()` in its config, naming its own layers that close on Escape. To leave without asking once the login ended, it provides `{ provide: BrowserLogin, useExisting: CredentialsService }`. `.destructive` in an app's theme is needed only for its own buttons.
+
+- cb18354: `injectScreenData`, a screen's data as the apps copied it: undefined while it loads, null when it failed, then the value, loaded again as what it watches changes, on `reload()` and after a write that subscribes with `changed(message)`; with `params`, `keep`, `quiet` and `debounce`. With it `injectReloads`, `afterChange` and `loadedTogether`.
+
+  An app deletes its `screenData` and `loading` utilities, registers its change (`ApiRegister`'s `change`, the contracts' `ResourceChange`) and provides `{ provide: LiveChanges, useExisting: LiveUpdatesService }` and `{ provide: Notifier, useExisting: NotificationService }`, in its config and its specs' setup. A watch narrowed by one of the change's fields (`{ resource, key }`, `{ resource, section }`) stays as written. `CHANGE_SETTLE_MS` has its half second by itself: only the specs' setup provides it, 0.
+
+- edb6c76: The screen pieces every app copied are the kit's, with the selectors and inputs they had (the README's "Screen pieces", and "Styles" for the CSS variables they read):
+
+  - in `@elvis8899/kit-angular/material`: `app-page-header` (with `titleParams`, the ⓘ `hint` and the actions `appPageMore` folds into a ⋮ menu on a phone), `*appLoaded` and `app-load-state`, `app-row-actions`, `app-dialog-actions` (`closeOnly`, and open while `busy`), `[appHint]`, `app-info-hint` and `app-theme-toggle`;
+  - in `@elvis8899/kit-angular/table`: `app-customized-table`;
+  - in `@elvis8899/kit-angular/forms`: `app-form-card` and `app-suggestions`;
+  - in the main entry: `PaginatedDataSource`, `pageQuery` and the page requests' types, `ThemeService` with `DEFAULT_THEME` (the choice until the user makes one), `matching`, `[appSelectOnFocus]`, `[appScrollArea]`, `readPreference`, `readPreferenceText` and `writePreference`;
+  - in kit-angular-testing: `screenSizeTesting()` (a phone or a desk for `injectIsSmallScreen`) and `blockStorage()`.
+
+  An app deletes its copies and imports these, after `provideKitTexts` (the `i18n` entry). What differs from the copies: an `appPageMore` button hides itself, so the app's `.page-header-folded .page-more` style and both classes go; `ThemeService` stores every choice, the system's included, and sets `light dark` on `<html>` for it. `@angular/forms` is a new optional peer (Material's own), and `@angular/cdk` a peer of kit-angular-testing.
+
+- 8a91da9: The tables of figures, the search fields and the numbers are the kit's (the README's "Report tables", "Screen pieces" and "Numbers"):
+
+  - in `@elvis8899/kit-angular/table`: `app-report-table` with `ReportColumn`, `ReportTotals`, `summedTotals` and `appReportCell`, and `[appStackable]`, a phone's table as cards;
+  - in `@elvis8899/kit-angular/forms`: `app-search-field` (`[(text)]` or `[control]`), `app-search-select`, `app-person-select` and `injectShowFirstInvalid`;
+  - in `@elvis8899/kit-angular/i18n`: the `money`, `qty` and `volume` pipes, `MONEY_FORMAT`, `currencyFormat`, `unitFormat`, `qtyFormat`, `volumeFormat` and `injectNumberFormat`;
+  - `matchesWords` in the main entry, and `@elvis8899/kit-angular/styles`, the Sass of `.data-table`, `.table-scroll` and `.scroll-fade`.
+
+  An app deletes its copies, provides `MONEY_FORMAT` in its config and its specs' setup, gives `KitTexts` its `scrollableTable` and `searchSelect` texts, and puts `@use "@elvis8899/kit-angular/styles"` in its `styles.scss` in place of its own rules for those classes.
+
+- 65446ab: `@elvis8899/kit-angular/i18n`, a new entry: how an app gives the kit its texts. `TextRegister` (the main entry's, beside `ApiRegister`) takes the app's translation keys by declaration merging, so every input of the kit's that takes a text is typed by them, and `provideKitTexts({ … })` the keys of the few the kit's pieces show by themselves; a missing one doesn't compile. With it, what the apps copied: `PluralParser` and `provideTranslations()`, `injectCurrentLocale()` (which no longer registers pt-BR's formats: the app does, `registerLocaleData(localePt, "pt-BR")`, and its specs' setup), and, in `@elvis8899/kit-angular/paginator`, `TranslatedPaginatorIntl`.
+
+  `@ngx-translate/core` (18) is a new optional peer, which every entry but the main one needs.
+
+### Patch Changes
+
+- 354ba8e: A refresh lost on the way no longer ends the session. After a 401, `errorInterceptor` took any failure of the session's refresh as an ended session, so with no connection, a proxy's 502 or a 500 the app asked for a login again (`loginAgain`) or went to the login page (`end`) while the session was still valid. It does so now only when the API refused the refresh: a 401, or another 4xx with its JSON. After any other failure (no answer, a proxy's page, a 5xx even with a code, a 408 or 429) the login stays, the request fails with the refresh's error (`unknownError()`, or the API's) instead of its own 401, and the next request refreshes again. A login another tab ended still ends the session.
+
+  `isApiRefusal(error)` is false for the API's own failures: kit-server's 500 for a database error has a code (`unknown`) and passed for a refusal, which ended the session in a live-updates client that refreshes.
+
+  An app that has its own `isApiRefusal` takes the kit's, since the copies have the same fault.
+
+- a123ed1: A reload no longer gets the answer of a read sent before the change it's for. `authInterceptor` shared a read with any other of the same URL while it was in flight, so two parts of a page reloading after a change joined the slow read of the page's opening, and both kept the old data until the next change. A read is now shared only within 250 ms of being sent (`sharedReadMs`), as the parts of a page ask when it opens, and never once a write answered or failed. The parts that reload together still send one request between them.
+
+  It costs a request when a part asks for what another asked for more than 250 ms before, still in flight. An app changes nothing: its reloads after a live update wait 500 ms (`changeSettleMs`). One that reloads at once on a live update may call the new `ReadsInFlight.written()` first.
+
+- @elvis8899/kit-routes@0.6.0
+
 ## 0.5.0
 
 ### Minor Changes

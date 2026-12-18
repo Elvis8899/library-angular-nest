@@ -1,5 +1,40 @@
 # @elvis8899/kit-angular-testing
 
+## 0.6.0
+
+### Minor Changes
+
+- 622ce51: `apiTesting()` sends a call only when it's subscribed to, as `HttpClient` does: until then it isn't kept (`sent`, `lastSent`, `lastOptions`, `routes`), answered, nor given to its mock (`fn`), and each subscription sends it again. A screen that makes a call and forgets to subscribe, which saves nothing, passed its spec; now it fails. A call to a route without an answer still throws at once.
+
+  What an app changes: a spec that calls `api.service` (or a service of its own) and checks `api.sent(…)` without subscribing subscribes first (`await firstValueFrom(call)`); one that fails on a screen found a request that is never sent. A call subscribed to twice (two `async` pipes, a `toSignal` beside a `subscribe`) now counts twice, as it's sent twice.
+
+- bf9c922: The dialogs' pieces, in `@elvis8899/kit-angular/dialogs` (the README's "Dialogs"): `StronglyTypedDialog`, `TypedDialog` and `opener` with what it answers (`saved`, `valueOr`, `valueOrNull`, `closed`), `ConfirmDialog` (with `details`, its dismiss saying Back), and the changes not saved: `provideUnsavedChanges({ layers })`, which asks before a click outside, Escape or Back drops what was changed in a dialog or on a page, with the `unsavedChangesGuard` and `HasUnsavedChanges` the routes use. kit-angular-testing has `rowActionNames` and `clickRowAction` for `app-row-actions`.
+
+  An app deletes its copies, gives `KitTexts.unsavedChanges` its texts and puts `provideUnsavedChanges()` in its config, naming its own layers that close on Escape. To leave without asking once the login ended, it provides `{ provide: BrowserLogin, useExisting: CredentialsService }`. `.destructive` in an app's theme is needed only for its own buttons.
+
+- edb6c76: The screen pieces every app copied are the kit's, with the selectors and inputs they had (the README's "Screen pieces", and "Styles" for the CSS variables they read):
+
+  - in `@elvis8899/kit-angular/material`: `app-page-header` (with `titleParams`, the ⓘ `hint` and the actions `appPageMore` folds into a ⋮ menu on a phone), `*appLoaded` and `app-load-state`, `app-row-actions`, `app-dialog-actions` (`closeOnly`, and open while `busy`), `[appHint]`, `app-info-hint` and `app-theme-toggle`;
+  - in `@elvis8899/kit-angular/table`: `app-customized-table`;
+  - in `@elvis8899/kit-angular/forms`: `app-form-card` and `app-suggestions`;
+  - in the main entry: `PaginatedDataSource`, `pageQuery` and the page requests' types, `ThemeService` with `DEFAULT_THEME` (the choice until the user makes one), `matching`, `[appSelectOnFocus]`, `[appScrollArea]`, `readPreference`, `readPreferenceText` and `writePreference`;
+  - in kit-angular-testing: `screenSizeTesting()` (a phone or a desk for `injectIsSmallScreen`) and `blockStorage()`.
+
+  An app deletes its copies and imports these, after `provideKitTexts` (the `i18n` entry). What differs from the copies: an `appPageMore` button hides itself, so the app's `.page-header-folded .page-more` style and both classes go; `ThemeService` stores every choice, the system's included, and sets `light dark` on `<html>` for it. `@angular/forms` is a new optional peer (Material's own), and `@angular/cdk` a peer of kit-angular-testing.
+
+### Patch Changes
+
+- Updated dependencies [570da6f]
+- Updated dependencies [354ba8e]
+- Updated dependencies [a123ed1]
+- Updated dependencies [bf9c922]
+- Updated dependencies [cb18354]
+- Updated dependencies [edb6c76]
+- Updated dependencies [8a91da9]
+- Updated dependencies [65446ab]
+  - @elvis8899/kit-angular@0.6.0
+  - @elvis8899/kit-routes@0.6.0
+
 ## 0.5.0
 
 ### Patch Changes
