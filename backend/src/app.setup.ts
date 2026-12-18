@@ -3,7 +3,7 @@ import { AccessTokenCheck } from "@elvis8899/kit-server/sessions";
 import { rolesCheck } from "@modules/auth/checks/roles.check";
 import { SocketGateway } from "@modules/liveUpdates/socket.gateway";
 import { keepRequester } from "@shared/audit/requester";
-import { httpLogger } from "@shared/logger/httpLogger";
+import { appLog } from "@shared/logger/appLog";
 import { Metrics, observeRequests } from "@shared/metrics/metrics";
 import { envConfig } from "@shared/utils/config/environment.config";
 import { healthCheckDocument, registerHealthCheck } from "@src/app.healthCheck";
@@ -55,7 +55,7 @@ export const createApp = ({
     onChecked: ({ user }) => {
       keepRequester(user);
     },
-    requestLog: httpLogger(),
+    requestLog: appLog.requestLog,
     info: appInfo,
     extraPaths: healthCheckDocument,
     setup: (fastify, container) => {

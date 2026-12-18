@@ -60,6 +60,11 @@ export interface ApiOptions {
   onChecked?: (request: FastifyRequest) => void;
   /** The pino-http instance each request is logged with. */
   requestLog: HttpLogger;
+  /** More names of headers, query parameters and path parameters whose
+   * values the request log hides. Those named as credentials are hidden
+   * already (`Authorization`, `Cookie`, `X-Api-Key`, `accessToken`,
+   * `:token`), and nothing shows them. */
+  secretNames?: readonly string[];
   /** What Swagger says of the API. */
   info: ApiInfo;
   /** The languages a domain error's text is written in, as the app names
@@ -142,6 +147,7 @@ export const serveApi = async ({
   checks,
   onChecked,
   requestLog,
+  secretNames,
   info,
   locales,
   swaggerPath = "/swagger",
@@ -170,7 +176,7 @@ export const serveApi = async ({
 
   const fastify = Fastify({ trustProxy });
   // First, so whatever the request runs logs with it
-  logRequests(fastify, requestLog);
+  logRequests(fastify, requestLog, secretNames);
   // NestJS's name for what it logs unanswered
   const logger = container.get(Logger).withContext("ExceptionsHandler");
   fastify.setErrorHandler(

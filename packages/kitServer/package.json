@@ -82,6 +82,7 @@
     "fp-ts": "^2.16.11",
     "pino": "^10.4.0",
     "pino-http": "^11.0.0",
+    "pino-pretty": "^13.2.0",
     "prettier": "^3.10.2",
     "prettier-plugin-organize-imports": "^4.3.0",
     "typescript": "npm:@typescript/typescript6@^6.0.2",

@@ -19,7 +19,7 @@ Part of the `@elvis8899/kit-*` packages, which share one version number (see [`p
 - **Errors**: `domainError(kind, code, text)` and `changedMeanwhileError(code, text)` (one class per error, a `DomainErrorClass` of `DomainError`s; the code's HTTP status comes from its kind), `HttpError` with `unauthorized()`, `forbidden()`, `unprocessable()`, `tooManyRequests()`.
 - **HTTP**: `bindRoutes(tag, routes, bindings)` (every route of a table bound: its OpenAPI texts, `public`, `checks`, `rateLimit`, `headers`, and `run: bind(UseCase, (call, request) => input)` or `bindBy({...}, choose)`), `RouteCheck`, the `BindingOptions` interface an app merges its own binding fields into, `serveApi(options)` (which writes the OpenAPI document), `readUpload(request, maxBytes)`, `FileContent` for a route answering a file's bytes (served under its `name` to open in the browser, or without one as it is), `attemptLimit({ name, max, windowSeconds, keyFields, message })` for a binding's `rateLimit` (attempts per client IP and the body's key fields, each use naming what it limits and saying so in its 429; its counters' key, `attemptKey`, is `name:ip:fields…`, each field lowercased, and `name:ip` without key fields).
 - **Repositories**: `portBindings(DatabaseToken)` gives `portBinding({ port, real, fake, reads?, exported? })` (a port's adapters, declared once beside it, its Reads and what its module exports checked to be classes the port extends), `repositoryOf` (the owner module's binding, the port to its database repository), `readsOf` (the Reads another module takes, over a repository of its own, one provider per binding whichever module lists it) and `exportedOf`; `FakeRows<Entity>` (a fake's rows by id, in insertion order: `given`, `held`, and `read`, `readById`, `first`, `pageOf` for its methods), `uniqueKeys<T>()({ key: { key, error } })` with `clashOf`, `ensureFree`, `repeatedKey`, `afterWrite` and `scoped` (a row's unique keys declared once, which the domain's checks, the fake and the Prisma adapter all read), `validateRows`, `validateMaybeRow`, `loadPage`, `Paginated`, `PageWindow`, `RowValidator`, and `unknownException` (a 500 coded `unknown`, its cause kept for the logs, its text in Portuguese and English).
-- **Infrastructure**: `Logger` (pino, its lines carrying the request being answered), `Clock` with `SystemClock(timeZone)` and `clockProviders(timeZone)`, `RealUUIDGeneratorService`, `UUID`.
+- **Infrastructure**: `createAppLog({ name, level, pretty? })` (the app's one pino: `requestLog` for `serveApi`, `logger` for the container, [Logs](#logs)), `Logger` (its lines carrying the request being answered), `Clock` with `SystemClock(timeZone)` and `clockProviders(timeZone)`, `RealUUIDGeneratorService`, `UUID`.
 
 The OpenAPI document's fixed texts (an error body's fields, a file's answer) are in Portuguese.
 
@@ -74,18 +74,17 @@ export const bookModule = defineModule({
 
 ```ts
 // main.ts
-import { clockProviders, defineModule, DomainEventPublisher, factory, Logger, logReceived, serveApi, unauthorized, useCaseRuntime } from "@elvis8899/kit-server";
-import { pinoHttp } from "pino-http";
+import { clockProviders, createAppLog, defineModule, DomainEventPublisher, factory, Logger, logReceived, serveApi, unauthorized, useCaseRuntime } from "@elvis8899/kit-server";
 import { z } from "zod";
 import { bookModule } from "./book/book.module.js";
 
-const requestLog = pinoHttp();
+const appLog = createAppLog({ name: "library", level: "info" });
 const AppEvent = z.object({ eventKey: z.string(), payload: z.unknown() });
 
 const sharedModule = defineModule({
   name: "shared",
   providers: [
-    { provide: Logger, useValue: new Logger(() => requestLog.logger) },
+    { provide: Logger, useValue: appLog.logger },
     factory(DomainEventPublisher, [Logger], (logger) => new DomainEventPublisher(logger, AppEvent)),
     ...clockProviders("America/Sao_Paulo"),
     // UseCases, the UUIDs and the runs' hooks: here the request logged, with
@@ -105,7 +104,7 @@ const api = await serveApi({
       },
     },
   ],
-  requestLog,
+  requestLog: appLog.requestLog,
   info: { title: "Library", version: "1.0" },
 });
 await api.listen(3000, "0.0.0.0");
@@ -140,6 +139,19 @@ Where the app names its languages in kit-routes' `ErrorLocales`, a domain error'
 Domain errors register their codes when their classes load: a route listing a code no loaded class declares stops `serveApi` from starting.
 
 `kit-server`, `kit-routes`, `zod` and `@fastify/request-context` hold module-level state (the contracts' registry, the error codes, the request's context): the app must load one copy of each, as a workspace or a deduplicated install does.
+
+## Logs
+
+`serveApi` logs each request (`request completed`, with its `req`, `res` and `responseTime`), and what's logged while one is handled carries its `req`. **Its credentials are never in it**, whichever pino-http the app gives as `requestLog`: `[Redacted]` stands for
+
+- a header, query parameter or path parameter named as a credential, whatever its spelling: a name ending in authorization, cookie, token, secret, password, API key, JWT, signature or credential (`Authorization`, `X-Api-Key`, `?access_token=`, the `:token` of `invites/:token`), in the address as in the parsed query;
+- any value that is a bearer or basic credential, or a JWT, whatever its name;
+- where nothing names a path's parts, its long opaque segments (16 characters or more with a digit or a capital), so a record's UUID too: the page in `Referer`, which may be the one a link with a token opened, and a path no route matches;
+- the cookies an answer sets (with `createAppLog`).
+
+`serveApi({ secretNames: ["pin"] })` adds names of the app's own; nothing takes one away. A route's secret named otherwise (`:code`) needs its name there. The routes, the checks and the use cases read the request as it came. What a use case logs of its input is its `logged`'s.
+
+`createAppLog({ name, level, pretty })` writes JSON lines with the app's `name` and the time in ISO, or with `pretty` one readable line each through `pino-pretty`, which the app installs; a spec reads them from its own `stream`.
 
 ## Sessions
 
@@ -321,7 +333,7 @@ The failures wait on `globalThis`, so a setup file a runner loads again before e
 
 ## Dependencies
 
-- **Peers**, which the app installs and configures itself, one copy shared with the kit: `fastify`, `zod`, `fp-ts` (the app writes its pipelines with the same types), `pino` and `pino-http` (the app builds its request logger; the kit only reads their types), `@fastify/request-context` (registered by `serveApi`, read by the app).
+- **Peers**, which the app installs and configures itself, one copy shared with the kit: `fastify`, `zod`, `fp-ts` (the app writes its pipelines with the same types), `pino` and `pino-http` (`createAppLog` builds the app's log on them), `@fastify/request-context` (registered by `serveApi`, read by the app).
 - **Dependencies**, the plugins `serveApi` registers itself: `@fastify/helmet`, `@fastify/multipart`, `@fastify/rate-limit`, `@fastify/swagger`, `@fastify/swagger-ui`; `jsonwebtoken`, the sessions' (their options are the kit's own types); and `@elvis8899/kit-routes`, at the kit's version.
 - `@types/node`, for the types of `Buffer` and `node:http`'s `Server`.
 - No Prisma: `/prisma` reads the shapes of Prisma's client and errors (Prisma 7 and its pg adapter), so an app on another database installs nothing for it.

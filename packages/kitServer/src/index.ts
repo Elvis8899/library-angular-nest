@@ -194,6 +194,12 @@ export {
 // Infrastructure
 export { Clock, SystemClock } from "./clock/clock.js";
 export { clockProviders } from "./clock/clock.providers.js";
+export {
+  createAppLog,
+  type AppLog,
+  type AppLogOptions,
+  type LogLevel,
+} from "./logger/appLog.js";
 export { Logger } from "./logger/logger.js";
 export { RealUUIDGeneratorService } from "./uuid/realUUIDGenerator.service.js";
 export { UUID } from "./uuid/uuid.js";
