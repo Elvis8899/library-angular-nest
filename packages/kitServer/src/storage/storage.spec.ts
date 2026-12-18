@@ -83,8 +83,13 @@ describe("The stored files' removal", () => {
       E.left(error),
     );
     expect(storage.files.size).toBe(0);
+    expect(env.root.warn).not.toHaveBeenCalled();
     expect(await removeUnsavedRTE(failing, "a")(error)(env)()).toEqual(
       E.left(error),
+    );
+    expect(env.root.warn).toHaveBeenCalledWith(
+      { key: "a" },
+      "File left in the storage",
     );
   });
 
@@ -99,5 +104,9 @@ describe("The stored files' removal", () => {
       E.right(undefined),
     );
     expect(env.root.error).toHaveBeenCalled();
+    expect(env.root.warn).toHaveBeenCalledWith(
+      { key: "a" },
+      "File left in the storage",
+    );
   });
 });
