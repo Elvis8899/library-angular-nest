@@ -21,15 +21,37 @@
           "builder": "@angular/build:unit-test",
           "options": {
             "tsConfig": "tsconfig.spec.json",
-            "include": ["src/**/*.spec.ts", "material/**/*.spec.ts"],
+            "include": [
+              "src/**/*.spec.ts",
+              "dialogs/**/*.spec.ts",
+              "forms/**/*.spec.ts",
+              "i18n/**/*.spec.ts",
+              "material/**/*.spec.ts",
+              "paginator/**/*.spec.ts",
+              "table/**/*.spec.ts"
+            ],
             "setupFiles": ["src/testing/testSetup.ts"],
             "coverage": true,
             "coverageReporters": ["text-summary", "lcov"],
-            "coverageInclude": ["src/**/*.ts", "material/src/**/*.ts"],
+            "coverageInclude": [
+              "src/**/*.ts",
+              "dialogs/src/**/*.ts",
+              "forms/src/**/*.ts",
+              "i18n/src/**/*.ts",
+              "material/src/**/*.ts",
+              "paginator/src/**/*.ts",
+              "table/src/**/*.ts"
+            ],
             "coverageExclude": [
               "src/testing/**",
               "src/index.ts",
-              "material/src/index.ts"
+              "dialogs/src/index.ts",
+              "forms/src/index.ts",
+              "i18n/src/index.ts",
+              "material/src/index.ts",
+              "paginator/src/index.ts",
+              "table/src/index.ts",
+              "dialogs/src/unsavedChanges/fakeHistory.ts"
             ],
             "coverageThresholds": {
               "statements": 100,

@@ -43,18 +43,7 @@ import {
   RESOURCE,
 } from "@app/services/liveUpdates.service";
 import { NotificationService } from "@app/services/notification.service";
-import { ConfirmDialog } from "@app/shared/components/confirmDialog/confirm.dialog.component";
-import { CustomizedTableComponent } from "@app/shared/components/customizedTable/customizedTable.component";
-import { PaginatedDataSource } from "@app/shared/components/customizedTable/paginatedDataSource";
-import { PageHeaderComponent } from "@app/shared/components/pageHeader/pageHeader.component";
-import {
-  RowAction,
-  RowActionsComponent,
-} from "@app/shared/components/rowActions/rowActions.component";
-import { injectCurrentLocale } from "@app/shared/i18n/currentLocale";
 import { t } from "@app/shared/i18n/translations/translationKey";
-import { MoneyPipe } from "@app/shared/pipes/number.pipes";
-import { TypedDialog } from "@app/shared/utils/typedDialog.utility";
 import {
   ApiService,
   AuthSrcDirective,
@@ -62,9 +51,18 @@ import {
   injectIsSmallScreen,
   injectSaving,
   Logger,
+  PaginatedDataSource,
   templateContext,
   TemplateContextDirective,
 } from "@elvis8899/kit-angular";
+import { ConfirmDialog, TypedDialog } from "@elvis8899/kit-angular/dialogs";
+import { injectCurrentLocale, MoneyPipe } from "@elvis8899/kit-angular/i18n";
+import {
+  PageHeaderComponent,
+  RowAction,
+  RowActionsComponent,
+} from "@elvis8899/kit-angular/material";
+import { CustomizedTableComponent } from "@elvis8899/kit-angular/table";
 import { TranslatePipe } from "@ngx-translate/core";
 import { filter } from "rxjs";
 

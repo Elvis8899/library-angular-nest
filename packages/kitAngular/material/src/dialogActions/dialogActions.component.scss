@@ -1,0 +1,10 @@
+@use "../../../styles/destructive";
+
+// The dialog lays out its actions as one of its own rows
+:host {
+  display: contents;
+}
+
+.destructive {
+  @include destructive.button;
+}

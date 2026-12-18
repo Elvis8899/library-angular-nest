@@ -1,0 +1,37 @@
+// Inline with the text it follows, a title's or a label's
+:host {
+  display: inline-flex;
+  vertical-align: middle;
+}
+
+// A small round icon, with a thumb's room around it to tap
+.info-hint {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  margin: -4px 0;
+  border: none;
+  border-radius: 50%;
+  color: var(--mat-sys-on-surface-variant);
+  background: none;
+  cursor: help;
+
+  &:hover,
+  &:focus-visible {
+    color: var(--mat-sys-primary);
+    background-color: var(--mat-sys-surface-container-highest);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+  }
+
+  mat-icon {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+  }
+}

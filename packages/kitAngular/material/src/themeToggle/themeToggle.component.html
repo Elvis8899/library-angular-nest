@@ -1,0 +1,25 @@
+<button
+  [attr.aria-label]="texts.label | translate"
+  [matMenuTriggerFor]="themeMenu"
+  [matTooltip]="texts.label | translate"
+  mat-icon-button
+  name="toggleTheme"
+  type="button"
+>
+  <mat-icon>{{ icon() }}</mat-icon>
+</button>
+<mat-menu #themeMenu="matMenu">
+  @for (preference of preferences; track preference) {
+    <button
+      (click)="theme.setPreference(preference)"
+      [attr.aria-checked]="theme.preference() === preference"
+      [name]="'theme-' + preference"
+      mat-menu-item
+      role="menuitemradio"
+      type="button"
+    >
+      <mat-icon>{{ icons[preference] }}</mat-icon>
+      <span>{{ texts[preference] | translate }}</span>
+    </button>
+  }
+</mat-menu>

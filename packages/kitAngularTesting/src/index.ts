@@ -5,3 +5,8 @@ export * from "./matchers";
 // kit-angular's ApiService in specs
 export * from "./apiCall";
 export * from "./apiTesting";
+// The browser in specs
+export * from "./screenSize";
+export * from "./storage";
+// app-row-actions in specs
+export * from "./rowActions";

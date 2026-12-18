@@ -9,11 +9,12 @@ import {
   HttpTestingController,
   provideHttpClientTesting,
 } from "@angular/common/http/testing";
-import { Injectable } from "@angular/core";
+import { Injectable, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import type { ErrorCode } from "@elvis8899/kit-routes";
-import { Observable, of, Subject, throwError } from "rxjs";
+import { defer, Observable, of, Subject, throwError } from "rxjs";
 import { API_URL } from "../api/apiService";
+import type { LoginTokens } from "../session/browserLogin";
 import { Logger, LogLevel } from "../utils/logger";
 import {
   errorInterceptor,
@@ -29,13 +30,22 @@ Logger.level = LogLevel.Off;
 
 type Renewal = () => Observable<RenewedAccess | undefined>;
 
+// This browser's login as the specs drive it: its refresh a mock, the
+// token a request was refused with the stored one unless a spec says not
+const fakeLogin = () => ({
+  current: signal<LoginTokens | null>(null),
+  refresh: vi.fn<(refused?: string) => Observable<LoginTokens>>(() => {
+    throw new Error("Not expected");
+  }),
+  replaced: vi.fn<(refused?: string) => LoginTokens | null>(() => null),
+  end: vi.fn(() => true),
+});
+
 // The app's session as the specs drive it: each answer a mock, nothing
 // asked for unless a spec sets it
 @Injectable()
 class FakeSession extends SessionRecovery {
-  readonly refreshed = vi.fn<() => Observable<RenewedAccess> | null>(
-    () => null,
-  );
+  readonly login = fakeLogin();
   readonly ended = vi.fn();
   readonly loggedInAgain = vi.fn<
     (request: HttpRequest<unknown>) => Observable<RenewedAccess | undefined>
@@ -44,10 +54,7 @@ class FakeSession extends SessionRecovery {
   override renewals: Partial<Record<ErrorCode, Renewal>> = {};
   override accessChangedCode: ErrorCode | undefined = undefined;
 
-  refresh() {
-    return this.refreshed();
-  }
-  end() {
+  goToLogin() {
     this.ended();
   }
   override loginAgain(request: HttpRequest<unknown>) {
@@ -61,19 +68,30 @@ class FakeSession extends SessionRecovery {
 // An app that answers only what it must: the defaults for the rest
 @Injectable()
 class PlainSession extends SessionRecovery {
-  readonly refreshed = vi.fn<() => Observable<RenewedAccess> | null>();
+  readonly login = fakeLogin();
   readonly ended = vi.fn();
   override accessChangedCode: ErrorCode | undefined = undefined;
-  refresh() {
-    return this.refreshed();
-  }
-  end() {
+  goToLogin() {
     this.ended();
   }
 }
 
+const stored = (accessToken: string): LoginTokens => ({
+  accessToken,
+  refreshToken: "refresh",
+});
+
+// Logged in, the refresh answering this
+const refreshWith = (
+  { login }: { login: ReturnType<typeof fakeLogin> },
+  answer: Observable<LoginTokens>,
+) => {
+  login.current.set(stored("old"));
+  login.refresh.mockImplementation(() => answer);
+};
+
 const unknown = new Error("Erro desconhecido");
-const tokens = (accessToken: string) => of({ accessToken });
+const tokens = (accessToken: string) => of(stored(accessToken));
 const messages = { "pt-BR": "Email já usado", "en-US": "Email already in use" };
 
 describe("errorInterceptor", () => {
@@ -239,7 +257,7 @@ describe("errorInterceptor", () => {
         expect(logged).toHaveBeenCalledOnce();
 
         session.accessChangedCode = "auth.accessChanged";
-        session.refreshed.mockReturnValue(tokens("new"));
+        refreshWith(session, tokens("new"));
         session.lost.mockReturnValue(new Error("Seu acesso mudou"));
         send("PUT");
         answer(HttpStatusCode.Unauthorized, {
@@ -274,6 +292,15 @@ describe("errorInterceptor", () => {
       },
     );
 
+    it("Should not go to the login page when the login is another account's by now", () => {
+      setUp();
+      session.login.end.mockReturnValue(false);
+      send("PUT");
+      answer(HttpStatusCode.Unauthorized);
+      expect(session.login.end).toHaveBeenCalledOnce();
+      expect(session.ended).not.toHaveBeenCalled();
+    });
+
     it("Should not come on a 403 with a code, a domain refusal", () => {
       setUp({ language: () => "pt-BR" });
       send("POST");
@@ -290,12 +317,12 @@ describe("errorInterceptor", () => {
 
     it("Should be left to the caller of a refused login or refresh", () => {
       setUp();
-      session.refreshed.mockReturnValue(tokens("new"));
+      refreshWith(session, tokens("new"));
       for (const url of ["/v1/login", "/v1/refresh"]) {
         send("POST", url);
         answer(HttpStatusCode.Unauthorized, { message: "Não" }, url);
       }
-      expect(session.refreshed).not.toHaveBeenCalled();
+      expect(session.login.refresh).not.toHaveBeenCalled();
       expect(session.ended).not.toHaveBeenCalled();
       expect(failures).toHaveLength(2);
 
@@ -306,7 +333,7 @@ describe("errorInterceptor", () => {
       });
       send("POST");
       answer(HttpStatusCode.Unauthorized);
-      expect(session.refreshed).not.toHaveBeenCalled();
+      expect(session.login.refresh).not.toHaveBeenCalled();
       expect(session.ended).not.toHaveBeenCalled();
     });
   });
@@ -314,8 +341,8 @@ describe("errorInterceptor", () => {
   describe("the API's login and refresh", () => {
     it("Should be only those under the API's prefix, not a route that ends like them", () => {
       setUp();
-      session.refreshed.mockReturnValue(tokens("new"));
-      // Grupo Terra's change of one's own login
+      refreshWith(session, tokens("new"));
+      // A change of one's own login
       const answers = send("PUT", "/v1/users/me/login");
       answer(
         HttpStatusCode.Unauthorized,
@@ -323,7 +350,7 @@ describe("errorInterceptor", () => {
         "/v1/users/me/login",
       );
 
-      expect(session.refreshed).toHaveBeenCalledTimes(1);
+      expect(session.login.refresh).toHaveBeenCalledTimes(1);
       http.expectOne("/v1/users/me/login").flush({ login: "ana" });
       expect(answers).toEqual([{ login: "ana" }]);
       expect(session.ended).not.toHaveBeenCalled();
@@ -331,7 +358,7 @@ describe("errorInterceptor", () => {
 
     it("Should follow the API's URL as provided", () => {
       setUp({}, new FakeSession(), "https://api.example.com/v2/");
-      session.refreshed.mockReturnValue(tokens("new"));
+      refreshWith(session, tokens("new"));
       send("POST", "https://api.example.com/v2/login");
       answer(
         HttpStatusCode.Unauthorized,
@@ -342,7 +369,7 @@ describe("errorInterceptor", () => {
       send("POST", "/v1/login");
       answer(HttpStatusCode.Unauthorized, { message: "Não" }, "/v1/login");
 
-      expect(session.refreshed).toHaveBeenCalledTimes(1);
+      expect(session.login.refresh).toHaveBeenCalledTimes(1);
       http.expectOne("/v1/login").flush({});
     });
   });
@@ -456,31 +483,34 @@ describe("errorInterceptor", () => {
   describe("a 401", () => {
     it("Should refresh, and send the request again with the new token", () => {
       setUp();
-      const refreshed = new Subject<RenewedAccess>();
-      session.refreshed.mockReturnValue(refreshed);
+      const refreshed = new Subject<LoginTokens>();
+      refreshWith(session, refreshed);
       const answers = send("PUT");
       answer(HttpStatusCode.Unauthorized);
-      refreshed.next({ accessToken: "new" });
+      refreshed.next(stored("new"));
       expect(sentAgainWith(HttpStatusCode.Ok, { ok: true })).toBe("Bearer new");
       expect(answers).toEqual([{ ok: true }]);
-      expect(session.refreshed).toHaveBeenCalledOnce();
+      expect(session.login.refresh).toHaveBeenCalledOnce();
       expect(session.ended).not.toHaveBeenCalled();
     });
 
     it("Should end the session when the request sent again gets a 401 too", () => {
       setUp();
-      session.refreshed.mockReturnValue(tokens("new"));
+      refreshWith(session, tokens("new"));
       send("PUT");
       answer(HttpStatusCode.Unauthorized);
       sentAgainWith(HttpStatusCode.Unauthorized, { message: "Again" });
-      expect(session.refreshed).toHaveBeenCalledOnce();
+      expect(session.login.refresh).toHaveBeenCalledOnce();
       expect(session.ended).toHaveBeenCalledOnce();
       expect(failures).toEqual([{ message: "Again" }]);
     });
 
     it("Should ask to log in again when the refresh fails, then send the request again", () => {
       setUp();
-      session.refreshed.mockReturnValue(throwError(() => new Error("ended")));
+      refreshWith(
+        session,
+        throwError(() => new Error("ended")),
+      );
       session.loggedInAgain.mockReturnValue(tokens("relogged"));
       const answers = send("PUT");
       answer(HttpStatusCode.Unauthorized);
@@ -496,7 +526,10 @@ describe("errorInterceptor", () => {
 
     it("Should end the session when nobody logs in again", () => {
       setUp();
-      session.refreshed.mockReturnValue(throwError(() => new Error("ended")));
+      refreshWith(
+        session,
+        throwError(() => new Error("ended")),
+      );
       send("PUT");
       answer(HttpStatusCode.Unauthorized, { message: "Expirou" });
       expect(session.loggedInAgain).toHaveBeenCalledOnce();
@@ -504,10 +537,13 @@ describe("errorInterceptor", () => {
       expect(failures).toEqual([{ message: "Expirou" }]);
     });
 
-    it("Should end the session by default, the app answering only refresh and end", () => {
+    it("Should end the session by default, the app answering only its login and the login page", () => {
       const plain = new PlainSession();
       setUp({}, plain);
-      plain.refreshed.mockReturnValue(throwError(() => new Error("ended")));
+      refreshWith(
+        plain,
+        throwError(() => new Error("ended")),
+      );
       send("PUT");
       answer(HttpStatusCode.Unauthorized);
       expect(plain.ended).toHaveBeenCalledOnce();
@@ -519,7 +555,7 @@ describe("errorInterceptor", () => {
         code: "auth.passwordChangeRequired",
       });
       // No access change: a guard's 403 after any refresh ends the session
-      plain.refreshed.mockReturnValue(tokens("new"));
+      refreshWith(plain, tokens("new"));
       send("PUT");
       answer(HttpStatusCode.Unauthorized, {
         message: "Acesso mudou",
@@ -540,6 +576,52 @@ describe("errorInterceptor", () => {
     });
   });
 
+  describe("a 401 for a token replaced while the request was on its way", () => {
+    const sendWith = (token: string) =>
+      client
+        .put("/v1/items", {}, { headers: { Authorization: `Bearer ${token}` } })
+        .subscribe({ error: (error: unknown) => failures.push(error) });
+
+    beforeEach(() => {
+      setUp();
+      refreshWith(session, tokens("newest"));
+      session.login.replaced.mockImplementation((refused) =>
+        refused === "old" ? stored("new") : null,
+      );
+    });
+
+    it("Should go again with the stored one, without a refresh", () => {
+      sendWith("old");
+      answer(HttpStatusCode.Unauthorized);
+      expect(sentAgainWith(HttpStatusCode.Ok)).toBe("Bearer new");
+      expect(session.login.refresh).not.toHaveBeenCalled();
+      expect(failures).toEqual([]);
+    });
+
+    it("Should refresh when the stored one is refused too", () => {
+      sendWith("old");
+      answer(HttpStatusCode.Unauthorized);
+      expect(sentAgainWith(HttpStatusCode.Unauthorized)).toBe("Bearer new");
+      expect(session.login.refresh).toHaveBeenCalledExactlyOnceWith("new");
+      expect(sentAgainWith(HttpStatusCode.Ok)).toBe("Bearer newest");
+      expect(session.ended).not.toHaveBeenCalled();
+    });
+
+    it("Should lose the access, still logged in, when the new one no longer opens what was asked", () => {
+      const lostAccess = new Error("errors.accessChanged");
+      session.accessChangedCode = "auth.accessChanged";
+      session.lost.mockReturnValue(lostAccess);
+      sendWith("old");
+      answer(HttpStatusCode.Unauthorized, {
+        message: "Seu acesso mudou",
+        code: "auth.accessChanged",
+      });
+      sentAgainWith(HttpStatusCode.Forbidden, { message: "Forbidden" });
+      expect(failures).toEqual([lostAccess]);
+      expect(session.ended).not.toHaveBeenCalled();
+    });
+  });
+
   describe("a refresh that fails", () => {
     const expired = { message: "Unauthorized", statusCode: 401 };
     // As the API answers its database's error: coded, but no refusal
@@ -552,8 +634,9 @@ describe("errorInterceptor", () => {
 
     // The apps' refresh: a request of its own, through the interceptor
     const refreshes = () =>
-      session.refreshed.mockImplementation(() =>
-        client.post<RenewedAccess>("/v1/refresh", {}),
+      refreshWith(
+        session,
+        defer(() => client.post<LoginTokens>("/v1/refresh", {})),
       );
 
     // A request refused for its expired token, whose refresh then fails
@@ -630,7 +713,8 @@ describe("errorInterceptor", () => {
       refreshes();
       sendWithRefresh(0, null);
       // Another tab logged out
-      session.refreshed.mockReturnValue(
+      refreshWith(
+        session,
         throwError(() => new Error("Logged out")),
       );
       send("PUT");
@@ -661,7 +745,7 @@ describe("errorInterceptor", () => {
       );
       expect(answers).toEqual([{ ok: true }]);
       expect(renewal).toHaveBeenCalledOnce();
-      expect(session.refreshed).not.toHaveBeenCalled();
+      expect(session.login.refresh).not.toHaveBeenCalled();
       expect(session.ended).not.toHaveBeenCalled();
     });
 
@@ -674,7 +758,7 @@ describe("errorInterceptor", () => {
     });
 
     it("Should be asked for too when the request sent after a refresh gets its code", () => {
-      session.refreshed.mockReturnValue(tokens("new"));
+      refreshWith(session, tokens("new"));
       send();
       answer(HttpStatusCode.Unauthorized, null);
       expect(
@@ -700,7 +784,7 @@ describe("errorInterceptor", () => {
       first: [number, object],
       retried: [number, object],
     ) => {
-      session.refreshed.mockReturnValue(tokens("new"));
+      refreshWith(session, tokens("new"));
       const answers = send();
       answer(...first);
       expect(sentAgainWith(...retried)).toBe("Bearer new");

@@ -14,19 +14,19 @@ import {
   RESOURCE,
 } from "@app/services/liveUpdates.service";
 import { NotificationService } from "@app/services/notification.service";
-import { ConfirmDialog } from "@app/shared/components/confirmDialog/confirm.dialog.component";
-import { CustomizedTableComponent } from "@app/shared/components/customizedTable/customizedTable.component";
-import { PaginatedDataSource } from "@app/shared/components/customizedTable/paginatedDataSource";
-import { PageHeaderComponent } from "@app/shared/components/pageHeader/pageHeader.component";
-import { injectCurrentLocale } from "@app/shared/i18n/currentLocale";
-import { pageQuery } from "@app/shared/utils/pageRequest.utility";
 import {
   ApiService,
   CellDefDirective,
   injectIsSmallScreen,
   injectSaving,
   Logger,
+  pageQuery,
+  PaginatedDataSource,
 } from "@elvis8899/kit-angular";
+import { ConfirmDialog } from "@elvis8899/kit-angular/dialogs";
+import { injectCurrentLocale } from "@elvis8899/kit-angular/i18n";
+import { PageHeaderComponent } from "@elvis8899/kit-angular/material";
+import { CustomizedTableComponent } from "@elvis8899/kit-angular/table";
 import { TranslatePipe } from "@ngx-translate/core";
 import { filter } from "rxjs";
 

@@ -23,28 +23,34 @@ import {
 } from "@angular/router";
 import { provideServiceWorker } from "@angular/service-worker";
 import { routes } from "@app/pages/pages.routes";
+import { CredentialsService } from "@app/services/credentials.service";
+import { LiveUpdatesService } from "@app/services/liveUpdates.service";
 import { NotificationService } from "@app/services/notification.service";
-import { ThemeService } from "@app/services/theme.service";
 import { AppUpdateService } from "@app/services/update.service";
 import { I18nService } from "@app/shared/i18n/i18n.service";
-import { TranslatedPaginatorIntl } from "@app/shared/i18n/translatedPaginatorIntl.service";
+import { kitTexts, money } from "@app/shared/i18n/kitTexts";
+import "@app/shared/i18n/locales";
 import { apiInterceptors } from "@app/shared/interceptors/apiInterceptors";
 import {
-  CHANGE_SETTLE_MS,
-  changeSettleMs,
-} from "@app/shared/utils/screenData.utility";
-import {
+  BrowserLogin,
   ErrorNotifier,
   ExplicitRouteReuseStrategy,
+  LiveChanges,
   Logger,
+  Notifier,
+  ThemeService,
 } from "@elvis8899/kit-angular";
+import { provideUnsavedChanges } from "@elvis8899/kit-angular/dialogs";
+import { provideTranslations } from "@elvis8899/kit-angular/i18n";
+import { TranslatedPaginatorIntl } from "@elvis8899/kit-angular/paginator";
 import { environment } from "@env/environment";
-import { provideTranslateService } from "@ngx-translate/core";
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideZonelessChangeDetection(),
-    provideTranslateService(),
+    provideTranslations(),
+    kitTexts,
+    money,
     // provideServiceWorker is required for Angular's service workers
     provideServiceWorker("ngsw-worker.js", {
       enabled: environment.production,
@@ -89,11 +95,16 @@ export const appConfig: ApplicationConfig = {
       provide: MAT_SELECT_CONFIG,
       useValue: { canSelectNullableOptions: true },
     },
-    // Where a failed save's message goes (the kit's injectSaving)
+    // Changes not saved are asked about before a dialog or a page drops
+    // them, also on Back, which closes the phone's menu first; a login that
+    // ended asks nothing
+    provideUnsavedChanges({ layers: [".scrim"] }),
+    { provide: BrowserLogin, useExisting: CredentialsService },
+    // Where the kit's saves and loads show their messages, and what tells
+    // a screen's data to load again
+    { provide: Notifier, useExisting: NotificationService },
+    { provide: LiveChanges, useExisting: LiveUpdatesService },
     { provide: ErrorNotifier, useExisting: NotificationService },
-    // How long a screen's data waits for a change's followers
-    // (injectScreenData)
-    { provide: CHANGE_SETTLE_MS, useValue: changeSettleMs },
     {
       provide: RouteReuseStrategy,
       useClass: ExplicitRouteReuseStrategy,

@@ -16,7 +16,6 @@ import {
   ResourceChange,
 } from "@app/services/liveUpdates.service";
 import { NotificationService } from "@app/services/notification.service";
-import { ConfirmDialog } from "@app/shared/components/confirmDialog/confirm.dialog.component";
 import { MockComponent } from "@app/shared/utils/test/mockComponent";
 import { Logger, LogLevel } from "@elvis8899/kit-angular";
 import {
@@ -24,6 +23,7 @@ import {
   createComponentFactory,
   Spectator,
 } from "@elvis8899/kit-angular-testing";
+import { ConfirmDialog } from "@elvis8899/kit-angular/dialogs";
 import { provideTranslateService } from "@ngx-translate/core";
 import { BehaviorSubject, of, Subject, throwError } from "rxjs";
 

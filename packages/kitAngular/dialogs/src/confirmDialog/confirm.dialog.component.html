@@ -1,0 +1,26 @@
+<h2 mat-dialog-title>{{ options.title | translate }}</h2>
+<mat-dialog-content>
+  {{ options.message | translate: options.messageParams }}
+  @if (options.details?.length) {
+    <ul class="details">
+      @for (detail of options.details; track $index) {
+        <li>{{ detail }}</li>
+      }
+    </ul>
+  }
+</mat-dialog-content>
+<!-- Back comes first, so it has the initial focus: never "Cancel", which
+     reads as the action itself beside "Cancel the order" -->
+<mat-dialog-actions align="end">
+  <button [mat-dialog-close]="false" matButton name="cancelDialog">
+    {{ texts.back | translate }}
+  </button>
+  <button
+    [class.destructive]="options.destructive"
+    [mat-dialog-close]="true"
+    matButton="filled"
+    name="confirmDialog"
+  >
+    {{ options.confirmLabel ?? texts.confirm | translate }}
+  </button>
+</mat-dialog-actions>

@@ -35,10 +35,13 @@ export const enUS: CoreTranslations = {
   },
   unsavedChanges: {
     title: "Discard changes?",
-    message: "There are unsaved changes. Discard them and leave?",
-    confirm: "Discard",
+    page: "There are unsaved changes. Discard them and leave?",
+    dialog:
+      "What you filled in or changed here isn't saved yet. Discard it and close?",
+    discard: "Discard",
   },
   common: {
+    back: "Back",
     cancel: "Cancel",
     close: "Close",
     confirm: "Confirm",
@@ -48,7 +51,9 @@ export const enUS: CoreTranslations = {
     noResults: "No results",
     password: "Password",
     save: "Save",
+    scrollableTable: "Table: scroll for more",
     moreActions: "More actions",
+    moreInfo: "More information",
     // Lending example: only its pages use these
     actions: "Actions",
     book: "Book",
@@ -100,6 +105,12 @@ export const enUS: CoreTranslations = {
   update: {
     available: "A new version is available.",
     reload: "Reload",
+  },
+  searchSelect: {
+    search: "Type to filter",
+    found: "Options found: {{count}}",
+    none: "Nothing found.",
+    inactive: "inactive",
   },
   paginator: {
     itemsPerPage: "Items per page",

@@ -26,7 +26,7 @@ describe("Routes", () => {
     hasRole: (required?: ROLE[]) =>
       !required?.length || (role !== null && required.includes(role)),
     hasPermission: () => permitted,
-    clearCredentials: () => {
+    end: () => {
       role = null;
     },
   };

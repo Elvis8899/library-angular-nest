@@ -7,9 +7,17 @@ import {
   ɵSHARED_STYLES_HOST as SHARED_STYLES_HOST,
 } from "@angular/core";
 import { ɵSharedStylesHost as SharedStylesHost } from "@angular/platform-browser";
+import { LiveUpdatesService } from "@app/services/liveUpdates.service";
 import { NotificationService } from "@app/services/notification.service";
-import { CHANGE_SETTLE_MS } from "@app/shared/utils/screenData.utility";
-import { ErrorNotifier } from "@elvis8899/kit-angular";
+import { kitTexts, money } from "@app/shared/i18n/kitTexts";
+import "@app/shared/i18n/locales";
+import {
+  CHANGE_SETTLE_MS,
+  ErrorNotifier,
+  LiveChanges,
+  LOAD_APP,
+  Notifier,
+} from "@elvis8899/kit-angular";
 import {
   defineGlobalsInjections,
   domMatchers,
@@ -51,8 +59,14 @@ class WorkerStylesHost extends SharedStylesHost {
 defineGlobalsInjections({
   teardown: { destroyAfterEach: true },
   providers: [
-    // As app.config.ts: a failed save's message (the kit's injectSaving)
+    kitTexts,
+    money,
+    // As app.config.ts: the messages, and a screen's changes
+    { provide: Notifier, useExisting: NotificationService },
+    { provide: LiveChanges, useExisting: LiveUpdatesService },
     { provide: ErrorNotifier, useExisting: NotificationService },
+    // A test's page can't be loaded anew (the kit's BrowserLogin)
+    { provide: LOAD_APP, useValue: () => undefined },
     // A screen's data loads again at once on a change (injectScreenData)
     { provide: CHANGE_SETTLE_MS, useValue: 0 },
     {
@@ -68,7 +82,7 @@ defineGlobalsInjections({
   ],
 });
 
-// A login saved by one spec (sessionStorage comes first) was the next
+// A login saved by one spec was the next
 // spec's current user
 afterEach(() => {
   localStorage.clear();

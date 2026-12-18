@@ -1,0 +1,20 @@
+@use "@angular/material" as mat;
+
+// Every row's ⋮ alike, whatever its row or card sits on: the icon in the
+// surface's muted colour, on no background of its own (a page's, a card's
+// or a hovered row's colour shows through), and one size
+:host {
+  display: inline-flex;
+  vertical-align: middle;
+}
+
+button {
+  @include mat.icon-button-overrides(
+    (
+      icon-color: var(--mat-sys-on-surface-variant),
+      state-layer-size: 40px,
+    )
+  );
+
+  background-color: transparent;
+}

@@ -19,6 +19,9 @@
 // Overrides
 @use "theme/overrides";
 
+// The classes the kit's tables are drawn with
+@use "@elvis8899/kit-angular/styles";
+
 // Utilities
 @use "theme/utilities";
 

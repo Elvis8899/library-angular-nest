@@ -90,9 +90,19 @@ it("Should save the book", () => {
 
 - `answer(route, value | (request) => value | Observable)`: the route's answer from now on (a route answering nothing needs none; a `content` route answers a `Blob`, whichever its method: `api.answer("POST documents/preview", ({ body }) => new Blob([body.text]))` for `downloadPost`). `fail(route, error?)` fails it (`apiError(status, body)`, a 500 by default). `fn(route, answer?)`: a `vi.fn()` answering it, for Vitest's call matchers, kept across `reset()`.
 - `sent(route)`, `lastSent(route)`, `lastOptions(route)`, `routes()`, `clearCalls()`, `reset()`. A call to a route with no answer throws `apiTesting: no answer for <route>`.
+- A call is sent when it's subscribed to, as with `HttpClient`: only then is it kept, answered and its mock called, and again for each subscription. So a Save that forgets to subscribe fails its spec. A spec that checks what a screen sent must let the screen (or the spec) subscribe first.
 - Every route, answer and request is typed by the registered routes: a misnamed route or a wrong field doesn't compile.
 
 `apiCall(of(x))`: an Observable typed as an `ApiCall` that may fail with any code, for a spec that mocks a service whose methods answer `ApiCall`s (a plain Observable lacks the codes its type carries).
+
+## The browser
+
+- `screenSizeTesting()`, in a `describe`: `providers: [screenSize.provider]` stands in for the `BreakpointObserver` kit-angular's `injectIsSmallScreen` asks; each test starts on a desk, `screenSize.small()` makes it a phone and `small(false)` a desk again.
+- `blockStorage()`: `localStorage` refuses every read and write, as a browser that blocks it, until `vi.unstubAllGlobals()` (in the spec's `afterEach`).
+
+## Row actions
+
+`rowActionNames(spectator, row)` names what a row's ⋮ menu (kit-angular's `app-row-actions`) offers, none without one, and `clickRowAction(spectator, row, name)` picks an item; `row` is its element or a selector.
 
 ## Development
 

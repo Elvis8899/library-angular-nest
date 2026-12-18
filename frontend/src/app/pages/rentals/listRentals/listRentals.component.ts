@@ -12,23 +12,26 @@ import {
   RESOURCE,
 } from "@app/services/liveUpdates.service";
 import { NotificationService } from "@app/services/notification.service";
-import { ConfirmDialog } from "@app/shared/components/confirmDialog/confirm.dialog.component";
-import { CustomizedTableComponent } from "@app/shared/components/customizedTable/customizedTable.component";
-import { PaginatedDataSource } from "@app/shared/components/customizedTable/paginatedDataSource";
-import { PageHeaderComponent } from "@app/shared/components/pageHeader/pageHeader.component";
-import { injectCurrentLocale } from "@app/shared/i18n/currentLocale";
-import { MoneyPipe } from "@app/shared/pipes/number.pipes";
-import { moneyFormat } from "@app/shared/utils/numberFormat.utility";
-import { pageQuery } from "@app/shared/utils/pageRequest.utility";
 import {
   ApiService,
   CellDefDirective,
   injectIsSmallScreen,
   injectSaving,
   Logger,
+  pageQuery,
+  PaginatedDataSource,
   templateContext,
   TemplateContextDirective,
 } from "@elvis8899/kit-angular";
+import { ConfirmDialog } from "@elvis8899/kit-angular/dialogs";
+import {
+  injectCurrentLocale,
+  injectNumberFormat,
+  MONEY_FORMAT,
+  MoneyPipe,
+} from "@elvis8899/kit-angular/i18n";
+import { PageHeaderComponent } from "@elvis8899/kit-angular/material";
+import { CustomizedTableComponent } from "@elvis8899/kit-angular/table";
 import { TranslatePipe } from "@ngx-translate/core";
 import { filter } from "rxjs";
 
@@ -60,6 +63,7 @@ export class ListRentalsComponent implements OnInit {
   readonly rowContext = templateContext<{ $implicit: BookRentalEntity }>();
 
   readonly locale = injectCurrentLocale();
+  private readonly _money = injectNumberFormat(inject(MONEY_FORMAT));
   // A return's request, one at a time, with the API's message on a failure
   readonly saving = injectSaving(log);
   readonly isSmallScreen = injectIsSmallScreen();
@@ -104,10 +108,9 @@ export class ListRentalsComponent implements OnInit {
   }
 
   fineDetailsParams(rental: BookRentalEntity) {
-    const money = moneyFormat(this.locale());
     return {
-      fixed: money(rental.fines.fixed),
-      perDay: money(rental.fines.perDayValue),
+      fixed: this._money(rental.fines.fixed),
+      perDay: this._money(rental.fines.perDayValue),
       days: rental.fines.days,
     };
   }

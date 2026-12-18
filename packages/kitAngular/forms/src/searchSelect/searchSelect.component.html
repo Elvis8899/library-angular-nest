@@ -1,0 +1,83 @@
+<!-- The hint as hintLabel: the field shows one only with a text (an empty
+  mat-hint would still take a line, and an @if isn't projected) -->
+<mat-form-field
+  (click)="clicked($event)"
+  [hideRequiredMarker]="hideRequiredMarker()"
+  [hintLabel]="hint() ? (hint() ?? '' | translate) : ''"
+  [subscriptSizing]="subscriptSizing()"
+  appearance="outline"
+>
+  <mat-label>{{ label() | translate }}</mat-label>
+  <!-- The panel Material opens holds the search and the list: the component
+    gives its role, the list's, to the list alone (`_describe`) -->
+  <mat-select
+    #select="matSelect"
+    (openedChange)="opened($event)"
+    [attr.name]="name() ?? null"
+    [compareWith]="compareWith()"
+    [formControl]="formControl()"
+    [multiple]="multiple()"
+  >
+    <input
+      #searchBox
+      (input)="search($any($event.target).value)"
+      (keydown)="keepKeys($event)"
+      [attr.aria-activedescendant]="activeId()"
+      [attr.aria-controls]="select.id + '-list'"
+      [attr.aria-label]="texts.search | translate"
+      [placeholder]="texts.search | translate"
+      [value]="typed()"
+      aria-autocomplete="list"
+      aria-expanded="true"
+      autocomplete="off"
+      class="option-search"
+      name="optionSearch"
+      role="combobox"
+    />
+    @if (findsNone()) {
+      <p class="option-search-none">
+        {{ texts.none | translate }}
+      </p>
+    }
+    <div
+      [attr.aria-label]="label() | translate"
+      [attr.aria-multiselectable]="multiple()"
+      [id]="select.id + '-list'"
+      role="listbox"
+    >
+      @for (option of first(); track $index) {
+        <mat-option [value]="option.value">{{
+          option.text ?? (option.label | translate)
+        }}</mat-option>
+      }
+      @for (option of shown(); track option.value) {
+        <mat-option
+          [disabled]="option.disabled ?? false"
+          [value]="option.value"
+        >
+          {{ option.label }}
+          @if (option.active === false) {
+            ({{ inactiveMark() | translate }})
+          }
+          @if (option.note; as note) {
+            <span class="small-note">{{ note | translate }}</span>
+          }
+        </mat-option>
+      } @empty {
+        @if (empty(); as empty) {
+          <mat-option disabled>{{ empty | translate }}</mat-option>
+        }
+      }
+      @for (option of last(); track $index) {
+        <mat-option [value]="option.value">{{
+          option.text ?? (option.label | translate)
+        }}</mat-option>
+      }
+    </div>
+  </mat-select>
+  <mat-error>
+    @if (error(); as error) {
+      {{ error | translate: errorParams() }}
+    }
+  </mat-error>
+</mat-form-field>

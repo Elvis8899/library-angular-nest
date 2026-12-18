@@ -11,6 +11,7 @@ import {
   Injector,
   ProviderToken,
   runInInjectionContext,
+  untracked,
 } from "@angular/core";
 import type { ErrorCode } from "@elvis8899/kit-routes";
 import {
@@ -26,6 +27,7 @@ import {
 } from "rxjs";
 import { API_URL } from "../api/apiService";
 import { inLanguage } from "../errors/apiError";
+import type { BrowserLogin, LoginTokens } from "../session/browserLogin";
 import { Logger } from "../utils/logger";
 
 const log = new Logger("ErrorInterceptor");
@@ -41,28 +43,39 @@ export interface RenewedAccess {
 
 /**
  * What `errorInterceptor` asks of the app's session when the API refuses a
- * request. The kit decides when, and in which order; the app answers: how
- * to refresh, how a session ends and, if it wants them, a login again over
+ * request. The kit decides when, and in which order; the app answers: its
+ * login, where the login page is and, if it wants them, a login again over
  * the page, the refusals new tokens fix (a password to change) and where a
- * changed access goes. Each method runs in the interceptor's injection
- * context. The app extends it in an injectable class and names that class
+ * changed access goes. Each method but `goToLogin` runs in the
+ * interceptor's injection context. The app extends it in an injectable class and names that class
  * as the interceptor's `session`:
  *
  *   @Injectable({ providedIn: "root" })
- *   export class AppSession extends SessionRecovery { refresh() { … } end() { … } }
+ *   export class AppSession extends SessionRecovery {
+ *     readonly login = inject(CredentialsService);
+ *     private readonly _router = inject(Router);
+ *     goToLogin() { void this._router.navigate(["/login"]); }
+ *   }
  */
 export abstract class SessionRecovery {
-  /** New tokens with the stored refresh token, after a 401; null when the
-   * login has none, which ends the session. Its request's error goes as it
-   * came (not wrapped in another): that's how the interceptor tells a
-   * refresh that didn't get the API's answer, which keeps the login, from a
-   * refused one. An error of the app's own (another tab logged out) is a
-   * session that ended. */
-  abstract refresh(): Observable<RenewedAccess> | null;
+  /** This browser's login (`BrowserLogin`), which a 401 refreshes: a
+   * refused token another request or tab already replaced goes again with
+   * the stored one, without a refresh. */
+  abstract readonly login: Pick<
+    BrowserLogin<LoginTokens>,
+    "current" | "refresh" | "replaced" | "end"
+  >;
 
-  /** The session ended (a 401 nothing fixed, or a guard's 403): forget the
-   * login and go to the login page. */
-  abstract end(): void;
+  /** Goes to the login page, the login forgotten. */
+  abstract goToLogin(): void;
+
+  /** The session ended (a 401 nothing fixed, or a guard's 403; a socket
+   * whose refresh the API refused): forgets the login and goes to the login
+   * page; or, when another account logged in meanwhile in another tab, the
+   * app loads anew with its login, which stays. */
+  end(): void {
+    if (this.login.end()) this.goToLogin();
+  }
 
   /** After the API refused the refresh (the session ended on the server),
    * never after one lost on the way or that the API failed to answer: a
@@ -197,6 +210,10 @@ const refusedByGuard = (response: HttpErrorResponse): boolean =>
 const endsSession = (response: HttpErrorResponse): boolean =>
   response.status === unauthorized || refusedByGuard(response);
 
+// The access token the request carries, if `authInterceptor` gave it one
+const tokenOf = (request: HttpRequest<unknown>): string | undefined =>
+  request.headers.get("Authorization")?.replace(/^Bearer /, "");
+
 const isApiError = (body: unknown): body is ApiErrorBodyOf =>
   typeof body === "object" && body !== null && "message" in body;
 
@@ -218,9 +235,8 @@ const refusesRefresh = ({ status, error }: HttpErrorResponse): boolean =>
     isApiError(error));
 
 // The error each session's last refresh failed with, when the API didn't
-// refuse it. `refresh()` gives back only that error, which may be the app's
-// `unknownError()`, like any other of the app's: the request it answered
-// recognizes it here
+// refuse it. The login's `refresh()` gives back only that error, which may
+// be the app's `unknownError()`: the request it answered recognizes it here
 const lostRefreshes = new WeakMap<SessionRecovery, { error: unknown }>();
 
 /**
@@ -231,13 +247,15 @@ const lostRefreshes = new WeakMap<SessionRecovery, { error: unknown }>();
  *    again, and with `retryRefresh` the refresh too;
  * 2. a coded refusal one of the session's `renewals` fixes: its new tokens,
  *    and the request once more with them;
- * 3. a 401 (but on login and refresh, whose callers decide): new tokens
- *    (`refresh`), or when the API refuses the refresh a login again
+ * 3. a 401 (but on login and refresh, whose callers decide), for a token
+ *    replaced while the request was on its way: the request once more with
+ *    the stored one. For the login's own token: new ones (the login's
+ *    `refresh`), or when the API refuses the refresh a login again
  *    (`loginAgain`), and the request once more with them. A refresh the API
  *    didn't refuse (no connection, a proxy's 502, a 5xx, a 429) keeps the
  *    login: the request fails with the refresh's error, and the next one
  *    refreshes again;
- * 4. the request sent again isn't refreshed again: only a renewal it asks
+ * 4. the request sent again after a refresh isn't refreshed again: only a renewal it asks
  *    for is answered, and after the session's `accessChangedCode` a
  *    guard's 403 is `lostAccess` instead of the end of the session;
  * 5. what's left fails: a 401, or a guard's 403 (no code), ends the
@@ -298,6 +316,9 @@ export const errorInterceptor =
         : session.renewals[code as ErrorCode];
     };
 
+    const withToken = ({ accessToken }: RenewedAccess) =>
+      request.clone({ setHeaders: { Authorization: `Bearer ${accessToken}` } });
+
     // The request once more, with the tokens a refresh, a login or a
     // renewal gave; `first` is what the try before got, which fails it when
     // there are none
@@ -306,11 +327,7 @@ export const errorInterceptor =
       first: HttpErrorResponse,
     ): Observable<HttpEvent<unknown>> =>
       tokens
-        ? next(
-            request.clone({
-              setHeaders: { Authorization: `Bearer ${tokens.accessToken}` },
-            }),
-          ).pipe(catchError(refusedAgain(first)))
+        ? next(withToken(tokens)).pipe(catchError(refusedAgain(first)))
         : refused(first);
 
     const renew = (
@@ -337,22 +354,30 @@ export const errorInterceptor =
         return lost === undefined ? refused(response) : fail(lost);
       };
 
-    return next(request).pipe(
-      retries ? retryLost : identity,
-      catchError((response: HttpErrorResponse) => {
+    // `sent` is the access token refused with; `first`, what the request got
+    // before it went again with a token that had replaced its own
+    const recover =
+      (sent: string | undefined, first?: HttpErrorResponse) =>
+      (response: HttpErrorResponse): Observable<HttpEvent<unknown>> => {
         const renewal = renewalOf(response);
         if (renewal) return renew(renewal, response);
-        const refreshed =
-          response.status === unauthorized && !isAuthRequest
-            ? run(() => session.refresh())
-            : null;
-        if (!refreshed) return refused(response);
+        if (
+          response.status !== unauthorized ||
+          isAuthRequest ||
+          !untracked(session.login.current)
+        )
+          return first ? refusedAgain(first)(response) : refused(response);
+        const replaced = session.login.replaced(sent);
+        if (replaced)
+          return next(withToken(replaced)).pipe(
+            catchError(recover(replaced.accessToken, first ?? response)),
+          );
         // The access token expired or is outdated: new tokens, and the
         // request once more. The session itself ended (the refresh refused):
         // a login again, if the app asks for one. The refresh lost: the
         // login stays, and the caller gets why it was, not the 401, which
         // would tell the person they have no access
-        return refreshed.pipe(
+        return session.login.refresh(sent).pipe(
           catchError((error: unknown) => {
             const lost = lostRefreshes.get(session);
             return lost && lost.error === error
@@ -361,6 +386,10 @@ export const errorInterceptor =
           }),
           switchMap((tokens) => sendAgain(tokens, response)),
         );
-      }),
+      };
+
+    return next(request).pipe(
+      retries ? retryLost : identity,
+      catchError(recover(tokenOf(request))),
     );
   };

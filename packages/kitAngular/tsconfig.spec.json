@@ -8,6 +8,14 @@
   "angularCompilerOptions": {
     "compilationMode": "full"
   },
-  "include": ["src", "material/src"],
+  "include": [
+    "src",
+    "dialogs/src",
+    "forms/src",
+    "i18n/src",
+    "material/src",
+    "paginator/src",
+    "table/src"
+  ],
   "exclude": []
 }

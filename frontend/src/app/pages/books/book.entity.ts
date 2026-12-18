@@ -1,5 +1,4 @@
-import { PageRequest } from "@app/models/utils/pageRequest.entity";
-import { pageQuery } from "@app/shared/utils/pageRequest.utility";
+import { PageRequest, pageQuery } from "@elvis8899/kit-angular";
 import { coverTypes, maxCoverBytes, type BookInfo } from "@library/contracts";
 
 // The API's shapes and values, under the names the screens use

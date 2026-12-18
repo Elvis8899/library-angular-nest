@@ -7,7 +7,7 @@ import {
   type RegisteredRoutes,
 } from "@elvis8899/kit-angular";
 import type { RouteAnswer } from "@elvis8899/kit-routes";
-import { isObservable, type Observable, of, throwError } from "rxjs";
+import { defer, isObservable, type Observable, of, throwError } from "rxjs";
 import { vi } from "vitest";
 
 /** A route by its method and path, as the app registered them
@@ -48,9 +48,11 @@ export const apiError = (status = 500, error: unknown = null) =>
 
 /**
  * kit-angular's `ApiService` for a spec: each route a screen calls answers
- * what the spec says (`api.answer("GET books", [book()])`), every call is
- * kept (`api.lastSent("PUT books/:id")`), and a call to a route without an
- * answer throws, naming it. Typed by the routes the app registered
+ * what the spec says (`api.answer("GET books", [book()])`), every call sent
+ * is kept (`api.lastSent("PUT books/:id")`), and a call to a route without
+ * an answer throws, naming it. As with `HttpClient`, a call is sent (kept
+ * and answered) when it's subscribed to, and once for each subscription: a
+ * save nobody subscribes to saves nothing here either. Typed by the routes the app registered
  * (`ApiRegister`), so a misnamed route, a wrong answer or a wrong field in
  * an expected request doesn't compile. `providers: [api.provider]`, and
  * `api.reset()` in `beforeEach` when the spec shares one between its tests.
@@ -121,7 +123,7 @@ export class ApiTesting {
     return this;
   }
 
-  /** What each call to the route sent, in order. */
+  /** What each call to the route sent, in order (those subscribed to). */
   sent<K extends RouteKey>(route: K): SentTo<K>[] {
     return this._calls
       .filter((each) => each.route === route)
@@ -155,6 +157,9 @@ export class ApiTesting {
     return this;
   }
 
+  // Cold, as HttpClient: nothing is sent until someone subscribes, and each
+  // subscription sends again. A route without an answer is the spec's
+  // mistake, told at once: as the call's error, the screen would handle it
   private _call(method: string) {
     return (
       path: string,
@@ -162,11 +167,18 @@ export class ApiTesting {
       options?: CallOptions,
     ): Observable<unknown> => {
       const route = `${method} ${path}`;
-      this._calls.push({ route, request, options });
-      const handler = this._handlers.get(route) ?? this._mocks.get(route);
-      if (!handler) throw new Error(`apiTesting: no answer for ${route}`);
-      return handler(request);
+      this._handlerOf(route);
+      return defer(() => {
+        this._calls.push({ route, request, options });
+        return this._handlerOf(route)(request);
+      });
     };
+  }
+
+  private _handlerOf(route: string): Handler {
+    const handler = this._handlers.get(route) ?? this._mocks.get(route);
+    if (!handler) throw new Error(`apiTesting: no answer for ${route}`);
+    return handler;
   }
 }
 

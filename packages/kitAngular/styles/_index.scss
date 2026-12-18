@@ -1,0 +1,219 @@
+// The classes the kit's tables are drawn with, for the app's global styles:
+//
+//   @use "@elvis8899/kit-angular/styles";
+//
+// Its CSS variables, each with a fallback, are in the README ("Styles").
+
+// A wide table scrolls on its own instead of the page
+.table-scroll {
+  overflow-x: auto;
+}
+
+// The side with more to scroll to fades out, where the browser can tell
+@property --fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0;
+}
+
+@property --fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0;
+}
+
+@keyframes scroll-fade {
+  0% {
+    --fade-start: 0;
+    --fade-end: 40px;
+  }
+
+  1% {
+    --fade-start: 40px;
+  }
+
+  99% {
+    --fade-end: 40px;
+  }
+
+  100% {
+    --fade-start: 40px;
+    --fade-end: 0;
+  }
+}
+
+.table-scroll,
+.scroll-fade {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--fade-start),
+    #000 calc(100% - var(--fade-end)),
+    transparent
+  );
+  animation: scroll-fade linear both;
+  animation-timeline: scroll(self inline);
+}
+
+// A Tab stop while it scrolls (appScrollArea): without the fade, whose mask
+// would cut the focus ring around it
+.table-scroll:focus-visible {
+  mask-image: none;
+}
+
+// A plain table of figures (app-report-table's): <table class="data-table">,
+// numbers in <td class="num">. A box of its own, with a header band
+.data-table {
+  width: 100%;
+  border: 1px solid var(--table-border, var(--mat-sys-outline-variant));
+  border-radius: var(--mat-sys-corner-medium);
+  border-spacing: 0;
+  border-collapse: separate;
+  // Clips the header band to the corners without becoming a scroll
+  // container, so sticky cells still follow the page or the wrapper
+  overflow: clip;
+  margin-bottom: var(--table-end-space, 3px);
+  background-color: var(
+    --card-background,
+    var(--mat-sys-surface-container-lowest)
+  );
+  font: var(--mat-sys-body-medium);
+
+  --row: var(--row-height, 48px);
+
+  // Rows of one height: a cell's height is its minimum
+  th,
+  td {
+    height: var(--row);
+    padding: var(--cell-padding, 4px 12px);
+    border-bottom: 1px solid var(--table-border, var(--mat-sys-outline-variant));
+    text-align: left;
+    vertical-align: middle;
+  }
+
+  // A cell spanning rows names their group, in line with its first row (the
+  // text's line is 20px)
+  [rowspan] {
+    padding-top: calc((var(--row) - 20px) / 2);
+    vertical-align: top;
+  }
+
+  // Dense: many columns, or a table in a dialog
+  &.compact {
+    --row: var(--row-height-compact, 32px);
+
+    th,
+    td {
+      padding-inline: var(--space-2, 8px);
+    }
+  }
+
+  // The table's own border closes the last row
+  > :last-child > tr:last-child > * {
+    border-bottom: 0;
+  }
+
+  thead th {
+    font: var(--mat-sys-label-large);
+    font-weight: 600;
+    color: var(--mat-sys-on-surface-variant);
+    background-color: var(
+      --table-header-background,
+      var(--mat-sys-surface-container)
+    );
+  }
+
+  tbody tr:hover > td {
+    background-color: var(
+      --table-hover,
+      color-mix(in srgb, var(--mat-sys-on-surface) 5%, transparent)
+    );
+  }
+
+  .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  // A row's name, in bold: <td class="strong">
+  .strong {
+    font-weight: bold;
+  }
+
+  tfoot td {
+    font-weight: 600;
+    background-color: var(
+      --table-header-background,
+      var(--mat-sys-surface-container)
+    );
+  }
+
+  // The row's buttons, at its end
+  .actions {
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  // A phone's table that doesn't fit (appStackable): each row a card, each
+  // cell a line with its column's name at the start and its value at the
+  // end. A cell without a name (a group's heading, the row's buttons) takes
+  // the whole line
+  &.stacked {
+    thead {
+      display: none;
+    }
+
+    tbody,
+    tfoot,
+    tr {
+      display: block;
+    }
+
+    tr {
+      padding: var(--space-1, 4px) 0;
+      border-bottom: 1px solid
+        var(--table-border, var(--mat-sys-outline-variant));
+    }
+
+    // The table's own border closes the last card
+    tr:where(:last-child:is(:last-child > *)) {
+      border-bottom: 0;
+    }
+
+    :is(td, th) {
+      display: block;
+      height: auto;
+      padding: 2px var(--space-3, 16px);
+      border-bottom: 0;
+      text-align: right;
+      white-space: normal;
+    }
+
+    [data-label]::before {
+      content: attr(data-label);
+      float: left;
+      max-width: 50%;
+      margin-right: var(--space-3, 16px);
+      text-align: left;
+      font: var(--mat-sys-label-medium);
+      color: var(--mat-sys-on-surface-variant);
+    }
+
+    :is(td, th):not([data-label]) {
+      text-align: left;
+    }
+
+    // But for the row's actions, which stay at its end
+    tr > .row-actions {
+      text-align: right;
+    }
+
+    // What sits under a value stays under it, at the end
+    :is(td, th)::after {
+      content: "";
+      display: block;
+      clear: both;
+    }
+  }
+}

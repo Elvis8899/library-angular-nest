@@ -19,15 +19,30 @@
     "inlineSources": true,
     "types": [],
     "paths": {
-      "@elvis8899/kit-angular": ["./src/index.ts"]
+      "@elvis8899/kit-angular": ["./src/index.ts"],
+      "@elvis8899/kit-angular/dialogs": ["./dialogs/src/index.ts"],
+      "@elvis8899/kit-angular/forms": ["./forms/src/index.ts"],
+      "@elvis8899/kit-angular/i18n": ["./i18n/src/index.ts"],
+      "@elvis8899/kit-angular/material": ["./material/src/index.ts"],
+      "@elvis8899/kit-angular/paginator": ["./paginator/src/index.ts"],
+      "@elvis8899/kit-angular/table": ["./table/src/index.ts"]
     }
   },
   "angularCompilerOptions": {
     "compilationMode": "partial",
     "strictInjectionParameters": true,
     "strictInputAccessModifiers": true,
-    "strictTemplates": true
+    "strictTemplates": true,
+    "preserveWhitespaces": true
   },
-  "include": ["src", "material/src"],
-  "exclude": ["**/*.spec.ts", "src/testing/**"]
+  "include": [
+    "src",
+    "dialogs/src",
+    "forms/src",
+    "i18n/src",
+    "material/src",
+    "paginator/src",
+    "table/src"
+  ],
+  "exclude": ["**/*.spec.ts", "src/testing/**", "**/fakeHistory.ts"]
 }

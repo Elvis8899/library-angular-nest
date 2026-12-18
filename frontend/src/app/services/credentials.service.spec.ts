@@ -1,12 +1,15 @@
 import { computed } from "@angular/core";
 import { Credentials, PERMISSIONS, ROLE } from "@app/models/credentials.entity";
 import { CredentialsService } from "@app/services/credentials.service";
+import { LOAD_APP } from "@elvis8899/kit-angular";
 import {
+  apiTesting,
   createServiceFactory,
   SpectatorService,
 } from "@elvis8899/kit-angular-testing";
+import { firstValueFrom } from "rxjs";
 
-describe("AuthService", () => {
+describe("CredentialsService", () => {
   const credential: Credentials = {
     accessToken: "string",
     refreshToken: "string",
@@ -18,26 +21,16 @@ describe("AuthService", () => {
     },
   };
   //
+  const api = apiTesting();
   let spectator: SpectatorService<CredentialsService>;
   const createService = createServiceFactory({
     service: CredentialsService,
-    mocks: [],
+    providers: [api.provider, { provide: LOAD_APP, useFactory: () => vi.fn() }],
   });
 
   beforeEach(() => {
     spectator = createService();
-    spectator.service.clearCredentials();
-  });
-
-  it("should save credentials", () => {
-    // When saving the credentials
-    spectator.service.setCredentials(credential);
-    expect(spectator.service.credentials).toEqual(credential);
-  });
-
-  it("should save credentials", () => {
-    spectator.service.setCredentials(credential);
-    expect(spectator.service.credentials).toEqual(credential);
+    spectator.service.end();
   });
 
   it("Should update what reads the credentials when they change", () => {
@@ -53,14 +46,6 @@ describe("AuthService", () => {
     expect(userName()).toBe(credential.user.name);
   });
 
-  it("should load credentials saved by another tab", () => {
-    // When another tab saves credentials
-    localStorage.setItem("credentials", JSON.stringify(credential));
-    window.dispatchEvent(new StorageEvent("storage", { key: "credentials" }));
-
-    expect(spectator.service.credentials).toEqual(credential);
-  });
-
   // Another app's login on the same address, or an old version's: as a
   // session, the guards sent it between the layout and /unauthorized forever
   it.each([
@@ -72,58 +57,18 @@ describe("AuthService", () => {
       "the guest's role",
       { ...credential, user: { ...credential.user, role: ROLE.GUEST } },
     ],
-    ["no user", { accessToken: "string" }],
+    ["no user", { accessToken: "string", refreshToken: "string" }],
     ["no token", { user: credential.user }],
     ["null", null],
   ])("should drop stored credentials with %s", (_, stored) => {
     // Arrange
     localStorage.setItem("credentials", JSON.stringify(stored));
-    sessionStorage.setItem("credentials", JSON.stringify(stored));
     // Act
-    spectator.service.refresh();
+    const service = spectator.service;
+    window.dispatchEvent(new StorageEvent("storage", { key: "credentials" }));
     // Assert
-    expect(spectator.service.isAuthenticated()).toBe(false);
+    expect(service.isAuthenticated()).toBe(false);
     expect(localStorage.getItem("credentials")).toBeNull();
-    expect(sessionStorage.getItem("credentials")).toBeNull();
-  });
-
-  it("should drop stored credentials that aren't JSON", () => {
-    localStorage.setItem("credentials", "{");
-
-    spectator.service.refresh();
-
-    expect(spectator.service.isAuthenticated()).toBe(false);
-    expect(localStorage.getItem("credentials")).toBeNull();
-  });
-
-  it("should keep a session stored by this app", () => {
-    sessionStorage.setItem("credentials", JSON.stringify(credential));
-
-    spectator.service.refresh();
-
-    expect(spectator.service.credentials).toEqual(credential);
-  });
-
-  it("should forget credentials when another tab clears the storage", () => {
-    spectator.service.setCredentials(credential);
-    localStorage.clear();
-    window.dispatchEvent(new StorageEvent("storage", { key: null }));
-
-    expect(spectator.service.credentials).toBeNull();
-  });
-
-  it("should ignore other storage changes", () => {
-    spectator.service.setCredentials(credential);
-    localStorage.removeItem("credentials");
-    window.dispatchEvent(new StorageEvent("storage", { key: "other" }));
-
-    expect(spectator.service.credentials).toEqual(credential);
-  });
-
-  it("should clear credentials", () => {
-    spectator.service.setCredentials(credential);
-    spectator.service.clearCredentials();
-    expect(spectator.service.credentials).toBeNull();
   });
 
   it("isAdmin should return false if not authenticated", () => {
@@ -131,7 +76,7 @@ describe("AuthService", () => {
   });
 
   it("isAdmin should return true if authenticated as admin", () => {
-    spectator.service.setCredentials(credential);
+    spectator.service.enter(credential);
     expect(spectator.service.isAdmin()).toBe(true);
   });
 
@@ -146,7 +91,7 @@ describe("AuthService", () => {
         role: ROLE.CLIENT,
       },
     };
-    spectator.service.setCredentials(credential);
+    spectator.service.enter(credential);
     expect(spectator.service.isAdmin()).toBe(false);
   });
 
@@ -155,12 +100,12 @@ describe("AuthService", () => {
   });
 
   it("isAuthenticated should return true if authenticated", () => {
-    spectator.service.setCredentials(credential);
+    spectator.service.enter(credential);
     expect(spectator.service.isAuthenticated()).toBe(true);
   });
 
   it("userId should return user id", () => {
-    spectator.service.setCredentials(credential);
+    spectator.service.enter(credential);
     expect(spectator.service.userId()).toBe(credential.user.id);
   });
 
@@ -168,14 +113,8 @@ describe("AuthService", () => {
     expect(spectator.service.userId()).toBe("");
   });
 
-  it("setCredentials with null should clear credentials after authenticated", () => {
-    spectator.service.setCredentials(credential);
-    spectator.service.setCredentials(undefined);
-    expect(spectator.service.credentials).toBeNull();
-  });
-
   it("hasRole should return true if authenticated and user has admin role", () => {
-    spectator.service.setCredentials(credential);
+    spectator.service.enter(credential);
     expect(spectator.service.hasRole([ROLE.ADMIN])).toBe(true);
   });
 
@@ -184,12 +123,12 @@ describe("AuthService", () => {
   });
 
   it("hasRole should return true if no roles are needed", () => {
-    spectator.service.setCredentials(credential);
+    spectator.service.enter(credential);
     expect(spectator.service.hasRole([])).toBe(true);
   });
 
   it("hasRole should return true if no user has at least 1 roleneeded", () => {
-    spectator.service.setCredentials(credential);
+    spectator.service.enter(credential);
     expect(spectator.service.hasRole()).toBe(true);
   });
 
@@ -200,32 +139,52 @@ describe("AuthService", () => {
   });
 
   it("hasPermission should return true if authenticated and user has admin role", () => {
-    spectator.service.setCredentials(credential);
+    spectator.service.enter(credential);
     expect(spectator.service.hasPermission([PERMISSIONS.CREATE_USER])).toBe(
       true,
     );
   });
 
   it("hasPermission should return true if no permissions are needed", () => {
-    spectator.service.setCredentials(credential);
+    spectator.service.enter(credential);
     expect(spectator.service.hasPermission()).toBe(true);
   });
 
   it("getRole should return role if authenticated", () => {
-    spectator.service.setCredentials(credential);
+    spectator.service.enter(credential);
     expect(spectator.service.getRole()).toBe(ROLE.ADMIN);
   });
   it("getRole should return guest if not authenticated", () => {
     expect(spectator.service.getRole()).toBe(ROLE.GUEST);
   });
 
-  it("session storage credentials should be preffered ove local storage", () => {
-    const newCredential = { ...credential, accessToken: "new" };
-    spectator.service.setCredentials(credential, false);
-    expect(spectator.service.credentials).toEqual(credential);
-    spectator.service.setCredentials(newCredential, true);
-    expect(spectator.service.credentials).toEqual(newCredential);
-    spectator.service.refresh();
-    expect(spectator.service.credentials).toEqual(credential);
+  it("should refresh with the API, without the access token", async () => {
+    const refreshed = { ...credential, accessToken: "new" };
+    api.answer("POST refresh", refreshed);
+    spectator.service.enter(credential);
+
+    expect(await firstValueFrom(spectator.service.refresh())).toEqual(
+      refreshed,
+    );
+
+    expect(api.lastSent("POST refresh")).toEqual({
+      body: { refreshToken: credential.refreshToken },
+    });
+    expect(api.lastOptions("POST refresh")).toEqual({
+      headers: { noauth: "true" },
+    });
+    expect(spectator.service.credentials).toEqual(refreshed);
+  });
+
+  it("should load the app anew when another account logs in in another tab", () => {
+    spectator.service.enter(credential);
+    localStorage.setItem(
+      "credentials",
+      JSON.stringify({ ...credential, user: { ...credential.user, id: "2" } }),
+    );
+    window.dispatchEvent(new StorageEvent("storage", { key: "credentials" }));
+
+    expect(spectator.inject(LOAD_APP)).toHaveBeenCalledOnce();
+    expect(spectator.service.userId()).toBe("id");
   });
 });

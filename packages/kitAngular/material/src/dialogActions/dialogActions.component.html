@@ -1,0 +1,29 @@
+<mat-dialog-actions align="end">
+  <button
+    [mat-dialog-close]="cancelResult()"
+    [disabled]="busy()"
+    [name]="closeOnly() ? 'close' : 'cancel'"
+    matButton
+    type="button"
+  >
+    {{
+      (closeOnly() ? texts.close : destructive() ? texts.back : texts.cancel)
+        | translate
+    }}
+  </button>
+  <ng-content />
+  @if (!closeOnly()) {
+    <button
+      (click)="form() ? undefined : accept.emit()"
+      [attr.form]="form() ?? null"
+      [class.destructive]="destructive()"
+      [disabled]="busy() || disabled()"
+      [name]="name()"
+      [type]="form() ? 'submit' : 'button'"
+      matButton="filled"
+      [appBusy]="busy()"
+    >
+      {{ label() | translate }}
+    </button>
+  }
+</mat-dialog-actions>

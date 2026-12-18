@@ -36,10 +36,13 @@ export const ptBR = {
   },
   unsavedChanges: {
     title: "Descartar alterações?",
-    message: "Há alterações não salvas. Descartá-las e sair?",
-    confirm: "Descartar",
+    page: "Há alterações não salvas. Descartá-las e sair?",
+    dialog:
+      "O que você preencheu ou mudou aqui ainda não foi salvo. Descartar e fechar?",
+    discard: "Descartar",
   },
   common: {
+    back: "Voltar",
     cancel: "Cancelar",
     close: "Fechar",
     confirm: "Confirmar",
@@ -49,7 +52,9 @@ export const ptBR = {
     noResults: "Nenhum resultado",
     password: "Senha",
     save: "Salvar",
+    scrollableTable: "Tabela: role para ver mais",
     moreActions: "Mais ações",
+    moreInfo: "Mais informações",
     // Lending example: only its pages use these
     actions: "Ações",
     book: "Livro",
@@ -105,6 +110,12 @@ export const ptBR = {
   update: {
     available: "Uma nova versão está disponível.",
     reload: "Atualizar",
+  },
+  searchSelect: {
+    search: "Digite para filtrar",
+    found: "Opções encontradas: {{count}}",
+    none: "Nada encontrado.",
+    inactive: "inativo",
   },
   paginator: {
     itemsPerPage: "Itens por página",
