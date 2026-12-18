@@ -42,7 +42,11 @@ export class LogoutComponent implements OnInit {
     // The login page either way: logging out clears the session even when
     // the API can't be reached
     this._authService.logout().subscribe({
-      next: () => this.goToLogin(),
+      next: (isLoggedOut) => {
+        // Or another account logged in meanwhile, in another tab: the app
+        // is loading anew with it
+        if (isLoggedOut) this.goToLogin();
+      },
       error: (error) => {
         log.error("Error logging out", error);
         this.goToLogin();
@@ -51,6 +55,7 @@ export class LogoutComponent implements OnInit {
   }
 
   goToLogin() {
-    void this._router.navigate(["/login"]);
+    // In this page's place: Back reaching it would log the next person out
+    void this._router.navigate(["/login"], { replaceUrl: true });
   }
 }

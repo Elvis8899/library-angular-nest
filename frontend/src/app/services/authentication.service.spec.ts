@@ -64,6 +64,7 @@ describe("AuthService", () => {
 
   it("On logout, should clear credentials", () => {
     // When saving the credentials
+    credentialServiceMock.end.mockReturnValue(true);
     let res = false;
     spectator.service.logout().subscribe({ next: (v) => (res = v) });
 
@@ -73,6 +74,7 @@ describe("AuthService", () => {
 
   it("On logout while authenticated, should revoke tokens on the server", () => {
     credentialServiceMock.isAuthenticated.mockReturnValue(true);
+    credentialServiceMock.end.mockReturnValue(true);
     logout.mockReturnValue(of(undefined));
 
     let res = false;
@@ -85,6 +87,7 @@ describe("AuthService", () => {
 
   it("On logout, should clear credentials even if the server call fails", () => {
     credentialServiceMock.isAuthenticated.mockReturnValue(true);
+    credentialServiceMock.end.mockReturnValue(true);
     logout.mockReturnValue(throwError(() => new Error("offline")));
 
     let res = false;
@@ -92,6 +95,15 @@ describe("AuthService", () => {
 
     expect(credentialServiceMock.end).toHaveBeenCalled();
     expect(res).toBe(true);
+  });
+
+  it("On logout, should say when another account's login stays", () => {
+    credentialServiceMock.end.mockReturnValue(false);
+
+    let res = true;
+    spectator.service.logout().subscribe({ next: (v) => (res = v) });
+
+    expect(res).toBe(false);
   });
 
   it("On a new password, should send it and store the session's new tokens", async () => {

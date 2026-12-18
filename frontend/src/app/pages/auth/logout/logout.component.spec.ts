@@ -57,7 +57,18 @@ describe("LogoutComponent", () => {
     const navigateSpy = create();
     // Assert
     expect(authServiceMock.logout).toHaveBeenCalledTimes(1);
-    expect(navigateSpy).toHaveBeenCalledWith(["/login"]);
+    expect(navigateSpy).toHaveBeenCalledWith(["/login"], {
+      replaceUrl: true,
+    });
+  });
+
+  it("Should leave the app to load anew with another account's login", () => {
+    // Arrange
+    authServiceMock.logout.mockReturnValue(of(false));
+    // Act
+    const navigateSpy = create();
+    // Assert
+    expect(navigateSpy).not.toHaveBeenCalled();
   });
 
   it("Should go to the login page even if logging out fails", () => {
@@ -68,6 +79,8 @@ describe("LogoutComponent", () => {
     // Act
     const navigateSpy = create();
     // Assert
-    expect(navigateSpy).toHaveBeenCalledWith(["/login"]);
+    expect(navigateSpy).toHaveBeenCalledWith(["/login"], {
+      replaceUrl: true,
+    });
   });
 });

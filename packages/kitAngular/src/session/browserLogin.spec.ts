@@ -4,6 +4,7 @@ import {
   EnvironmentInjector,
   inject,
   Injectable,
+  InjectionToken,
 } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { firstValueFrom, type Observable, of, Subject } from "rxjs";
@@ -26,10 +27,16 @@ const loginOf = (id: string, version = 1): Login => ({
 
 const refreshRequest = vi.fn<(refreshToken: string) => Observable<Login>>();
 
+const OPTIONS = new InjectionToken<{ logoutPage?: string }>("options", {
+  providedIn: "root",
+  factory: () => ({}),
+});
+
 @Injectable()
 class SpecLogin extends BrowserLogin<Login> {
   constructor() {
     super({
+      ...inject(OPTIONS),
       read: (stored) => ("user" in stored ? (stored as Login) : null),
       accountOf: ({ user }) => user.id,
       refresh: (refreshToken) => {
@@ -196,7 +203,7 @@ describe("BrowserLogin", () => {
       await vi.advanceTimersByTimeAsync(loginEndWaitMs - 1);
       expect(tab.loaded).not.toHaveBeenCalled();
       await vi.advanceTimersByTimeAsync(1);
-      expect(tab.loaded).toHaveBeenCalledExactlyOnceWith(undefined);
+      expect(tab.loaded).toHaveBeenCalledExactlyOnceWith();
     });
 
     it("Should load the app at once when nothing has to be waited for", () => {
@@ -412,6 +419,59 @@ describe("BrowserLogin", () => {
       expect(tab.loaded).toHaveBeenCalledExactlyOnceWith();
       expect(stored()).toEqual(loginOf("rui"));
       expect(refreshRequest).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("at the page that logs out", () => {
+    const start = location.pathname;
+    afterEach(() => {
+      history.replaceState(null, "", start);
+    });
+    // Ana's tab, logging out as Rui logs in, in another tab
+    const anaLeaves = (address: string) => {
+      history.replaceState(null, "", address);
+      const tab = openTab();
+      tab.login.enter(loginOf("ana"));
+      localStorage.setItem("credentials", JSON.stringify(loginOf("rui")));
+      return tab;
+    };
+
+    it.each([
+      ["/logout", "/"],
+      ["/logout/?from=menu", "/"],
+      ["/app/logout", "/app/"],
+    ])("Should load the first page from %s, %s", (address, page) => {
+      const tab = anaLeaves(address);
+      expect(tab.login.end()).toBe(false);
+      expect(tab.loaded).toHaveBeenCalledExactlyOnceWith(page);
+      expect(stored()).toEqual(loginOf("rui"));
+    });
+
+    it("Should load it when the other tab's login is heard of, too", () => {
+      const tab = anaLeaves("/logout");
+      heard();
+      expect(tab.loaded).toHaveBeenCalledExactlyOnceWith("/");
+    });
+
+    it("Should open the page asked for", () => {
+      const tab = anaLeaves("/logout");
+      tab.login.enter(loginOf("bia"), "/books");
+      expect(tab.loaded).toHaveBeenCalledExactlyOnceWith("/books");
+    });
+
+    it("Should stay where the tab is anywhere else", () => {
+      const tab = anaLeaves("/books");
+      tab.login.end();
+      expect(tab.loaded).toHaveBeenCalledExactlyOnceWith();
+    });
+
+    it("Should go by the app's own address for it", () => {
+      TestBed.overrideProvider(OPTIONS, {
+        useValue: { logoutPage: "/sair" },
+      });
+      const tab = anaLeaves("/sair");
+      tab.login.end();
+      expect(tab.loaded).toHaveBeenCalledExactlyOnceWith("/");
     });
   });
 

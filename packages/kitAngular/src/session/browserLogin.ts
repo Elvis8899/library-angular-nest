@@ -48,6 +48,9 @@ export interface BrowserLoginOptions<L extends LoginTokens> {
   refresh: (refreshToken: string) => Observable<L>;
   /** The `localStorage` key ("credentials" when left out). */
   key?: string;
+  /** The address that logs out when it's opened ("/logout" when left out),
+   * as the router writes it. The app is never loaded anew there. */
+  logoutPage?: string;
 }
 
 /** Loads the app anew: at `page`, or at the address the tab is on. A spec
@@ -90,7 +93,8 @@ const hasTokens = (value: unknown): value is LoginTokens =>
  *   reach every tab, whose screens stay as they are;
  * - when the stored login ends or becomes another account's, every other
  *   tab loads the app anew, so one person's screen never works with
- *   another's tokens;
+ *   another's tokens; not at the page that logs out (`logoutPage`), which
+ *   would end the other's login: there it opens the app's first page;
  * - whatever ends a login (`end`, or another account's `enter`), what hangs
  *   from it (`onEnd`: a push subscription, rights kept in memory) ends too;
  * - a refresh token works once, so refreshes go one at a time, in this tab
@@ -116,6 +120,7 @@ const hasTokens = (value: unknown): value is LoginTokens =>
 export abstract class BrowserLogin<L extends LoginTokens> {
   private readonly _injector = inject(Injector);
   private readonly _loadApp = inject(LOAD_APP);
+  private readonly _document = inject(DOCUMENT);
   private readonly _key: string;
   private readonly _current = signal<L | null>(null);
   private readonly _endings = new Set<(ended: L) => unknown>();
@@ -136,7 +141,7 @@ export abstract class BrowserLogin<L extends LoginTokens> {
   protected constructor(private readonly _options: BrowserLoginOptions<L>) {
     this._key = _options.key ?? "credentials";
     this._current.set(this._stored());
-    const view = inject(DOCUMENT).defaultView;
+    const view = this._document.defaultView;
     const onStorage = ({ key }: StorageEvent) => {
       // Null: the storage was cleared
       if (key === this._key || key === null) this._follow();
@@ -178,7 +183,7 @@ export abstract class BrowserLogin<L extends LoginTokens> {
     if (!replacesMine)
       return ending ? from(ending.then(() => login)) : of(login);
     const load = () => {
-      this._loadApp(page);
+      this._loadAnew(page);
     };
     if (ending) void ending.then(load);
     else load();
@@ -202,7 +207,7 @@ export abstract class BrowserLogin<L extends LoginTokens> {
     const mine = untracked(this._current);
     const stored = this._stored();
     if (mine && stored && !this._sameAccount(mine, stored)) {
-      this._loadApp();
+      this._loadAnew();
       return false;
     }
     const ended = mine ?? stored;
@@ -290,6 +295,22 @@ export abstract class BrowserLogin<L extends LoginTokens> {
     return answer;
   }
 
+  // At the page given, or where the tab is. But where that logs out, at the
+  // app's first page: what loads it is another person's login, which would
+  // end as well
+  private _loadAnew(page?: string): void {
+    const { logoutPage = "/logout" } = this._options;
+    const path = this._document.location.pathname.replace(/\/$/, "");
+    // What's before it is where the app is served ("" or "/app")
+    const opened =
+      page ??
+      (path.endsWith(logoutPage)
+        ? `${path.slice(0, -logoutPage.length)}/`
+        : undefined);
+    if (opened === undefined) this._loadApp();
+    else this._loadApp(opened);
+  }
+
   private _adopted(login: L | null): L | null {
     if (login) this._current.set(login);
     return login;
@@ -300,7 +321,7 @@ export abstract class BrowserLogin<L extends LoginTokens> {
   private _gone(): Observable<never> {
     if (!untracked(this._current))
       return throwError(() => new Error("Logged out"));
-    this._loadApp();
+    this._loadAnew();
     return NEVER;
   }
 
@@ -312,7 +333,7 @@ export abstract class BrowserLogin<L extends LoginTokens> {
     const mine = untracked(this._current);
     const stored = this._stored();
     if (mine && !(stored && this._sameAccount(mine, stored))) {
-      this._loadApp();
+      this._loadAnew();
       return null;
     }
     if (JSON.stringify(stored) !== JSON.stringify(mine))

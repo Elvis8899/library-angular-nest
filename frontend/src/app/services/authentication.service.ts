@@ -53,17 +53,13 @@ export class AuthenticationService {
    * Logs out the user: revokes its refresh tokens on the server and clears
    * the stored credentials. The local session ends even if the server call
    * fails.
-   * @return True if the user was logged out successfully.
+   * @return False when another account logged in meanwhile, in another tab:
+   * the app is loading anew with its login.
    */
   logout(): Observable<boolean> {
     const revoke$ = this._credentialsService.isAuthenticated()
       ? this._api.post("logout").pipe(catchError(() => of(undefined)))
       : of(undefined);
-    return revoke$.pipe(
-      map(() => {
-        this._credentialsService.end();
-        return true;
-      }),
-    );
+    return revoke$.pipe(map(() => this._credentialsService.end()));
   }
 }

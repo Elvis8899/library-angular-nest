@@ -161,7 +161,7 @@ login(request: LoginRequest) {
 - `refresh(refused?)`: new tokens, one request at a time in this tab and among the tabs (the Web Locks API). Give it the access token the API refused, as the interceptor does and a socket should with the one its handshake sent: if it was replaced since, the stored login answers. Without it, the tokens are always new (the API said the access changed). `replaced(refused)` is that check alone.
 - `update(change)`: changes what's stored of the same account.
 
-The other tabs hear of it through the storage: the same account's tokens (a refresh, the person logging in again) reach them, their screens as they were; a login that ended or became another account's makes them load the app anew, so one person's screen never works with another's tokens.
+The other tabs hear of it through the storage: the same account's tokens (a refresh, the person logging in again) reach them, their screens as they were; a login that ended or became another account's makes them load the app anew, so one person's screen never works with another's tokens. The page that logs out is never loaded again for this, as it would log the other person out: the app opens at its first page instead. It's `/logout`, or the address the app gives as `logoutPage`.
 
 A spec can't load its page: give the app's test setup `{ provide: LOAD_APP, useValue: () => undefined }`, and a spec that checks it a `vi.fn()`. Two tabs are two injectors over the same storage, told with `window.dispatchEvent(new StorageEvent("storage", { key: "credentials" }))`.
 
