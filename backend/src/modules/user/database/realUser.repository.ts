@@ -4,6 +4,7 @@ import {
   injectable,
   O,
   Paginated,
+  PaginatedQueryParams,
   TE,
   validateFromUnknown,
 } from "@elvis8899/kit-server";
@@ -21,7 +22,6 @@ import {
   userNotFoundException,
 } from "@modules/user/domain/user.errors";
 import { PrismaService } from "@shared/prisma/prisma.service";
-import { PaginatedQueryParams } from "@shared/utils/domain/query.base";
 
 // What ending a user's sessions writes
 const endedSessions = {

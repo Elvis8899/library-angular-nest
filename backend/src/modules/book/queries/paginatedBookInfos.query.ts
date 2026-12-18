@@ -1,6 +1,7 @@
 import {
   FPF,
   injectable,
+  PageRequestSchema,
   Paginated,
   perform,
   Query,
@@ -9,7 +10,6 @@ import {
 import { BookInfoQuery } from "@library/contracts";
 import { BookInfoRepository } from "@modules/book/database/bookInfo.repository.port";
 import { BookInfo } from "@modules/book/domain/bookInfo.entity";
-import { PageRequestSchema } from "@shared/utils/domain/query.base";
 import { z } from "zod";
 
 /** The list's filters as the repository reads them: the order as one sort. */

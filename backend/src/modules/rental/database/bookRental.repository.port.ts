@@ -1,9 +1,8 @@
-import { O, Paginated, TE } from "@elvis8899/kit-server";
+import { O, Paginated, PaginatedQueryParams, TE } from "@elvis8899/kit-server";
 import {
   BookRental,
   RentalStatusEnum,
 } from "@modules/rental/domain/bookRental.entity";
-import { PaginatedQueryParams } from "@shared/utils/domain/query.base";
 
 export interface BookRentalFindAllQuery {
   userId?: string;

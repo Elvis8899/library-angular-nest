@@ -1,7 +1,6 @@
-import { O, Paginated, TE } from "@elvis8899/kit-server";
+import { O, Paginated, PaginatedQueryParams, TE } from "@elvis8899/kit-server";
 import { BookInfo } from "@modules/book/domain/bookInfo.entity";
 import { BookItem } from "@modules/book/domain/bookItem.entity";
-import { PaginatedQueryParams } from "@shared/utils/domain/query.base";
 
 export interface BookInfoSort {
   by: "name" | "createdAt";

@@ -8,6 +8,7 @@ import {
   O,
   Ord,
   Paginated,
+  PaginatedQueryParams,
   TE,
   unknownException,
   validateFromUnknown,
@@ -29,7 +30,6 @@ import {
   bookRentalNotAvailableException,
 } from "@modules/rental/domain/bookRental.errors";
 import { FakeUserRepository } from "@modules/user/database/fakeUser.repository";
-import { PaginatedQueryParams } from "@shared/utils/domain/query.base";
 
 // Newest first, as the Prisma repository lists them
 const newestFirst: Ord.Ord<BookRental> = Ord.reverse(

@@ -1,6 +1,5 @@
-import { E, UUID } from "@elvis8899/kit-server";
+import { BaseDateEntity, E, UUID } from "@elvis8899/kit-server";
 import { BookItemRequest, BookItemStatus } from "@library/contracts";
-import { BaseDateEntity } from "@shared/utils/domain/dateEntity.base";
 import { z } from "zod";
 
 // The values the API shares with the frontend

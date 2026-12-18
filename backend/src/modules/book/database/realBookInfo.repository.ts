@@ -5,6 +5,7 @@ import {
   injectable,
   loadPage,
   Paginated,
+  PaginatedQueryParams,
   TE,
   validateFromUnknown,
 } from "@elvis8899/kit-server";
@@ -24,7 +25,6 @@ import {
 } from "@modules/book/domain/bookInfo.errors";
 import { BookItem, BookItemStatus } from "@modules/book/domain/bookItem.entity";
 import { PrismaService } from "@shared/prisma/prisma.service";
-import { PaginatedQueryParams } from "@shared/utils/domain/query.base";
 import { z } from "zod";
 
 export class RealBookInfoRepository implements BookInfoRepository {

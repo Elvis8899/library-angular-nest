@@ -2,8 +2,8 @@
 // exports (the routes' registration, the OpenAPI document's pieces, the
 // error answers' internals) are the kit's own and may change in any release;
 // what only specs read is in @elvis8899/kit-server/testing, a login's
-// sessions in @elvis8899/kit-server/sessions, and the Prisma helpers in
-// @elvis8899/kit-server/prisma.
+// sessions in /sessions, the Prisma helpers in /prisma, the files users
+// upload in /storage, the metrics in /metrics and the audit in /audit.
 
 // fp-ts, by its modules' usual names
 export * from "./application/monads.js";
@@ -155,10 +155,16 @@ export {
   type ApiOptions,
   type Attached,
 } from "./http/serveApi.js";
+export { parseTrustProxy } from "./http/trustProxy.js";
 export { readUpload, type Upload } from "./http/upload.js";
 
 // Repositories: a port's adapters, its fake's rows, its unique keys
 export { FakeRows } from "./database/fakeRows.js";
+export {
+  PageRequestSchema,
+  type PageRequest,
+  type PaginatedQueryParams,
+} from "./database/pageRequest.js";
 export {
   portBindings,
   type PortBinding,
@@ -194,6 +200,15 @@ export {
 // Infrastructure
 export { Clock, SystemClock } from "./clock/clock.js";
 export { clockProviders } from "./clock/clock.providers.js";
+export {
+  BaseDateEntity,
+  DateType,
+  DbDateColumn,
+  dayStartIn,
+  fromDbDate,
+  monthDays,
+  toDbDate,
+} from "./clock/days.js";
 export {
   createAppLog,
   type AppLog,

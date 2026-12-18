@@ -3,6 +3,7 @@ import {
   FPF,
   injectable,
   Paginated,
+  PaginatedQueryParams,
   TE,
   validateFromUnknown,
 } from "@elvis8899/kit-server";
@@ -27,7 +28,6 @@ import {
   bookRentalNotAvailableException,
 } from "@modules/rental/domain/bookRental.errors";
 import { PrismaService } from "@shared/prisma/prisma.service";
-import { PaginatedQueryParams } from "@shared/utils/domain/query.base";
 import { z } from "zod";
 
 export class RealBookRentalRepository implements BookRentalRepository {

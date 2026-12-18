@@ -6,6 +6,7 @@ import {
   O,
   Ord,
   Paginated,
+  PaginatedQueryParams,
   repeatedKey,
   TE,
   validateFromUnknown,
@@ -16,7 +17,6 @@ import { UserRepository } from "@modules/user/database/user.repository.port";
 import { formatDocument } from "@modules/user/domain/document";
 import { User, userKeys, UserRoleEnum } from "@modules/user/domain/user.entity";
 import { userNotFoundException } from "@modules/user/domain/user.errors";
-import { PaginatedQueryParams } from "@shared/utils/domain/query.base";
 
 // Newest first, as the Prisma repository lists them
 const newestFirst: Ord.Ord<User> = Ord.reverse(

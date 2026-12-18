@@ -18,6 +18,7 @@ import {
   prismaTasks,
   rethrowConflicts,
   rowReads,
+  rowsOf,
   transactionTask,
   violatedUniqueIndex,
   type TransactionOf,
@@ -36,6 +37,7 @@ describe("The package's prisma entry", () => {
         "prismaTasks",
         "rethrowConflicts",
         "rowReads",
+        "rowsOf",
         "transactionTask",
         "violatedUniqueIndex",
       ].sort(),
@@ -369,3 +371,29 @@ describe("Violations", () => {
 expectTypeOf(
   transactionTask(new Client(), () => Promise.resolve(1)),
 ).toEqualTypeOf<TE.TaskEither<Error, number>>();
+
+describe("rowsOf", () => {
+  const Total = z.object({ total: z.string().transform(Number) });
+
+  it("Should answer a raw query's rows, each read by its schema", async () => {
+    const rows = await rowsOf(
+      Total,
+      "Total",
+    )(() => Promise.resolve([{ total: "3", more: 1 }]))();
+
+    expect(rows).toEqual(E.right([{ total: 3 }]));
+  });
+
+  it("Should fail on a row that doesn't match, or on the query", async () => {
+    const down = new Error("down");
+
+    expect(
+      E.isLeft(
+        await rowsOf(Total, "Total")(() => Promise.resolve([{ total: 3 }]))(),
+      ),
+    ).toBe(true);
+    expect(
+      await rowsOf(Total, "Total")(() => Promise.reject(down))(),
+    ).toMatchObject(E.left({ cause: down }));
+  });
+});

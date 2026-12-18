@@ -12,6 +12,7 @@ export {
 } from "./prismaRefreshSessions.js";
 export { prismaTasks, type PrismaTasks } from "./prismaTasks.js";
 export { rowReads, type RowReadsOptions } from "./rowReads.js";
+export { rowsOf } from "./rowsOf.js";
 export {
   ensureWritten,
   transactionTask,

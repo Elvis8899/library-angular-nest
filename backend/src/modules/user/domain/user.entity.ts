@@ -1,4 +1,4 @@
-import { E, O, uniqueKeys, UUID } from "@elvis8899/kit-server";
+import { BaseDateEntity, E, O, uniqueKeys, UUID } from "@elvis8899/kit-server";
 import { UserChangesRequest, UserRequest, UserRole } from "@library/contracts";
 import { DocumentType } from "@modules/user/domain/document";
 import { Email } from "@modules/user/domain/email";
@@ -8,7 +8,6 @@ import {
   userDeactivatesSelfException,
   userEmailAlreadyExistsException,
 } from "@modules/user/domain/user.errors";
-import { BaseDateEntity } from "@shared/utils/domain/dateEntity.base";
 import { z } from "zod";
 
 // The contracts' UserRole, under the backend's name

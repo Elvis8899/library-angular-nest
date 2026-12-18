@@ -6,6 +6,7 @@ import {
   O,
   Ord,
   Paginated,
+  PaginatedQueryParams,
   S,
   TE,
   unknownException,
@@ -22,7 +23,6 @@ import {
   bookCoverChangedException,
 } from "@modules/book/domain/bookInfo.errors";
 import { BookItem, BookItemStatus } from "@modules/book/domain/bookItem.entity";
-import { PaginatedQueryParams } from "@shared/utils/domain/query.base";
 
 // What Prisma answers for a row a write needs and doesn't find
 const missing = (model: string, id: string) =>

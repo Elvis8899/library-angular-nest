@@ -1,6 +1,7 @@
 import {
   FPF,
   injectable,
+  PageRequestSchema,
   Paginated,
   perform,
   Query,
@@ -14,7 +15,6 @@ import {
 } from "@modules/audit/domain/auditQuery";
 import { UserRepository } from "@modules/user/database/user.repository.port";
 import { userNamesRTE } from "@modules/user/database/userNames";
-import { PageRequestSchema } from "@shared/utils/domain/query.base";
 import { z } from "zod";
 
 const Input = z.object({

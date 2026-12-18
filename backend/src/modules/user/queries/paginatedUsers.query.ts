@@ -1,6 +1,7 @@
 import {
   FPF,
   injectable,
+  PageRequestSchema,
   Paginated,
   perform,
   Query,
@@ -8,7 +9,6 @@ import {
 } from "@elvis8899/kit-server";
 import { UserRepository } from "@modules/user/database/user.repository.port";
 import { toUserResponse, UserResponse } from "@modules/user/domain/userViews";
-import { PageRequestSchema } from "@shared/utils/domain/query.base";
 import { z } from "zod";
 
 export class PaginatedUsersQuery extends Query(PageRequestSchema)<
