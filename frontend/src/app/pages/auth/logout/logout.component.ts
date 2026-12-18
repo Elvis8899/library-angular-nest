@@ -12,7 +12,11 @@ const log = new Logger("LogoutComponent");
   selector: "app-logout",
   template: `
     <main class="logout" role="status">
-      <mat-progress-spinner diameter="40" mode="indeterminate" />
+      <mat-progress-spinner
+        aria-hidden="true"
+        diameter="40"
+        mode="indeterminate"
+      />
       <p>{{ "auth.logout.inProgress" | translate }}</p>
     </main>
   `,

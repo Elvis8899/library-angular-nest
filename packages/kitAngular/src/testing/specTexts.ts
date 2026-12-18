@@ -2,6 +2,7 @@
 // reads the key
 export const specTexts = {
   noResults: "common.noResults",
+  loading: "common.loading",
   save: "common.save",
   confirm: "common.confirm",
   cancel: "common.cancel",

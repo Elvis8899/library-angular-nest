@@ -47,6 +47,7 @@ export const enUS: CoreTranslations = {
     confirm: "Confirm",
     createdOn: "Created on",
     email: "Email",
+    loading: "Loading",
     name: "Name",
     noResults: "No results",
     password: "Password",

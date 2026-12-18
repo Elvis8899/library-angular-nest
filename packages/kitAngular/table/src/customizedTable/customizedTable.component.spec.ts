@@ -94,6 +94,10 @@ describe("CustomizedTableComponent", () => {
 
   it("Should show the progress bar only while loading", () => {
     expect(spectator.query("mat-progress-bar")).toHaveClass("hidden");
+    expect(spectator.query("mat-progress-bar")).toHaveAttribute(
+      "aria-label",
+      "common.loading",
+    );
     spectator.component.data()["loading"].next(true);
     spectator.detectChanges();
     expect(spectator.query("mat-progress-bar")).not.toHaveClass("hidden");

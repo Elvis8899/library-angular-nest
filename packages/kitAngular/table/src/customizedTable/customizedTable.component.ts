@@ -37,14 +37,13 @@ import { switchMap } from "rxjs";
   ],
 })
 export class CustomizedTableComponent<T, Q> implements AfterContentInit {
+  protected readonly texts = injectKitTexts();
   readonly data = input.required<PaginatedDataSource<T, Q>>();
   // The columns to show, when they change with the screen size; defaults to
   // the data source's displayedColumns
   readonly columns = input<string[]>();
   // What an empty list says: how to fill it, rather than "No results"
-  readonly empty: InputSignal<TextKey> = input<TextKey>(
-    injectKitTexts().noResults,
-  );
+  readonly empty: InputSignal<TextKey> = input<TextKey>(this.texts.noResults);
   readonly shownColumns = computed(
     () => this.columns() ?? this.data().displayedColumns,
   );

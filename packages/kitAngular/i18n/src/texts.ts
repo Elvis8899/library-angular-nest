@@ -10,6 +10,9 @@ import type { TextKey } from "@elvis8899/kit-angular";
 export interface KitTexts {
   /** An empty table: "No results". */
   noResults: TextKey;
+  /** Said to a screen reader of a progress bar: "Loading". Without it the
+   * bars have no name. */
+  loading?: TextKey;
   save: TextKey;
   confirm: TextKey;
   cancel: TextKey;

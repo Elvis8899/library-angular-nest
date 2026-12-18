@@ -48,6 +48,7 @@ export const ptBR = {
     confirm: "Confirmar",
     createdOn: "Criado em",
     email: "Email",
+    loading: "Carregando",
     name: "Nome",
     noResults: "Nenhum resultado",
     password: "Senha",

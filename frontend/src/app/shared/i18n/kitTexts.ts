@@ -7,6 +7,7 @@ import {
 /** The texts the kit's screen pieces show, for the app and its specs. */
 export const kitTexts = provideKitTexts({
   noResults: "common.noResults",
+  loading: "common.loading",
   save: "common.save",
   confirm: "common.confirm",
   cancel: "common.cancel",

@@ -1,6 +1,7 @@
 import { Component, input, InputSignal } from "@angular/core";
 import { MatProgressBar } from "@angular/material/progress-bar";
 import type { TextKey } from "@elvis8899/kit-angular";
+import { injectKitTexts } from "@elvis8899/kit-angular/i18n";
 import { TranslatePipe } from "@ngx-translate/core";
 
 /** What `*appLoaded` shows instead of its content: the progress bar while
@@ -13,4 +14,5 @@ import { TranslatePipe } from "@ngx-translate/core";
 })
 export class LoadStateComponent {
   readonly message: InputSignal<TextKey | null> = input<TextKey | null>(null);
+  protected readonly texts = injectKitTexts();
 }

@@ -1,6 +1,7 @@
 <div class="table-wrapper scroll-fade">
   <!-- Always takes its height, so showing it doesn't move the table -->
   <mat-progress-bar
+    [attr.aria-label]="texts.loading | translate"
     [class.hidden]="!loading()"
     class="loading"
     mode="indeterminate"

@@ -6,6 +6,7 @@
 
   <!-- Always takes its height, so showing it doesn't move the field -->
   <mat-progress-bar
+    [attr.aria-label]="'common.loading' | translate"
     [class.hidden]="!loading()"
     class="loading"
     mode="indeterminate"

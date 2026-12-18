@@ -31,7 +31,9 @@ describe("LoadedDirective", () => {
 
   it("Should show the progress bar while it loads, then the rows", () => {
     // Assert
-    expect(spectator.query("mat-progress-bar")).toExist();
+    expect(
+      spectator.query("mat-progress-bar[aria-label='common.loading']"),
+    ).toExist();
     expect(spectator.query("ul")).not.toExist();
     // Act
     rows.set(["a", "b"]);
