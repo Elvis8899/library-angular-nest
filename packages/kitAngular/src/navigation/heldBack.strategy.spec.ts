@@ -1,7 +1,7 @@
 import { LocationStrategy, PlatformLocation } from "@angular/common";
 import { createEnvironmentInjector, EnvironmentInjector } from "@angular/core";
 import { createInjectionContextFactory } from "@elvis8899/kit-angular-testing";
-import { fakeHistory } from "./fakeHistory";
+import { fakeHistory } from "../testing/fakeHistory";
 import { HeldBackStrategy } from "./heldBack.strategy";
 
 describe("HeldBackStrategy", () => {

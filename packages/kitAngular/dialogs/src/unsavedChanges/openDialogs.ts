@@ -1,7 +1,7 @@
 import { DOCUMENT } from "@angular/common";
 import { inject, Injectable } from "@angular/core";
 import { MatDialogRef } from "@angular/material/dialog";
-import { HeldBackStrategy } from "./heldBack.strategy";
+import { ɵHeldBackStrategy } from "@elvis8899/kit-angular";
 import { tellsItsChanges } from "./unsavedPage";
 
 // What the dialog of this id shows now
@@ -30,7 +30,7 @@ export const isDialogSaving = (document: Document, id: string): boolean =>
 @Injectable({ providedIn: "root" })
 export class OpenDialogs {
   private readonly _document = inject(DOCUMENT);
-  private readonly _back = inject(HeldBackStrategy);
+  private readonly _back = inject(ɵHeldBackStrategy);
 
   /** Whether the person changed something in an open dialog, which its
    * dismissal asks about. */

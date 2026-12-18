@@ -37,3 +37,5 @@ export * from "./utils/preference";
 export * from "./utils/saving";
 export * from "./utils/smallScreen";
 export * from "./utils/startFrom";
+// The other entries' own, not the apps'
+export { HeldBackStrategy as ɵHeldBackStrategy } from "./navigation/heldBack.strategy";

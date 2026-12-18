@@ -33,6 +33,7 @@
               "charts/**/*.spec.ts",
               "files/**/*.spec.ts",
               "notifications/**/*.spec.ts",
+              "unsaved-changes/**/*.spec.ts",
               "xlsx/**/*.spec.ts"
             ],
             "setupFiles": ["src/testing/testSetup.ts"],
@@ -50,6 +51,7 @@
               "charts/src/**/*.ts",
               "files/src/**/*.ts",
               "notifications/src/**/*.ts",
+              "unsaved-changes/src/**/*.ts",
               "xlsx/src/**/*.ts"
             ],
             "coverageExclude": [
@@ -62,10 +64,10 @@
               "material/src/index.ts",
               "paginator/src/index.ts",
               "table/src/index.ts",
-              "dialogs/src/unsavedChanges/fakeHistory.ts",
               "charts/src/index.ts",
               "files/src/index.ts",
               "notifications/src/index.ts",
+              "unsaved-changes/src/index.ts",
               "xlsx/src/index.ts"
             ],
             "coverageThresholds": {

@@ -8,21 +8,22 @@ bun add @elvis8899/kit-angular @elvis8899/kit-routes
 
 Peers: `@angular/core`, `@angular/common`, `@angular/router`, `@angular/cdk`, `rxjs` and `@elvis8899/kit-routes` (its types; the app's contracts depend on it and on `zod`), and, optional, `@ngx-translate/core` for every entry but the main one and `/files`, `@angular/material` with `@angular/forms` for those that draw, `fflate` for `/xlsx`, and `echarts` for `/charts`: an app that doesn't import an entry needn't install what only it uses.
 
-| Entry            | What it has                                                                         |
-| ---------------- | ----------------------------------------------------------------------------------- |
-| (main)           | Calling the API, the login, a screen's data: neither Material nor the translations. |
-| `/i18n`          | The app's texts and numbers.                                                        |
-| `/busy`          | A button's spinner, for what's in the first bundle.                                 |
-| `/material`      | The page's header, hints, menus, load states, buttons.                              |
-| `/dialogs`       | Dialogs, confirmations, changes not saved.                                          |
-| `/forms`         | Form cards and fields.                                                              |
-| `/table`         | Tables.                                                                             |
-| `/notifications` | The messages at the bottom of the screen.                                           |
-| `/paginator`     | The paginators' labels.                                                             |
-| `/files`         | Saving, opening and printing: no peer of its own.                                   |
-| `/xlsx`          | Excel files, written and read (`fflate`).                                           |
-| `/charts`        | Charts (`echarts`).                                                                 |
-| `/styles`        | Sass: the classes the tables are drawn with.                                        |
+| Entry              | What it has                                                                         |
+| ------------------ | ----------------------------------------------------------------------------------- |
+| (main)             | Calling the API, the login, a screen's data: neither Material nor the translations. |
+| `/i18n`            | The app's texts and numbers.                                                        |
+| `/busy`            | A button's spinner, for what's in the first bundle.                                 |
+| `/material`        | The page's header, hints, menus, load states, buttons.                              |
+| `/dialogs`         | Dialogs, confirmations, changes not saved.                                          |
+| `/forms`           | Form cards and fields.                                                              |
+| `/table`           | Tables.                                                                             |
+| `/notifications`   | The messages at the bottom of the screen.                                           |
+| `/paginator`       | The paginators' labels.                                                             |
+| `/files`           | Saving, opening and printing: no peer of its own.                                   |
+| `/xlsx`            | Excel files, written and read (`fflate`).                                           |
+| `/charts`          | Charts (`echarts`).                                                                 |
+| `/unsaved-changes` | `provideUnsavedChanges` with its dialogs outside the first bundle.                  |
+| `/styles`          | Sass: the classes the tables are drawn with.                                        |
 
 Each is a file of its own because the app's config imports some of them: what it imports is in the first page's bundle, the whole entry's Material with it. So the config takes only from the main one, `/i18n`, `/dialogs`, `/notifications` and `/paginator`, and a component in the first bundle its buttons' spinner from `/busy`.
 
@@ -437,6 +438,8 @@ export const BookDialog = opener(BookDialogComponent, { width: "520px", result: 
 - `ConfirmDialog.confirm({ title, message, messageParams?, details?, confirmLabel?, destructive? })`: emits true only when the user confirms; its dismiss says Back (`KitTexts.back`). `details` are lines already written, listed under the message.
 - `provideUnsavedChanges({ layers? })`, in the app's config: nothing a person changed is dropped without asking. In every dialog, a click outside, Escape or Back asks first when its form was touched (`ng-dirty`), or when the dialog's own `hasUnsavedChanges()` says so; with nothing changed it closes at once. Its own buttons never ask (they close it with a value), and one that's `busy` waits. A page whose route has `canDeactivate: [unsavedChangesGuard]` and that has `hasUnsavedChanges()` (`HasUnsavedChanges`) is asked about on a link and on Back. Back closes an open menu or list first, and the `layers` the app names: selectors of what it opens over the screen and closes on Escape (its phone's menu, `.scrim`).
 - With `{ provide: BrowserLogin, useExisting: CredentialsService }`, a login that ended leaves the page without asking.
+
+An app whose first bundle opens no dialog takes the same `provideUnsavedChanges` from `@elvis8899/kit-angular/unsaved-changes`: the question and Material's dialog then load after the first page (some 180 kB in an app with no other use of them there), and again at each page opened until they come. In the moment before they load, Back closes the open `layers` alone. `unsavedChangesGuard` stays in `/dialogs`, for the routes loaded lazily. An app with a dialog in its first bundle gains nothing by it.
 
 What leaves the screen by the app's own doing (a notification tapped) asks, waits and closes as Back does with `OpenDialogs`: `isChanged(ref)` and `isSaving(ref)` of an open dialog (`MatDialog.openDialogs`), and `closeLayer()`, the menu, list or layer of the app's open on top.
 

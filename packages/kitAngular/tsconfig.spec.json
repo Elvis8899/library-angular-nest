@@ -20,6 +20,7 @@
     "notifications/src",
     "paginator/src",
     "table/src",
+    "unsaved-changes/src",
     "xlsx/src"
   ],
   "exclude": []

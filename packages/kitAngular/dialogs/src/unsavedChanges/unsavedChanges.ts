@@ -11,13 +11,88 @@ import {
   MAT_DIALOG_DEFAULT_OPTIONS,
   MatDialog,
   MatDialogConfig,
+  MatDialogRef,
   MatDialogState,
 } from "@angular/material/dialog";
+import { ɵHeldBackStrategy } from "@elvis8899/kit-angular";
 import { injectKitTexts } from "@elvis8899/kit-angular/i18n";
 import { ConfirmDialog } from "../confirmDialog/confirm.dialog.component";
-import { HeldBackStrategy } from "./heldBack.strategy";
 import { isDialogChanged, isDialogSaving } from "./openDialogs";
 import { UnsavedPage } from "./unsavedPage";
+
+// What keeps the open dialogs' changes: Back, held from now on, and what a
+// dialog's dismissal asks of its config
+const keepChanges = (): NonNullable<MatDialogConfig["closePredicate"]> => {
+  const injector = inject(Injector);
+  const document = inject(DOCUMENT);
+  const texts = injectKitTexts().unsavedChanges;
+  // By the dialog's config, which is its own
+  const asking = new WeakSet();
+  const discarded = new WeakSet();
+
+  const ask = (config: MatDialogConfig, container: HTMLElement) => {
+    asking.add(config);
+    // The click outside took the focus from the field, and the question
+    // gives it back to what had it
+    if (!container.contains(document.activeElement)) container.focus();
+    injector
+      .get(ConfirmDialog)
+      .confirm({
+        title: texts.title,
+        message: texts.dialog,
+        confirmLabel: texts.discard,
+        destructive: true,
+      })
+      .subscribe((discard) => {
+        asking.delete(config);
+        if (!discard) return;
+        discarded.add(config);
+        // Unless it closed meanwhile
+        injector.get(MatDialog).getDialogById(container.id)?.close();
+      });
+  };
+
+  const closePredicate: MatDialogConfig["closePredicate"] = (
+    result,
+    config,
+    dialog,
+  ) => {
+    if (result !== undefined || discarded.has(config)) return true;
+    // Its question is still closing
+    if (asking.has(config)) return false;
+    const container = document.getElementById(String(config.id));
+    if (!container) return true;
+    const changed = isDialogChanged(document, dialog, container.id);
+    if (changed) ask(config, container);
+    return !changed;
+  };
+
+  inject(ɵHeldBackStrategy).holds = () => {
+    const open = injector
+      .get(MatDialog)
+      .openDialogs.filter((ref) => ref.getState() === MatDialogState.OPEN);
+    const changed = open.filter((ref) =>
+      isDialogChanged(document, ref.componentInstance, ref.id),
+    );
+    const page = injector.get(UnsavedPage);
+    if (changed.length === 0 && !page.isAsking) {
+      if (!page.isChanged()) return false;
+      // One only its buttons close (a session's end) stays
+      if (open.every((ref) => !ref.disableClose)) {
+        open.forEach((ref) => {
+          ref.close();
+        });
+        page.askOnBack();
+      }
+      return true;
+    }
+    const top = open[open.length - 1];
+    const isSaving = isDialogSaving(document, top.id);
+    if (!isSaving && (changed.includes(top) || !top.disableClose)) top.close();
+    return true;
+  };
+  return closePredicate;
+};
 
 /**
  * Nothing a person changed is dropped without asking, in a dialog or on a
@@ -48,7 +123,7 @@ export const provideUnsavedChanges = ({
   layers?: readonly string[];
 } = {}): EnvironmentProviders =>
   makeEnvironmentProviders([
-    { provide: LocationStrategy, useExisting: HeldBackStrategy },
+    { provide: LocationStrategy, useExisting: ɵHeldBackStrategy },
     // Back holds a changed page before any dialog was opened
     provideEnvironmentInitializer(() => {
       inject(MAT_DIALOG_DEFAULT_OPTIONS);
@@ -56,80 +131,23 @@ export const provideUnsavedChanges = ({
     {
       provide: MAT_DIALOG_DEFAULT_OPTIONS,
       useFactory: () => {
-        const injector = inject(Injector);
-        const document = inject(DOCUMENT);
-        const texts = injectKitTexts().unsavedChanges;
-        // By the dialog's config, which is its own
-        const asking = new WeakSet();
-        const discarded = new WeakSet();
-
-        const ask = (config: MatDialogConfig, container: HTMLElement) => {
-          asking.add(config);
-          // The click outside took the focus from the field, and the question
-          // gives it back to what had it
-          if (!container.contains(document.activeElement)) container.focus();
-          injector
-            .get(ConfirmDialog)
-            .confirm({
-              title: texts.title,
-              message: texts.dialog,
-              confirmLabel: texts.discard,
-              destructive: true,
-            })
-            .subscribe((discard) => {
-              asking.delete(config);
-              if (!discard) return;
-              discarded.add(config);
-              // Unless it closed meanwhile
-              injector.get(MatDialog).getDialogById(container.id)?.close();
-            });
-        };
-
-        const closePredicate: MatDialogConfig["closePredicate"] = (
-          result,
-          config,
-          dialog,
-        ) => {
-          if (result !== undefined || discarded.has(config)) return true;
-          // Its question is still closing
-          if (asking.has(config)) return false;
-          const container = document.getElementById(String(config.id));
-          if (!container) return true;
-          const changed = isDialogChanged(document, dialog, container.id);
-          if (changed) ask(config, container);
-          return !changed;
-        };
-
-        const back = inject(HeldBackStrategy);
-        back.layers = layers;
-        back.holds = () => {
-          const open = injector
-            .get(MatDialog)
-            .openDialogs.filter(
-              (ref) => ref.getState() === MatDialogState.OPEN,
-            );
-          const changed = open.filter((ref) =>
-            isDialogChanged(document, ref.componentInstance, ref.id),
-          );
-          const page = injector.get(UnsavedPage);
-          if (changed.length === 0 && !page.isAsking) {
-            if (!page.isChanged()) return false;
-            // One only its buttons close (a session's end) stays
-            if (open.every((ref) => !ref.disableClose)) {
-              open.forEach((ref) => {
-                ref.close();
-              });
-              page.askOnBack();
-            }
-            return true;
-          }
-          const top = open[open.length - 1];
-          const isSaving = isDialogSaving(document, top.id);
-          if (!isSaving && (changed.includes(top) || !top.disableClose))
-            top.close();
-          return true;
-        };
-        return Object.assign(new MatDialogConfig(), { closePredicate });
+        inject(ɵHeldBackStrategy).layers = layers;
+        return Object.assign(new MatDialogConfig(), {
+          closePredicate: keepChanges(),
+        });
       },
     },
   ]);
+
+/** `provideUnsavedChanges`' rules for the dialogs open and those opened from
+ * now on, which `/unsaved-changes` sets once this entry has loaded. */
+export const ɵkeepDialogChanges = (): void => {
+  const closePredicate = keepChanges();
+  const dialog = inject(MatDialog);
+  const keep = ({ _containerInstance }: MatDialogRef<unknown>) => {
+    // The dialog's own config, which Material reads as it closes
+    _containerInstance._config.closePredicate ??= closePredicate;
+  };
+  dialog.openDialogs.forEach(keep);
+  dialog.afterOpened.subscribe(keep);
+};

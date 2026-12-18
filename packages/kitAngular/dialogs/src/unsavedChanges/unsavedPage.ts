@@ -6,11 +6,10 @@ import {
   NavigationError,
   Router,
 } from "@angular/router";
-import { BrowserLogin } from "@elvis8899/kit-angular";
+import { BrowserLogin, ɵHeldBackStrategy } from "@elvis8899/kit-angular";
 import { injectKitTexts } from "@elvis8899/kit-angular/i18n";
 import { first, Observable } from "rxjs";
 import { ConfirmDialog } from "../confirmDialog/confirm.dialog.component";
-import { HeldBackStrategy } from "./heldBack.strategy";
 
 /** A screen or a dialog that tells whether its changes are saved. */
 export interface HasUnsavedChanges {
@@ -41,7 +40,7 @@ export class UnsavedPage {
   private readonly _contexts = inject(ChildrenOutletContexts);
   private readonly _router = inject(Router);
   private readonly _confirm = inject(ConfirmDialog);
-  private readonly _back = inject(HeldBackStrategy);
+  private readonly _back = inject(ɵHeldBackStrategy);
   private readonly _texts = injectKitTexts().unsavedChanges;
   private _asking = false;
   // The page its person agreed to leave, until it's left

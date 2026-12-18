@@ -61,6 +61,10 @@
       "types": "./dist/types/elvis8899-kit-angular-table.d.ts",
       "default": "./dist/fesm2022/elvis8899-kit-angular-table.mjs"
     },
+    "./unsaved-changes": {
+      "types": "./dist/types/elvis8899-kit-angular-unsaved-changes.d.ts",
+      "default": "./dist/fesm2022/elvis8899-kit-angular-unsaved-changes.mjs"
+    },
     "./xlsx": {
       "types": "./dist/types/elvis8899-kit-angular-xlsx.d.ts",
       "default": "./dist/fesm2022/elvis8899-kit-angular-xlsx.mjs"
@@ -78,8 +82,8 @@
     "watch": "ng build --watch",
     "typecheck": "tsc -p tsconfig.spec.json --noEmit",
     "test": "ng test",
-    "format": "prettier --write src busy charts dialogs files forms i18n material notifications paginator table xlsx styles README.md",
-    "format:check": "prettier --check src busy charts dialogs files forms i18n material notifications paginator table xlsx styles README.md",
+    "format": "prettier --write src busy charts dialogs files forms i18n material notifications paginator table unsaved-changes xlsx styles README.md",
+    "format:check": "prettier --check src busy charts dialogs files forms i18n material notifications paginator table unsaved-changes xlsx styles README.md",
     "prepack": "ng build"
   },
   "peerDependencies": {

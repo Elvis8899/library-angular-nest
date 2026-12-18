@@ -30,6 +30,9 @@
       "@elvis8899/kit-angular/notifications": ["./notifications/src/index.ts"],
       "@elvis8899/kit-angular/paginator": ["./paginator/src/index.ts"],
       "@elvis8899/kit-angular/table": ["./table/src/index.ts"],
+      "@elvis8899/kit-angular/unsaved-changes": [
+        "./unsaved-changes/src/index.ts"
+      ],
       "@elvis8899/kit-angular/xlsx": ["./xlsx/src/index.ts"]
     }
   },
@@ -52,7 +55,8 @@
     "notifications/src",
     "paginator/src",
     "table/src",
+    "unsaved-changes/src",
     "xlsx/src"
   ],
-  "exclude": ["**/*.spec.ts", "src/testing/**", "**/fakeHistory.ts"]
+  "exclude": ["**/*.spec.ts", "src/testing/**"]
 }

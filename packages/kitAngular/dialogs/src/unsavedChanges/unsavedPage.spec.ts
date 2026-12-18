@@ -7,14 +7,13 @@ import {
   Router,
   RouterStateSnapshot,
 } from "@angular/router";
-import { BrowserLogin } from "@elvis8899/kit-angular";
+import { BrowserLogin, ɵHeldBackStrategy } from "@elvis8899/kit-angular";
 import {
   createInjectionContextFactory,
   SpectatorInjectionContext,
 } from "@elvis8899/kit-angular-testing";
 import { Observable, of, Subject } from "rxjs";
 import { ConfirmDialog } from "../confirmDialog/confirm.dialog.component";
-import { HeldBackStrategy } from "./heldBack.strategy";
 import {
   type HasUnsavedChanges,
   unsavedChangesGuard,
@@ -108,7 +107,7 @@ describe("UnsavedPage", () => {
   const createContext = createInjectionContextFactory({
     providers: [
       { provide: ConfirmDialog, useValue: { confirm } },
-      { provide: HeldBackStrategy, useValue: { goOn } },
+      { provide: ɵHeldBackStrategy, useValue: { goOn } },
       { provide: Router, useValue: { events } },
       { provide: ChildrenOutletContexts, useValue: outlets },
     ],
