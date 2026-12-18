@@ -33,6 +33,7 @@ export const specRoutes = {
     body: ItemRequest,
     errors: ["item.notFound", "item.nameTaken"],
   }),
+  renameAll: route.post("items/renames", { body: ItemRequest.optional() }),
   removeItem: route.delete("items/:id/tags/:tag", {
     status: 204,
     errors: ["item.notFound"],

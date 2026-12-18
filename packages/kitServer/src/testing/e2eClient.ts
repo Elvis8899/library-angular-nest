@@ -87,21 +87,13 @@ export interface CallOptions {
   headers?: Record<string, string>;
 }
 
-// A field the contract lets leave out (a body with `.prefault({})`) is
-// optional
-type Optional<T> = {
-  [Key in keyof T as undefined extends T[Key] ? Key : never]?: T[Key];
-} & {
-  [Key in keyof T as undefined extends T[Key] ? never : Key]: T[Key];
-};
-
 /** What a call to a route sends: its request, an upload's file its bytes
  * and name. */
 export type E2eRequest<
   M extends Method,
   P extends string,
   Routes extends RouteMap,
-> = Optional<CallRequestOf<RouteAt<M, P, Routes>, UploadFile>>;
+> = CallRequestOf<RouteAt<M, P, Routes>, UploadFile>;
 
 // The request may be left out when the route needs nothing in it
 type Args<M extends Method, P extends string, Routes extends RouteMap> =

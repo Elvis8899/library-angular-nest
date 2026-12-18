@@ -68,6 +68,23 @@ describe("ApiService", () => {
     expect(answers).toEqual([["novo"], null]);
   });
 
+  it("Should take no request where the route's body may be left out", () => {
+    spectator.service.post("items/renames").subscribe();
+    spectator.service
+      .post("items/renames", { body: { name: "Mesa" } })
+      .subscribe();
+    // @ts-expect-error -- this route's body is required
+    const missing = () => spectator.service.post("items");
+
+    expect(missing).toBeTypeOf("function");
+    const [none, named] = http.match({
+      method: "POST",
+      url: "/v1/items/renames",
+    });
+    expect(none.request.body).toBeNull();
+    expect(named.request.body).toEqual({ name: "Mesa" });
+  });
+
   it("Should send the headers a call asks for", () => {
     spectator.service
       .post(

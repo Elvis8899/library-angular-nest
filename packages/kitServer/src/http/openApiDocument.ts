@@ -131,9 +131,20 @@ const parametersOf = ({ route, binding }: BoundRoute): object[] => {
   ];
 };
 
+// A body its contract lets leave out isn't required (either of a oneOf's)
+const isRequired = (body: Body): boolean =>
+  !(isOneOf(body) ? body.oneOf : [body]).some(
+    ({ _zod }) => _zod.optin !== undefined,
+  );
+
 const requestBodyOf = ({ spec }: AnyRoute) =>
   spec.body
-    ? { requestBody: { required: true, content: json(schemaOf(spec.body)) } }
+    ? {
+        requestBody: {
+          required: isRequired(spec.body),
+          content: json(schemaOf(spec.body)),
+        },
+      }
     : spec.upload
       ? {
           requestBody: {

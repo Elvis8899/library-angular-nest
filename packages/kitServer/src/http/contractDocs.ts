@@ -4,9 +4,19 @@ import { z } from "zod";
 // The pieces of a route's OpenAPI operation the document takes from the
 // named contracts (kit-routes' registry)
 
-/** A reference to a named contract. */
+// A schema under what lets it be left out: `X.optional()`'s is X
+const named = (schema: z.core.$ZodType): z.core.$ZodType =>
+  !contracts.has(schema) &&
+  (schema instanceof z.ZodOptional ||
+    schema instanceof z.ZodPrefault ||
+    schema instanceof z.ZodDefault)
+    ? named(schema._zod.def.innerType)
+    : schema;
+
+/** A reference to a named contract, itself or as a route lets it be left
+ * out (`X.optional()`, `.prefault(…)`, `.default(…)`). */
 export const contractRef = (schema: z.ZodType): { $ref: string } => {
-  const meta = contracts.get(schema);
+  const meta = contracts.get(named(schema));
   if (!meta) throw new Error("The schema isn't a named contract");
   return { $ref: `#/components/schemas/${meta.id}` };
 };

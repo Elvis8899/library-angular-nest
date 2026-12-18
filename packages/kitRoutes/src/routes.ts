@@ -142,7 +142,8 @@ export type RouteAnswer<R extends Route> = Answer<R["spec"], "input">;
 export type RouteSent<R extends Route> = Answer<R["spec"], "output">;
 
 /** What a call to a route sends: the path's parameters, the query string
- * and the body, each only where the route has one. */
+ * and the body, each only where the route has one; a body its contract lets
+ * leave out (`X.optional()`, `.prefault({})`) may be left out. */
 export type RouteRequest<R extends Route> = Flat<
   ([ParamNames<R["path"]>] extends [never]
     ? unknown
@@ -151,7 +152,9 @@ export type RouteRequest<R extends Route> = Flat<
       ? { query?: QueryParams<Query> }
       : unknown) &
     (R["spec"] extends { body: infer Body extends z.ZodType | OneOf }
-      ? { body: Wire<Body, "input"> }
+      ? undefined extends Wire<Body, "input">
+        ? { body?: Wire<Body, "input"> }
+        : { body: Wire<Body, "input"> }
       : unknown) &
     (R["spec"] extends { upload: infer Form extends z.ZodObject }
       ? { upload: Omit<z.input<Form>, "file"> }

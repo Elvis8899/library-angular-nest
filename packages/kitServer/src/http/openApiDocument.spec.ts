@@ -185,6 +185,38 @@ describe("openApiDocument", () => {
     });
   });
 
+  it("Should require a body unless its contract lets it be left out", () => {
+    const required = (body: z.ZodType | ReturnType<typeof oneOf>) => {
+      const [bound] = bindRoutes(
+        "Probe",
+        { save: route.post("save", { body }) },
+        { save: probe },
+      );
+      return bound && operationOf(bound);
+    };
+    const DocMaybe = contract(DocOther.optional(), { id: "DocMaybe" });
+    const ref = (id: string) => ({ $ref: `#/components/schemas/${id}` });
+
+    expect(required(DocAnswer)).toMatchObject({
+      requestBody: { required: true, content: json(ref("DocAnswer")) },
+    });
+    expect(required(DocAnswer.optional())).toMatchObject({
+      requestBody: { required: false, content: json(ref("DocAnswer")) },
+    });
+    expect(required(DocAnswer.prefault({ ok: true }))).toMatchObject({
+      requestBody: { required: false, content: json(ref("DocAnswer")) },
+    });
+    expect(required(DocMaybe)).toMatchObject({
+      requestBody: { required: false, content: json(ref("DocMaybe")) },
+    });
+    expect(required(oneOf(DocAnswer, DocOther.optional()))).toMatchObject({
+      requestBody: {
+        required: false,
+        content: json({ oneOf: [ref("DocAnswer"), ref("DocOther")] }),
+      },
+    });
+  });
+
   it("Should document an upload, and the errors by their kind's status, the binding's text first", () => {
     const errorBody = (status: number, codes: string[]) => ({
       type: "object",

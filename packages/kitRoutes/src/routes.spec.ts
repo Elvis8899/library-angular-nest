@@ -63,6 +63,20 @@ const userRoutes = {
 type Routes = ApiRoutesOf<{ book: typeof bookRoutes; user: typeof userRoutes }>;
 
 describe("route", () => {
+  it("Should let a call leave out a body its contract does", () => {
+    const maybe = route.put("maybe", { body: BookRequest.optional() });
+    const filled = route.put("filled", {
+      body: BookRequest.prefault({ title: "same" }),
+    });
+    type Book = { title: string } | undefined;
+    expectTypeOf<RouteRequest<typeof maybe>>().toEqualTypeOf<{ body?: Book }>();
+    expectTypeOf<RouteRequest<typeof filled>>().toEqualTypeOf<{
+      body?: Book;
+    }>();
+    // The server's binding has the key, its value maybe undefined
+    expectTypeOf<RouteCall<typeof maybe>>().toEqualTypeOf<{ body: Book }>();
+  });
+
   it("Should keep each method's route with its path and what travels on it", () => {
     expect(route.get("a", {})).toEqual({ method: "GET", path: "a", spec: {} });
     expect(route.post("a", { status: 201 })).toEqual({

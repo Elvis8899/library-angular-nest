@@ -16,8 +16,25 @@ describe("contractDocs", () => {
     });
   });
 
+  it("Should reference the contract a route lets be left out", () => {
+    const author = { $ref: "#/components/schemas/DocAuthor" };
+    expect(contractRef(Author.optional())).toEqual(author);
+    expect(contractRef(Author.prefault({ name: "" }))).toEqual(author);
+    expect(contractRef(Author.default({ name: "" }).optional())).toEqual(
+      author,
+    );
+    // Named itself, its own name
+    const MaybeAuthor = contract(Author.optional(), { id: "DocMaybeAuthor" });
+    expect(contractRef(MaybeAuthor)).toEqual({
+      $ref: "#/components/schemas/DocMaybeAuthor",
+    });
+  });
+
   it("Should refuse a schema that isn't a named contract", () => {
     expect(() => contractRef(z.string())).toThrow("isn't a named contract");
+    expect(() => contractRef(z.string().optional())).toThrow(
+      "isn't a named contract",
+    );
   });
 
   it("Should describe each query parameter, required or not", () => {
