@@ -1,9 +1,9 @@
+import { AuditEntry } from "@elvis8899/kit-server/audit";
 import {
   AuditEntry as AuditEntryContract,
   AuditQuery,
   Sent,
 } from "@library/contracts";
-import { AuditEntry } from "@shared/audit/auditEntry";
 import { z } from "zod";
 
 /** The audit screen's filters, as the API's contract reads them (the same

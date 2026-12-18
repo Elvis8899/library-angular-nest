@@ -6,6 +6,7 @@ import {
   perform,
   RTE,
 } from "@elvis8899/kit-server";
+import { identifyRequester, noteForAudit } from "@elvis8899/kit-server/audit";
 import { Sessions } from "@elvis8899/kit-server/sessions";
 import { AuthResponse } from "@library/contracts";
 import { RefreshTokenInput } from "@modules/auth/domain/credentials";
@@ -40,6 +41,12 @@ export class RefreshTokenCommand extends Command(Input)<AuthResponse> {
         find: this.userRepository.findById,
         mayRefresh: (user) => user.active,
         account: sessionAccountOf,
+      }),
+      // Its audit entry names the account and the session, and a replay of
+      // the token just replaced
+      RTE.tapIO(({ user, sid, replayed }) => () => {
+        identifyRequester(user.id);
+        noteForAudit({ id: sid, ...(replayed && { replay: true }) });
       }),
       RTE.tap(({ user }) =>
         perform(this.userRepository).recordAccess({

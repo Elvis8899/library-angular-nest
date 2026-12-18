@@ -1,9 +1,4 @@
-import {
-  Container,
-  executeTask,
-  RealUUIDGeneratorService,
-} from "@elvis8899/kit-server";
-import { auditEntryOf } from "@shared/audit/auditEntry";
+import { Container, executeTask } from "@elvis8899/kit-server";
 import { RealAuditLog } from "@shared/audit/realAuditLog";
 import { PrismaService } from "@shared/prisma/prisma.service";
 import { resetDatabase } from "@test/util/resetDatabase";
@@ -12,11 +7,7 @@ let prisma: PrismaService;
 let audit: RealAuditLog;
 
 beforeAll(() => {
-  const module = new Container([
-    RealAuditLog,
-    PrismaService,
-    RealUUIDGeneratorService,
-  ]);
+  const module = new Container([RealAuditLog, PrismaService]);
   audit = module.get(RealAuditLog);
   prisma = module.get(PrismaService);
 });
@@ -35,17 +26,20 @@ describe("[Integration] Audit log", () => {
   beforeEach(async () => {
     await resetDatabase(prisma);
     await executeTask(
-      audit.record(
-        auditEntryOf(
-          "CreateUser",
-          { props: { name: "Ana" } },
-          { id: "u2" },
-          "u1",
-        ),
-      ),
+      audit.record({
+        useCase: "CreateUser",
+        input: { props: { name: "Ana" } },
+        recordId: "u2",
+        userId: "u1",
+      }),
     );
     await executeTask(
-      audit.record(auditEntryOf("RefreshTokenCommand", undefined, null, null)),
+      audit.record({
+        useCase: "RefreshTokenCommand",
+        input: null,
+        recordId: null,
+        userId: null,
+      }),
     );
     await prisma.auditEntry.updateMany({
       where: { useCase: "CreateUser" },
@@ -78,7 +72,7 @@ describe("[Integration] Audit log", () => {
     const [byUser, byUseCase, byRecord, fromDay, beforeDay, betweenDays] =
       await Promise.all([
         useCases({ userId: "u1" }),
-        useCases({ useCase: "TOKEN" }),
+        useCases({ useCase: "TOKEN", operation: "RefreshTokenCommand" }),
         useCases({ recordId: "u2" }),
         useCases({ from: new Date("2026-10-22T00:00:00Z") }),
         useCases({ before: new Date("2026-10-22T00:00:00Z") }),

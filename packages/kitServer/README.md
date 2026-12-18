@@ -23,7 +23,7 @@ Part of the `@elvis8899/kit-*` packages, which share one version number (see [`p
 
 The OpenAPI document's fixed texts (an error body's fields, a file's answer) are in Portuguese.
 
-The index exports only these, by what an app does: the routes' registration, the OpenAPI document's pieces and the error answers' internals are the kit's own, and change without a breaking release. What only an app's specs need is in `@elvis8899/kit-server/testing` ([Testing](#testing)), a login's tokens in `@elvis8899/kit-server/sessions` ([Sessions](#sessions)), the helpers of an app on Prisma in `@elvis8899/kit-server/prisma` ([Prisma](#prisma)), the files users upload in `@elvis8899/kit-server/storage` ([File storage](#file-storage)), and Prometheus' metrics in `@elvis8899/kit-server/metrics` ([Metrics](#metrics)).
+The index exports only these, by what an app does: the routes' registration, the OpenAPI document's pieces and the error answers' internals are the kit's own, and change without a breaking release. What only an app's specs need is in `@elvis8899/kit-server/testing` ([Testing](#testing)), a login's tokens in `@elvis8899/kit-server/sessions` ([Sessions](#sessions)), the helpers of an app on Prisma in `@elvis8899/kit-server/prisma` ([Prisma](#prisma)), the files users upload in `@elvis8899/kit-server/storage` ([File storage](#file-storage)), Prometheus' metrics in `@elvis8899/kit-server/metrics` ([Metrics](#metrics)), and who changed what in `@elvis8899/kit-server/audit` ([Audit](#audit)).
 
 ## Usage
 
@@ -288,6 +288,7 @@ export class FakeUserRepository extends FakeRows<User> implements UserRepository
 - `PrismaRefreshSessions`: the sessions' `RefreshSessionStore` over the app's table, a model with `id`, `userId`, `currentJti`, `previousJti` and `rotatedAt` (nullable) and `expiresAt`: `class RealRefreshSessionRepository extends PrismaRefreshSessions { constructor(prisma: PrismaService) { super(() => prisma.refreshSession); } }`.
 - `transactionTask(this.prisma, async (tx) => …)`: writes in one transaction, `tx` typed as the client's own (`TransactionOf<Db>`); a domain error the writes throw rolls it back and is the task's error, anything else a 500. `ensureWritten({ count }, changed)` stops one whose conditional write matched nothing.
 - `mapUniqueViolations({ Index_name: () => error })` (a broken unique index, read from the error's cause, as its domain error), `indexesOf(keys, { key: "Index_name" })` (each of `uniqueKeys`' keys to its index, a key without one not compiling), `mapForeignKeyViolation(() => error)` (a write pointing to a row that's gone), `violatedUniqueIndex(error)`; `rethrowConflicts(map)` for writes inside a transaction, whose errors aren't wrapped yet: what `map` turns into a domain error is thrown as it, rolling the transaction back, anything else as it was.
+- `PrismaAuditLog`: the [audit](#audit) over a model with `id`, `userId String?`, `useCase`, `recordId String?`, `input Json?` and `recordedAt DateTime @default(now())`.
 - `WritesSide`, `Written` and `Refusable`: the types of what another module's transaction writes into a module's tables, in the transaction (`"prisma"`) and in its fake.
 
 ```ts
@@ -338,6 +339,48 @@ const metricsServer = await serveMetrics(api.container.get(Metrics), { port: 946
 Prometheus doesn't count the increase a series is born with, so an alert on one by route or use case misses its first error: the totals are there at 0 from the start, and so are the use cases' outcomes named in `watched`. What an app counts of its own is `metrics.counter({ name, help, labels, from0 })`, which answers the function that counts one more: `const countPush = metrics.counter({ name: "push_notifications_total", help: "…", labels: ["outcome"] })`, then `countPush({ outcome: "sent" })`.
 
 `serveMetrics` answers `GET /metrics`, the process' own metrics included, on a port of its own and without a token: the proxy must not forward it.
+
+## Audit
+
+`@elvis8899/kit-server/audit` keeps who changed what: an entry per command that succeeded, with its name (`useCase`), who asked (`userId`), the record it named (its input's `id`, or the id of what it answered), what it logs of its input (`logged`, never a password; cut past 16,000 characters) and when.
+
+```ts
+// The app's adapter, over its table (README, "Prisma")
+export class RealAuditLog extends PrismaAuditLog {
+  constructor(prisma: PrismaService) {
+    super(() => prisma.auditEntry);
+  }
+}
+injectable(RealAuditLog, [PrismaService]);
+// { provide: AuditLog, useClass: RealAuditLog }, and in the specs { provide: AuditLog, useClass: MemoryAuditLog }
+
+useCaseRuntime([AuditLog, …], (auditLog, …) => [logReceived, auditedRuns(auditLog, { unaudited: ["ReadNews"] }), …]);
+serveApi({ …, onChecked: ({ user }) => keepRequester(user) });
+```
+
+- **Who asked** is the user a route's checks set, which `keepRequester` keeps for the request. A login and a refresh come without one: `identifyRequester(user.id)` in their pipeline, once it's known, names it.
+- **What the input doesn't say**, learned as the command ran, goes in with `noteForAudit({ id: sid, replay: true })`, beside the input; an `id` in it is the entry's record.
+- **An entry that fails to be written** is logged, and the command still answers.
+- **Reading it**: `findPage(filter, window)`, newest first, by `userId`, `operation` (the whole name), `useCase` (part of it), `recordId`, `from` and `before`; a blank one is no filter.
+- **More than the record**: an app whose entries name something else of the input, each in a column of its own and a filter, gives its schema, every field with what it is when the input doesn't name it:
+
+```ts
+export const AuditedSection = z.object({ section: z.enum(Section).nullable().catch(null) });
+export type AuditedSection = z.output<typeof AuditedSection>;
+export abstract class AppAuditLog extends AuditLog<AuditedSection> {} // the token
+export class RealAuditLog extends PrismaAuditLog<AuditedSection> {
+  constructor(prisma: PrismaService) {
+    super(() => prisma.auditEntry, AuditedSection);
+  }
+}
+export class FakeAuditLog extends MemoryAuditLog<AuditedSection> {
+  constructor() {
+    super(AuditedSection);
+  }
+}
+```
+
+`MemoryAuditLog` has the `entries` recorded and the time the next ones get (`now`).
 
 ## Testing
 

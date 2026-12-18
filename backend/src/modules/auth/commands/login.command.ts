@@ -9,6 +9,7 @@ import {
   RTE,
   TE,
 } from "@elvis8899/kit-server";
+import { identifyRequester } from "@elvis8899/kit-server/audit";
 import { Sessions } from "@elvis8899/kit-server/sessions";
 import { AuthResponse } from "@library/contracts";
 import {
@@ -62,6 +63,10 @@ export class LoginCommand extends Command(Input)<AuthResponse> {
       ),
       // Checked after the password, so only the account's owner learns it
       RTE.filterOrElseW((user) => user.active, accountDeactivatedException),
+      // Its audit entry names the account, which the request came without
+      RTE.tapIO((user) => () => {
+        identifyRequester(user.id);
+      }),
       // A hash weaker than new ones is replaced, now the password is known
       RTE.tap((user) =>
         this.passwordHasher.needsRehash(user.password)

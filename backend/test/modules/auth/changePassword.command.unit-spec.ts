@@ -1,4 +1,5 @@
 import { executeTask, O } from "@elvis8899/kit-server";
+import { MemoryAuditLog } from "@elvis8899/kit-server/audit";
 import {
   AccessVersions,
   Sessions,
@@ -14,7 +15,6 @@ import { sessionAccountOf } from "@modules/auth/utils/sessions";
 import { UserRepository } from "@modules/user/database/user.repository.port";
 import { PasswordHasher } from "@modules/user/domain/passwordHasher.port";
 import { UserNotFoundException } from "@modules/user/domain/user.errors";
-import { FakeAuditLog } from "@shared/audit/fakeAuditLog";
 import { UserBuilder } from "@test/dataBuilders/userBuilder";
 import { createTestId, TableNameEnum } from "@test/util/defaultIds";
 import { useHandlerModule } from "@test/util/handlerModule";
@@ -37,7 +37,7 @@ describe("[Unit] ChangePassword", () => {
       hasher: get(PasswordHasher),
       sessions: get(Sessions),
       accessVersions: get(AccessVersions),
-      audit: get(FakeAuditLog),
+      audit: get(MemoryAuditLog),
     }),
   );
 

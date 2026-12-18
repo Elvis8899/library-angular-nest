@@ -46,6 +46,10 @@
     "./metrics": {
       "types": "./dist/metrics/index.d.ts",
       "default": "./dist/metrics/index.js"
+    },
+    "./audit": {
+      "types": "./dist/audit/index.d.ts",
+      "default": "./dist/audit/index.js"
     }
   },
   "files": [
@@ -62,7 +66,7 @@
     "build": "tsc6 --build",
     "watch": "tsc6 --build --watch",
     "typecheck": "tsc -p tsconfig.spec.json",
-    "test": "vitest run --coverage && node dist/index.js && node dist/testing/index.js && node dist/sessions/index.js && node dist/prisma/index.js && node dist/storage/index.js && node dist/storage/s3.js && node dist/metrics/index.js",
+    "test": "vitest run --coverage && node dist/index.js && node dist/testing/index.js && node dist/sessions/index.js && node dist/prisma/index.js && node dist/storage/index.js && node dist/storage/s3.js && node dist/metrics/index.js && node dist/audit/index.js",
     "format": "prettier --write src",
     "format:check": "prettier --check src",
     "prepack": "tsc6 --build"

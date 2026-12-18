@@ -1,6 +1,7 @@
 import { executeTask } from "@elvis8899/kit-server";
 import { UserRepository } from "@modules/user/database/user.repository.port";
 import { UserRoleEnum } from "@modules/user/domain/user.entity";
+import { BcryptPasswordHasher } from "@modules/user/utils/bcryptPasswordHasher";
 import { MockAuthCheckBuilder } from "@test/dataBuilders/mockAuthCheckBuilder";
 import { UserBuilder } from "@test/dataBuilders/userBuilder";
 import { useE2eApp } from "@test/util/e2eApp";
@@ -48,6 +49,41 @@ describe("[e2e] GET /v1/audit", () => {
     // The password is left out of the input
     expect(JSON.stringify(page)).not.toContain("password");
     expect(await e2e.prisma.auditEntry.count()).toBe(1);
+  });
+
+  it("Should name the account of a login and a refresh, and the session a refresh kept", async () => {
+    const password = "123456";
+    const user = new UserBuilder(3)
+      .withPassword(await new BcryptPasswordHasher().hash(password))
+      .build();
+    await executeTask(e2e.get(UserRepository).save(user));
+    const { refreshToken } = await e2e.api.post("login", {
+      body: { email: user.email, password },
+    });
+    const refresh = () => e2e.api.post("refresh", { body: { refreshToken } });
+    await refresh();
+    // The same token again, as a tab that missed the answer does
+    await refresh();
+
+    const entries = await e2e.prisma.auditEntry.findMany({
+      orderBy: { recordedAt: "asc" },
+    });
+
+    const session = await e2e.prisma.refreshSession.findFirstOrThrow();
+    expect(entries).toMatchObject([
+      { useCase: "LoginCommand", userId: user.id },
+      {
+        useCase: "RefreshTokenCommand",
+        userId: user.id,
+        recordId: session.id,
+        input: { id: session.id },
+      },
+      {
+        useCase: "RefreshTokenCommand",
+        recordId: session.id,
+        input: { id: session.id, replay: true },
+      },
+    ]);
   });
 
   it("Should not audit a refused write, logged in or not", async () => {

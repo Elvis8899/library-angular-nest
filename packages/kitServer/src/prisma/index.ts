@@ -5,6 +5,7 @@
 // works as the generated one does, and the kit takes no Prisma dependency.
 
 export type { Refusable, WritesSide, Written } from "./moduleWrites.js";
+export { PrismaAuditLog, type AuditRows } from "./prismaAuditLog.js";
 export {
   PrismaRefreshSessions,
   type RefreshSessionRows,

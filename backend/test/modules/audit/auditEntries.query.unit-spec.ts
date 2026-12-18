@@ -1,9 +1,8 @@
 import { executeTask, HttpError } from "@elvis8899/kit-server";
+import { MemoryAuditLog, NewAuditEntry } from "@elvis8899/kit-server/audit";
 import { auditEntryView } from "@modules/audit/domain/auditQuery";
 import { AuditEntriesQuery } from "@modules/audit/queries/auditEntries.query";
 import { FakeUserRepository } from "@modules/user/database/fakeUser.repository";
-import { auditEntryOf } from "@shared/audit/auditEntry";
-import { FakeAuditLog } from "@shared/audit/fakeAuditLog";
 import { UserBuilder } from "@test/dataBuilders/userBuilder";
 import { useHandlerModule } from "@test/util/handlerModule";
 
@@ -12,44 +11,38 @@ const ana = new UserBuilder(1).withName("Ana").build();
 describe("[Unit] Audit entries", () => {
   const ctx = useHandlerModule({ providers: [AuditEntriesQuery] }, (get) => ({
     handler: get(AuditEntriesQuery),
-    audit: get(FakeAuditLog),
+    audit: get(MemoryAuditLog),
     users: get(FakeUserRepository),
   }));
 
   // Recorded at the given instant
-  const recorded = async (
-    at: string,
-    ...args: Parameters<typeof auditEntryOf>
-  ) => {
+  const recorded = async (at: string, entry: NewAuditEntry) => {
     ctx.audit.now = new Date(at);
-    await executeTask(ctx.audit.record(auditEntryOf(...args)));
+    await executeTask(ctx.audit.record(entry));
   };
   const list = (filters: Record<string, unknown> = {}, page = {}) =>
     ctx.handler.execute({ page: page, filters: filters });
 
   beforeEach(async () => {
     await executeTask(ctx.users.save(ana));
-    await recorded(
-      "2026-10-21T10:00:00Z",
-      "CreateUser",
-      { props: { name: "Bia" } },
-      { id: "u2" },
-      ana.id,
-    );
-    await recorded(
-      "2026-10-21T23:30:00Z",
-      "UpdateUser",
-      { id: "u2" },
-      undefined,
-      ana.id,
-    );
-    await recorded(
-      "2026-10-22T09:00:00Z",
-      "LoginCommand",
-      { email: "a@b.c" },
-      undefined,
-      null,
-    );
+    await recorded("2026-10-21T10:00:00Z", {
+      useCase: "CreateUser",
+      input: { props: { name: "Bia" } },
+      recordId: "u2",
+      userId: ana.id,
+    });
+    await recorded("2026-10-21T23:30:00Z", {
+      useCase: "UpdateUser",
+      input: { id: "u2" },
+      recordId: "u2",
+      userId: ana.id,
+    });
+    await recorded("2026-10-22T09:00:00Z", {
+      useCase: "LoginCommand",
+      input: { email: "a@b.c" },
+      recordId: null,
+      userId: null,
+    });
   });
 
   it("Should list the entries newest first, with the users' names", async () => {
@@ -114,7 +107,10 @@ describe("[Unit] Audit entries", () => {
 describe("[Unit] Audit entry response", () => {
   it("Should name the user, none without one or for an unknown one", () => {
     const entry = {
-      ...auditEntryOf("X", undefined, null, null),
+      useCase: "X",
+      userId: null,
+      recordId: null,
+      input: null,
       id: "e1",
       recordedAt: new Date("2026-10-21T12:00:00Z"),
     };

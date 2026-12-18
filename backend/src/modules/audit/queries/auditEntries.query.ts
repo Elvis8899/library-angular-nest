@@ -6,6 +6,7 @@ import {
   Query,
   RTE,
 } from "@elvis8899/kit-server";
+import { AuditLog } from "@elvis8899/kit-server/audit";
 import { AuditEntry as AuditEntryContract, Sent } from "@library/contracts";
 import {
   auditEntryView,
@@ -13,7 +14,6 @@ import {
 } from "@modules/audit/domain/auditQuery";
 import { UserRepository } from "@modules/user/database/user.repository.port";
 import { userNamesRTE } from "@modules/user/database/userNames";
-import { AuditLog } from "@shared/audit/auditLog";
 import { PageRequestSchema } from "@shared/utils/domain/query.base";
 import { z } from "zod";
 

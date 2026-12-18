@@ -1,9 +1,9 @@
 import { Api, AppModule, Container, serveApi } from "@elvis8899/kit-server";
+import { keepRequester } from "@elvis8899/kit-server/audit";
 import { Metrics, observeRequests } from "@elvis8899/kit-server/metrics";
 import { AccessTokenCheck } from "@elvis8899/kit-server/sessions";
 import { rolesCheck } from "@modules/auth/checks/roles.check";
 import { SocketGateway } from "@modules/liveUpdates/socket.gateway";
-import { keepRequester } from "@shared/audit/requester";
 import { appLog } from "@shared/logger/appLog";
 import { envConfig } from "@shared/utils/config/environment.config";
 import { healthCheckDocument, registerHealthCheck } from "@src/app.healthCheck";

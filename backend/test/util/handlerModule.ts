@@ -7,6 +7,7 @@ import {
   Provider,
   Subscription,
 } from "@elvis8899/kit-server";
+import { AuditLog, MemoryAuditLog } from "@elvis8899/kit-server/audit";
 import { AccessVersionStore } from "@elvis8899/kit-server/sessions";
 import { FileStorage, MemoryFileStorage } from "@elvis8899/kit-server/storage";
 import {
@@ -19,8 +20,6 @@ import { authSessionProviders } from "@modules/auth/utils/sessions";
 import { UserAccessVersions } from "@modules/user/database/userAccessVersions";
 import { PasswordHasher } from "@modules/user/domain/passwordHasher.port";
 import { BcryptPasswordHasher } from "@modules/user/utils/bcryptPasswordHasher";
-import { AuditLog } from "@shared/audit/auditLog";
-import { FakeAuditLog } from "@shared/audit/fakeAuditLog";
 import { useCaseRunProviders } from "@shared/useCaseRuns.providers";
 import { FakeClock } from "@test/util/fakeClock";
 import { portBindings } from "@test/util/portBindings";
@@ -40,8 +39,8 @@ const fakeRepository = <Port>(
 // returns, typed (`fakeProviders`), and the rest by hand
 const defaultProviders = async (): Promise<readonly Provider[]> => [
   ...useCaseRunProviders,
-  // Specs read what was audited with get(FakeAuditLog)
-  ...fakeRepository(AuditLog, FakeAuditLog),
+  // Specs read what was audited with get(MemoryAuditLog)
+  ...fakeRepository(AuditLog, MemoryAuditLog),
   ...fakeRepository(Clock, FakeClock),
   { provide: PasswordHasher, useClass: BcryptPasswordHasher },
   // The app's sessions, signing and verifying with the specs' secrets, over
@@ -57,7 +56,7 @@ const defaultProviders = async (): Promise<readonly Provider[]> => [
  * A container for command and query handlers: every repository bound to
  * its in-memory fake (the refresh sessions the kit's MemoryRefreshSessions), the app's logger (silent in the specs), real UUIDs
  * and the domain event publisher, bcrypt for passwords, files kept in
- * memory (MemoryFileStorage), the audit in memory (FakeAuditLog) and a
+ * memory (MemoryFileStorage), the audit in memory (MemoryAuditLog) and a
  * FakeClock (2026-10-21, 12:00 UTC). Pass the handlers under test; a
  * provider given here replaces the default for its token, as the last
  * binding wins. Get providers with the typed `get(UserRepository)`.

@@ -1,4 +1,5 @@
 import { E, executeTask, HttpError, TE } from "@elvis8899/kit-server";
+import { MemoryAuditLog } from "@elvis8899/kit-server/audit";
 import { MemoryFileStorage } from "@elvis8899/kit-server/storage";
 import { FileType } from "@library/contracts";
 import { ChangeBookCover } from "@modules/book/commands/changeBookCover.command";
@@ -14,7 +15,6 @@ import {
   BookInfoNotFoundException,
 } from "@modules/book/domain/bookInfo.errors";
 import { BookCoverQuery } from "@modules/book/queries/bookCover.query";
-import { FakeAuditLog } from "@shared/audit/fakeAuditLog";
 import { BookInfoBuilder } from "@test/modules/book/bookInfoBuilder";
 import { seedBook } from "@test/modules/book/createBook";
 import { createTestId, TableNameEnum } from "@test/util/defaultIds";
@@ -68,7 +68,7 @@ describe("[Unit] Book covers", () => {
       deleteBook: get(DeleteBookInfo),
       books: get(FakeBookInfoRepository),
       files: get(MemoryFileStorage),
-      audit: get(FakeAuditLog),
+      audit: get(MemoryAuditLog),
     }),
   );
   const book = new BookInfoBuilder().build();
