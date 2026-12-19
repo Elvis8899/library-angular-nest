@@ -6,6 +6,12 @@
   padding-left: var(--space-4, 24px);
 }
 
+// Two long labels stack on a phone, where Material leaves nothing between
+// the rows: a tap meant for one could land on the other
+mat-dialog-actions {
+  row-gap: var(--space-2, 8px);
+}
+
 .destructive {
   @include destructive.button;
 }
