@@ -2,6 +2,14 @@
 # up as a red PR instead of a surprise on the next install
 version: 2
 
+# Every image in one weekly pull request: a group in one entry can't reach
+# the other's, and the Dockerfiles and the compose files name the same images
+# at one version
+multi-ecosystem-groups:
+  images:
+    schedule:
+      interval: weekly
+
 updates:
   # The Bun workspace from its root, so a pull request updates each app's
   # package.json and the one bun.lock together (from an app's folder,
@@ -31,15 +39,24 @@ updates:
       # Follows the Node version in .nvmrc (26)
       - dependency-name: "@types/node"
         update-types: [version-update:semver-major]
+      # Angular's build (@angular/build 22.3) pins Vite 8.3.8 exactly, and the
+      # root package.json's resolution keeps one Vite for every package. Lift
+      # it, with the resolution, when an @angular/build takes 8.4
+      - dependency-name: vite
+        versions: [">=8.4.0"]
 
   # The images' bases (oven/bun, node, nginx)
   - package-ecosystem: docker
     directories:
       - /backend/.docker
       - /frontend/.docker
-    schedule:
-      interval: weekly
+    patterns: ["*"]
+    multi-ecosystem-group: images
     ignore:
+      # Bun's version is also package.json's packageManager (CI's, which
+      # Dependabot doesn't bump) and the dev compose file's npx bun@: a new
+      # one goes in all of them by hand, rerunning the suites
+      - dependency-name: oven/bun
       # Follows .nvmrc; odd majors are never LTS
       - dependency-name: node
         update-types: [version-update:semver-major]
@@ -47,8 +64,8 @@ updates:
   # The stacks' services (Postgres, nginx, Grafana, Prometheus…)
   - package-ecosystem: docker-compose
     directory: /.docker
-    schedule:
-      interval: weekly
+    patterns: ["*"]
+    multi-ecosystem-group: images
     ignore:
       # A new major can't read the old one's data without pg_upgrade
       - dependency-name: postgres
