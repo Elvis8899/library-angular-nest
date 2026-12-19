@@ -41,6 +41,7 @@
     "pretty-quick": "^4.2.2"
   },
   "resolutions": {
+    "effect": "~3.22.6",
     "vite": "~8.3.8",
     "@csstools/css-parser-algorithms": "^4.0.2",
     "@csstools/css-tokenizer": "^4.0.2"

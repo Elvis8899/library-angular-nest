@@ -39,6 +39,11 @@ updates:
       # Follows the Node version in .nvmrc (26)
       - dependency-name: "@types/node"
         update-types: [version-update:semver-major]
+      # Prisma's, at 3.22 by the root package.json's resolutions, since Prisma
+      # 7.10 asks for exactly 3.20.0, which has GHSA-7589-6fvf-x4pw: both go
+      # once Prisma asks for 3.22.1 or later
+      - dependency-name: effect
+        update-types: [version-update:semver-major]
       # Angular's build (@angular/build 22.3) pins Vite 8.3.8 exactly, and the
       # root package.json's resolution keeps one Vite for every package. Lift
       # it, with the resolution, when an @angular/build takes 8.4
