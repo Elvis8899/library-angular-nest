@@ -1,5 +1,58 @@
+# Runs the full suites, with their coverage thresholds, of what the push
+# changes on the remote (scripts/testSuites.sh). It tests the working tree.
+# CI runs every suite again, whatever changed
+
 # At most once a week, a line when something has a newer version (bun run
 # updates). It never stops a push; Git's list of refs, the stdin, isn't its
-if command -v bun >/dev/null 2>&1; then
-  bun run --silent updates --reminder </dev/null || true
+sh scripts/withBun.sh . bun run --silent updates --reminder </dev/null || true
+
+# Git gives each pushed ref as "<local ref> <local sha> <remote ref> <remote
+# sha>". The files are those that differ between what the remote's branch holds
+# now and what it will hold, whichever commits brought them: a merge's and a
+# force push's too. A new branch is compared with where it left the remote's
+# main; a deleted one brings nothing. When there's nothing to compare with
+# (a commit of the remote's never fetched, a remote with no main here), every
+# file counts: $empty is Git's empty tree
+remote=${1:-origin}
+empty=$(git hash-object -t tree /dev/null)
+is_zero() {
+  case $1 in *[!0]*) return 1 ;; esac
+}
+files=$(
+  while read -r _ local_sha _ remote_sha; do
+    if is_zero "$local_sha"; then continue; fi
+    if is_zero "$remote_sha"; then
+      base=$(git merge-base "$local_sha" "refs/remotes/$remote/main" 2>/dev/null) || base=$empty
+    elif git cat-file -e "$remote_sha^{commit}" 2>/dev/null; then
+      base=$remote_sha
+    else
+      base=$empty
+    fi
+    git -c core.quotePath=false diff --name-only --no-renames "$base" "$local_sha"
+  done
+)
+
+# What they reach, docs aside: the workspace's manifests, .nvmrc, Prettier's
+# config and the workflows every part; the kit the contracts and both apps,
+# which run on it; the contracts both apps. No suite reads .docker/, which
+# CI's stack job checks
+shared='^(package\.json$|bun\.lock$|bunfig\.toml$|\.nvmrc$|\.prettierrc|\.github/)'
+touches() {
+  printf '%s\n' "$files" | grep -v '\.md$' | grep -qE "$1"
+}
+
+kit=
+contracts=
+backend=
+frontend=
+if touches "$shared|^packages/kit"; then kit=1; fi
+if touches "$shared|^packages/"; then contracts=1; fi
+if touches "$shared|^packages/|^backend/"; then backend=1; fi
+if touches "$shared|^packages/|^frontend/"; then frontend=1; fi
+[ -n "$kit$contracts$backend$frontend" ] || exit 0
+
+# Their names, from the flags above
+if ! sh scripts/testSuites.sh ${kit:+kit} ${contracts:+contracts} ${backend:+backend} ${frontend:+frontend}; then
+  echo "pre-push: fix it and push again (CI runs them too)."
+  exit 1
 fi

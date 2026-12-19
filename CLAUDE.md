@@ -19,11 +19,12 @@ The repository is also a seed. `shared`, `auth`, `user`, `audit` and `liveUpdate
 
 ```bash
 # Repo root
-bun install                  # everything; builds the kit and the contracts, installs the pre-commit hook (Prettier on the staged files of both apps and the contracts)
+bun install                  # everything; builds the kit and the contracts, installs the Git hooks. Pre-commit: Prettier on the staged files of both apps, the kit and the contracts. Pre-push: the full suites of what the push changes on the remote's branch, merges included (a kit change runs every suite, a contracts change its own and both apps'). Where the shell has no Bun, both run in a Podman container they build once (scripts/withBun.sh)
 bun run updates              # what has a newer version (npm, Docker images) and the known security problems, less what .github/dependabot.yml ignores (kit-eslint-config's kit-updates); the pre-push hook reminds of it once a week
 bun run contracts:watch          # rebuild the contracts while editing them (the apps import the build)
 bun run kit:build | bun run kit:test | bun run kit:typecheck   # the kit's packages (packages/README.md); a kit change goes with a changeset (bun run changeset)
-bun run build | bun run lint | bun run lint:check | bun run typecheck | bun run test   # all packages (lint: the contracts' Prettier too; typecheck: tsc over the kit and the backend, specs included, and ngc over the frontend's specs, for their templates too; CI then runs ng test with its own check off, `NG_BUILD_TYPE_CHECK=0`)
+bun run test                 # every suite with its coverage, at once (scripts/testSuites.sh [kit] [contracts] [backend] [frontend], which the pre-push hook runs too, and which you run itself where the shell has no Bun): a line per suite, the end of a failing one's output. Needs Postgres and the storage (below)
+bun run build | bun run lint | bun run lint:check | bun run typecheck   # all packages (lint: the contracts' Prettier too; typecheck: tsc over the kit and the backend, specs included, and ngc over the frontend's specs, for their templates too; CI then runs ng test with its own check off, `NG_BUILD_TYPE_CHECK=0`)
 
 # backend/ — tests need Postgres and SeaweedFS: docker compose -f ../.docker/docker-compose-dev.yml up postgres storage -d
 bun run test:migrate             # migrate the library-test database (bun run test:docker:up also resets and reseeds it)

@@ -100,7 +100,12 @@ cd frontend
 bun run test               # Vitest, requires 100% coverage
 bun run lint
 bun run lint:styles        # Stylelint
+
+# Every suite at once, from the repo root (the kit's and the contracts' too)
+bun run test
 ```
+
+The pre-push hook runs the suites of what a push changes, so it needs PostgreSQL and the storage running when that reaches the backend. Where the shell has no Bun, the hooks run in a Podman container they build the first time (`scripts/withBun.sh`).
 
 The backend suites run in parallel: before they start, each test worker gets its own copy of `library-test` (`library-test-1`, `library-test-2`…), so nothing else may be connected to `library-test` while they run (close pgAdmin's connection to it, for example). See each app's README for running a single suite or test.
 
