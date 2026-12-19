@@ -2,7 +2,12 @@ import { Component, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { provideRouter, Router } from "@angular/router";
 import { RouterTestingHarness } from "@angular/router/testing";
-import { Logger, LogLevel, type TextKey } from "@elvis8899/kit-angular";
+import {
+  ErrorNotifier,
+  Logger,
+  LogLevel,
+  type TextKey,
+} from "@elvis8899/kit-angular";
 import {
   blockStorage,
   createServiceFactory,
@@ -18,7 +23,7 @@ class BlankPage {}
 const { level } = Logger;
 
 describe("I18nService", () => {
-  const ptCore = { app: "Casa", users: "Usuários" };
+  const ptCore = { app: "Casa", users: "Usuários", notLoaded: "Recarregue" };
   const enCore = { app: "Home", users: "Users" };
   const loads = {
     ptPages: vi.fn(),
@@ -27,11 +32,14 @@ describe("I18nService", () => {
   };
   const schoolName = signal<string | null>(null);
 
+  const errorMessage = vi.fn();
+
   let spectator: SpectatorService<I18nService>;
   const createService = createServiceFactory({
     service: I18nService,
     providers: [
       provideTranslateService(),
+      { provide: ErrorNotifier, useValue: { errorMessage } },
       provideRouter([
         { path: "", component: BlankPage },
         {
@@ -53,6 +61,7 @@ describe("I18nService", () => {
         },
         fallback: "pt-BR",
         appTitle: "app" as TextKey,
+        notLoaded: "notLoaded" as TextKey,
         titles: () => ({ "@school": () => schoolName() }),
       }),
     ],
@@ -97,7 +106,10 @@ describe("I18nService", () => {
       localStorage.setItem("language", "en-US");
       spectator = createService();
       const { lang } = document.documentElement;
+      document.title = "The page's own";
       TestBed.tick();
+      // Not a key
+      expect(document.title).toBe("The page's own");
       expect(spectator.service.language).toBe("pt-BR");
       expect(document.documentElement.lang).toBe(lang);
       await spectator.service.ready;
@@ -155,15 +167,33 @@ describe("I18nService", () => {
       expect(saved()).toBe("eo");
     });
 
-    it("Should leave the language as it was when it can't load, and try again", async () => {
+    it("Should remember one that can't load, and say to reload the page", async () => {
       const i18n = await start();
-      const error = new Error("offline");
-      loads.enCore.mockRejectedValueOnce(error);
-      await expect(i18n.setLanguage("en-US")).rejects.toBe(error);
-      expect(i18n.language).toBe("pt-BR");
-      expect(saved()).toBeNull();
+      loads.enCore.mockRejectedValueOnce(new Error("offline"));
       await i18n.setLanguage("en-US");
-      expect(i18n.language).toBe("en-US");
+      expect(i18n.language).toBe("pt-BR");
+      expect(errorMessage).toHaveBeenCalledExactlyOnceWith("Recarregue");
+      // For the reloaded page
+      expect(saved()).toBe("en-US");
+    });
+
+    it("Should say nothing of one that can't load once another was picked", async () => {
+      const i18n = await start();
+      loads.enCore.mockRejectedValueOnce(new Error("offline"));
+      const failing = i18n.setLanguage("en-US");
+      await i18n.setLanguage("eo");
+      await failing;
+      expect(i18n.language).toBe("eo");
+      expect(saved()).toBe("eo");
+      expect(errorMessage).not.toHaveBeenCalled();
+    });
+
+    it("Should win over the first language, still loading", async () => {
+      localStorage.setItem("language", "en-US");
+      spectator = createService();
+      await spectator.service.setLanguage("eo");
+      await spectator.service.ready;
+      expect(spectator.service.language).toBe("eo");
     });
 
     it("Should still change the language when storage is blocked", async () => {
@@ -258,6 +288,7 @@ describe("I18nService with the languages alone", () => {
         texts: { en: { core: () => ({ app: "Home" }) } },
         fallback: "en",
         appTitle: "app" as TextKey,
+        notLoaded: "notLoaded" as TextKey,
       }),
     ],
   });

@@ -6,6 +6,8 @@ export const ptBR = {
   app: {
     name: "Biblioteca",
     home: "Página Inicial",
+    languageNotLoaded:
+      "Não foi possível carregar o idioma. Recarregue a página para usá-lo.",
   },
   nav: {
     users: "Usuários",

@@ -209,6 +209,7 @@ provideLanguages({
   },
   fallback: "pt-BR", // its core in the bundle
   appTitle: "app.home",
+  notLoaded: "app.languageNotLoaded", // "Reload the page to use this language"
 });
 
 // The app's config: the first page waits for the language
@@ -217,7 +218,7 @@ provideAppInitializer(() => inject(I18nService).ready);
 resolve: { texts: () => inject(I18nService).loadPages() },
 ```
 
-- `setLanguage(language)`: the nearest one the app has ("en-GB" takes "en-US"), remembered in this browser; the last one picked wins, however slowly its texts load. `language` is the one in use, `languages` those to choose from. A part that failed to load is asked for again next time, and a saved language that can't load leaves the app in its own.
+- `setLanguage(language)`: the nearest one the app has ("en-GB" takes "en-US"), remembered in this browser; the last one picked wins, however slowly its texts load. `language` is the one in use, `languages` those to choose from. When a language picked can't load (no connection, a new deploy), the app stays in the one it was in, remembers the choice and says `notLoaded` through the app's `ErrorNotifier`: a browser never asks again for a chunk that failed, until the page reloads. A saved language that can't load leaves the app in its own.
 - `<html lang>` and the tab's title follow it. The title is the open routes' (`data: { title: "users.title" }`), joined by " | ", or `appTitle`. One that isn't a text is named in `titles`: `titles: () => { const school = inject(SchoolService); return { "@school": () => school.name() }; }` gives a route with `title: "@school"` that name, following the signal, and `appTitle` while it's blank.
 
 ### Numbers

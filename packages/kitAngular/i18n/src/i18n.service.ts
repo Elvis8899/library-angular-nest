@@ -6,12 +6,14 @@ import {
   inject,
   Injectable,
   InjectionToken,
+  Injector,
   makeEnvironmentProviders,
 } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { ActivatedRoute, NavigationEnd, Router } from "@angular/router";
 import type { TextKey } from "@elvis8899/kit-angular";
 import {
+  ErrorNotifier,
   Logger,
   readPreferenceText,
   writePreference,
@@ -43,6 +45,9 @@ export interface LanguageOptions {
   fallback: string;
   /** The tab's title where a route has none: the app's name. */
   appTitle: TextKey;
+  /** Said when the texts of a language just picked don't load: that the page
+   * has to be reloaded to use it. In the language in use. */
+  notLoaded: TextKey;
   /**
    * The route titles (`data: { title }`) that aren't texts, each with what
    * it reads: `() => { const school = inject(School); return { "@school":
@@ -78,6 +83,7 @@ export class I18nService {
   private readonly _translate = inject(TranslateService);
   private readonly _router = inject(Router);
   private readonly _document = inject(DOCUMENT);
+  private readonly _injector = inject(Injector);
   private readonly _options = inject(LANGUAGE_OPTIONS);
   private readonly _titles = this._options.titles?.() ?? {};
 
@@ -115,7 +121,8 @@ export class I18nService {
 
   constructor() {
     effect(() => {
-      this._document.title = this._title();
+      // No key in the title while the first language loads
+      if (this._locale()) this._document.title = this._title();
     });
     effect(() => {
       const locale = this._locale();
@@ -130,10 +137,26 @@ export class I18nService {
 
   /** Uses a language once its texts are loaded, and remembers it in this
    * browser: the nearest the app has ("pt-PT" takes "pt-BR"), else the app's
-   * own. Rejected, the language as it was, when its texts can't load. */
+   * own. When its texts can't load the language stays as it was, the choice
+   * is remembered, and the person is told to reload the page (`notLoaded`),
+   * which alone has the browser ask again for a chunk that failed. */
   async setLanguage(language: string): Promise<void> {
     const nearest = this._nearest(language);
-    if (await this._use(nearest)) writePreference(languageKey, nearest);
+    const change = ++this._change;
+    try {
+      await this._load(nearest);
+      // Another was picked meanwhile
+      if (change !== this._change) return;
+      this._use(nearest);
+      writePreference(languageKey, nearest);
+    } catch (error) {
+      log.error(`The texts of ${nearest} didn't load`, error);
+      if (change !== this._change) return;
+      writePreference(languageKey, nearest);
+      this._injector
+        .get(ErrorNotifier)
+        .errorMessage(this._text(this._options.notLoaded));
+    }
   }
 
   /** Loads the pages' texts, in the language in use, once it's the one this
@@ -141,21 +164,25 @@ export class I18nService {
   async loadPages(): Promise<void> {
     this._pagesNeeded = true;
     await this.ready;
-    return this._load(this.language, "pages");
+    return this._loadPart(this.language, "pages");
   }
 
   private async _start(): Promise<void> {
     const { fallback } = this._options;
     const saved = readPreferenceText(languageKey);
     const first = saved ? this._nearest(saved) : fallback;
+    const change = ++this._change;
+    let language = first;
     try {
-      await this._use(first);
+      await this._load(first);
     } catch (error) {
       // A chunk that didn't come (no connection, a new deploy) doesn't keep
       // the app from opening; the choice stays for the next visit
       log.error(`The texts of ${first} didn't load`, error);
-      await this._use(fallback);
+      await this._load(fallback);
+      language = fallback;
     }
+    if (change === this._change) this._use(language);
   }
 
   private _nearest(language: string): string {
@@ -167,21 +194,23 @@ export class I18nService {
     );
   }
 
-  // Whether it's the one in use: not when another was picked meanwhile
-  private async _use(language: string): Promise<boolean> {
-    const change = ++this._change;
-    // Both at once; each merges into the language's texts
-    await Promise.all([
-      this._load(language, "core"),
-      this._pagesNeeded ? this._load(language, "pages") : undefined,
-    ]);
-    if (change !== this._change) return false;
+  private _use(language: string): void {
     log.debug(`Language set to ${language}`);
     this._translate.use(language);
-    return true;
   }
 
-  private _load(language: string, part: keyof LanguageTexts): Promise<void> {
+  private async _load(language: string): Promise<void> {
+    // Both at once; each merges into the language's texts
+    await Promise.all([
+      this._loadPart(language, "core"),
+      this._pagesNeeded ? this._loadPart(language, "pages") : undefined,
+    ]);
+  }
+
+  private _loadPart(
+    language: string,
+    part: keyof LanguageTexts,
+  ): Promise<void> {
     const key = `${language}/${part}`;
     const load = async () => {
       const texts = await this._options.texts[language][part]?.();
@@ -190,7 +219,8 @@ export class I18nService {
     const loading =
       this._loads.get(key) ??
       load().catch((error: unknown) => {
-        // Asked for again next time
+        // Asked for again next time, for texts a request brings: a chunk's
+        // `import()` fails until the page reloads
         this._loads.delete(key);
         throw error;
       });

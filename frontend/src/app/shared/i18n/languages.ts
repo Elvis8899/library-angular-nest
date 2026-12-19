@@ -27,4 +27,5 @@ export const languages = provideLanguages({
   },
   fallback: environment.defaultLanguage,
   appTitle: t("app.home"),
+  notLoaded: t("app.languageNotLoaded"),
 });

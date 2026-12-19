@@ -5,6 +5,8 @@ export const enUS: CoreTranslations = {
   app: {
     name: "Library",
     home: "Home",
+    languageNotLoaded:
+      "The language could not be loaded. Reload the page to use it.",
   },
   nav: {
     users: "Users",
