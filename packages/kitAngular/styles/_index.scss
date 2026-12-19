@@ -61,6 +61,15 @@
   mask-image: none;
 }
 
+// A message with an action waits for the person (successWithAction), so on a
+// phone it stands above a screen's .save-row, the app's, which stays at the
+// bottom too: a tap meant for one never lands on the other
+@media (width < 768px) {
+  body:has(.save-row) .notification-action {
+    margin-bottom: var(--save-row-height, 72px);
+  }
+}
+
 // A plain table of figures (app-report-table's): <table class="data-table">,
 // numbers in <td class="num">. A box of its own, with a header band
 .data-table {

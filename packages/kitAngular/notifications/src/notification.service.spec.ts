@@ -59,6 +59,32 @@ describe("NotificationService", () => {
     expect(snackBar()?.querySelector("button")).toBeNull();
   });
 
+  it("Should show a success with its action, and tell once it's picked", () => {
+    // Arrange
+    const picked = vi.fn();
+    const open = vi.spyOn(spectator.inject(MatSnackBar), "open");
+    // Act
+    const message = spectator.service.successWithAction(
+      key("created"),
+      key("update.reload"),
+      { name: "Ana" },
+    );
+    // Assert: nothing shows until someone waits for it
+    expect(open).not.toHaveBeenCalled();
+    // Act
+    message.subscribe(picked);
+    // Assert: no time of its own to close
+    expect(snackBar()?.textContent).toContain("Ana created");
+    expect(snackBar()?.classList).toContain("notification-success");
+    expect(snackBar()?.classList).toContain("notification-action");
+    expect(open.mock.calls[0][2]).not.toHaveProperty("duration");
+    expect(picked).not.toHaveBeenCalled();
+    // Act
+    snackBar()!.querySelector("button")!.click();
+    // Assert
+    expect(picked).toHaveBeenCalledOnce();
+  });
+
   it("Should show an error by key, with a close button", () => {
     // Act
     spectator.service.error(key("unknown"));
@@ -280,6 +306,24 @@ describe("NotificationService persistent messages", () => {
       },
     );
 
+    it("Should leave as much time to reach a success's action", () => {
+      // Arrange
+      spectator.service
+        .successWithAction(key("created"), key("open"))
+        .subscribe();
+      const closed = closedFlag();
+      // Act
+      vi.advanceTimersByTime(60_000);
+      document.dispatchEvent(new Event("keydown"));
+      vi.advanceTimersByTime(7999);
+      // Assert
+      expect(closed.value).toBe(false);
+      // Act
+      vi.advanceTimersByTime(1);
+      // Assert
+      expect(closed.value).toBe(true);
+    });
+
     it("Should stop counting once it's closed or replaced", () => {
       // Arrange
       spectator.service.errorMessage("Error");
@@ -291,6 +335,19 @@ describe("NotificationService persistent messages", () => {
       // Assert: dismissed once, by the new message
       expect(dismiss).toHaveBeenCalledTimes(1);
     });
+  });
+
+  it("Should return after a success with an action nobody waits for any longer", () => {
+    // Arrange
+    spectator.service.persistent(...updateKeys);
+    const waiting = spectator.service
+      .successWithAction(key("created"), key("open"))
+      .subscribe();
+    expect(showing()).toBe("created");
+    // Act
+    waiting.unsubscribe();
+    // Assert
+    expect(showing()).toBe("update.available");
   });
 
   it("Should not return once its action was picked", () => {
@@ -338,6 +395,19 @@ describe("NotificationService before the snackbar loads", () => {
     expect(snackBar.current?.message).toBe("update.available");
   });
 
+  it("Should not show a success with an action nobody waits for by then", async () => {
+    // Arrange
+    const { service } = createService();
+    // Act
+    service
+      .successWithAction(key("created"), key("open"))
+      .subscribe()
+      .unsubscribe();
+    await service.ready;
+    // Assert
+    expect(snackBar.opened).toEqual([]);
+  });
+
   it("Should show nothing once the app is gone", async () => {
     // Arrange
     const spectator = createService();
@@ -381,6 +451,12 @@ describe("NotificationService whose snackbar doesn't load", () => {
     // Assert
     expect(log).toHaveBeenCalledOnce();
     expect(status()?.textContent).toContain("update.available");
+    // Act
+    service.successWithAction(key("created"), key("open")).subscribe();
+    // Assert
+    expect(
+      status()?.querySelector(".notification-success.notification-action"),
+    ).not.toBeNull();
     // Act
     service.errorMessage("Not saved");
     // Assert

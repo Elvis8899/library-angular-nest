@@ -20,12 +20,12 @@ export interface MessageConfig {
   politeness: "polite" | "assertive";
   /** In ms; without it, it stays. */
   duration?: number;
-  panelClass?: string;
+  panelClass?: string[];
 }
 
 const boxStyle = `position: fixed; inset: auto 0 16px; z-index: 2000;
   box-sizing: border-box; width: fit-content; max-width: min(600px, calc(100vw - 32px));
-  margin: 0 auto; padding: 4px 8px 4px 16px; border: 0; border-radius: 4px;
+  margin-inline: auto; padding: 4px 8px 4px 16px; border: 0; border-radius: 4px;
   display: flex; align-items: center; gap: 8px;
   font: var(--mat-sys-body-medium, 14px/20px sans-serif);
   box-shadow: 0 3px 8px rgb(0 0 0 / 40%);`;
@@ -67,7 +67,7 @@ export const plainMessageBar = (
       const dismissed = new Subject<void>();
       const picked = new Subject<void>();
       const box = document.createElement("div");
-      box.className = panelClass ?? "";
+      box.className = panelClass?.join(" ") ?? "";
       box.style.cssText = boxStyle + colors[politeness];
       const text = document.createElement("span");
       text.style.cssText = "flex: 1; padding: 10px 8px 10px 0;";

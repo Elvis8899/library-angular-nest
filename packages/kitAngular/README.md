@@ -241,9 +241,10 @@ A day or a moment in text built in TypeScript (a sheet, a file's heading) is wri
 `NotificationService` (`@elvis8899/kit-angular/notifications`) shows short messages in a Material snackbar, one at a time. `provideNotifications()`, in the app's config and its specs' setup, makes it where the kit's saves and loads show theirs (`Notifier`, `ErrorNotifier`).
 
 - `success(key, params?)` goes by itself after 4 seconds. `error(key, params?)` and `errorMessage(text)` (the API's, already translated) stay until the person touches, clicks or types something, and 8 seconds more, or until they close it: an error that came while they looked away waits for them.
+- `successWithAction(key, action, params?)` ("Saved": "See it") stays as an error does, so there's time to reach its button. It shows when subscribed to, emits once, when the action is picked, and closes when unsubscribed from: `.pipe(takeUntilDestroyed(this._destroyRef))` takes it away with the screen that offers it. On a phone it stands clear of a screen's `.save-row` (the app's class for a save bar that stays at the bottom), with the [styles](#styles).
 - `persistent(key, action)` ("A new version is available": "Update") stays until its action is picked, which it emits once. Other messages show over it, and it comes back after them.
 
-The snackbar loads as the service starts, in a chunk of its own (15 kB), and the newest message asked for before then shows once it has. When it can't load (no connection, a new deploy), a plain bar of the kit's shows the messages in its place, with their button and read by a screen reader, until the page reloads: a browser never asks again for a chunk that failed. A spec that reads the snackbar awaits `ready` first. Errors have the class `notification-error` and the rest `notification-success`, for the app's theme to colour.
+The snackbar loads as the service starts, in a chunk of its own (15 kB), and the newest message asked for before then shows once it has. When it can't load (no connection, a new deploy), a plain bar of the kit's shows the messages in its place, with their button and read by a screen reader, until the page reloads: a browser never asks again for a chunk that failed. A spec that reads the snackbar awaits `ready` first. Errors have the class `notification-error`, successes `notification-success` and those with an action `notification-action` too, for the app's theme to colour.
 
 ## Files and printing
 
@@ -453,18 +454,19 @@ A code change of a form by a click (a line removed) marks it as dirty, or the di
 
 The pieces take their colours, shapes and fonts from Material's system variables (`--mat-sys-*`), which the app's theme sets, and these of the app's own, each with a fallback:
 
-| Variable                               | Where                                  | Without it                           |
-| -------------------------------------- | -------------------------------------- | ------------------------------------ |
-| `--space-1` … `--space-5`              | Padding and gaps                       | 4, 8, 16, 24 and 32px                |
-| `--card-background`                    | A table's and a form card's background | `--mat-sys-surface-container-lowest` |
-| `--table-border`                       | A table's border                       | `--mat-sys-outline-variant`          |
-| `--table-header-background`            | A report table's header and totals     | `--mat-sys-surface-container`        |
-| `--table-hover`                        | The row under the pointer              | 5% of `--mat-sys-on-surface`         |
-| `--table-end-space`                    | Under a report table                   | 3px                                  |
-| `--row-height`, `--row-height-compact` | A report table's rows                  | 48px, 32px                           |
-| `--cell-padding`                       | A report table's cells                 | 4px 12px                             |
+| Variable                               | Where                                                               | Without it                           |
+| -------------------------------------- | ------------------------------------------------------------------- | ------------------------------------ |
+| `--space-1` … `--space-5`              | Padding and gaps                                                    | 4, 8, 16, 24 and 32px                |
+| `--card-background`                    | A table's and a form card's background                              | `--mat-sys-surface-container-lowest` |
+| `--table-border`                       | A table's border                                                    | `--mat-sys-outline-variant`          |
+| `--table-header-background`            | A report table's header and totals                                  | `--mat-sys-surface-container`        |
+| `--table-hover`                        | The row under the pointer                                           | 5% of `--mat-sys-on-surface`         |
+| `--table-end-space`                    | Under a report table                                                | 3px                                  |
+| `--row-height`, `--row-height-compact` | A report table's rows                                               | 48px, 32px                           |
+| `--save-row-height`                    | How far above a phone's `.save-row` a message with an action stands | 72px                                 |
+| `--cell-padding`                       | A report table's cells                                              | 4px 12px                             |
 
-A few class names are the app's to style, and nothing is missing without them: `has-hint` (an element with `appHint`), `message` (what `*appLoaded` says).
+A few class names are the app's to style, and nothing is missing without them: `save-row` (a save bar at the bottom of a phone), `has-hint` (an element with `appHint`), `message` (what `*appLoaded` says).
 
 ## Development
 

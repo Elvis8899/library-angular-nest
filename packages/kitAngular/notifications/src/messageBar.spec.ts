@@ -32,7 +32,10 @@ describe("plainMessageBar", () => {
       .afterDismissed()
       .subscribe(dismissed);
     // Act
-    bar.open("Failed", "Close", { politeness: "assertive", panelClass: "bad" });
+    bar.open("Failed", "Close", {
+      politeness: "assertive",
+      panelClass: ["bad"],
+    });
     // Assert
     expect(region("status").textContent).toBe("");
     expect(region("alert").querySelector(".bad")).not.toBeNull();

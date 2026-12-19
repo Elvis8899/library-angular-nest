@@ -14,12 +14,12 @@ import { TranslateService } from "@ngx-translate/core";
 import {
   fromEvent,
   merge,
+  Observable,
   Subject,
   switchMap,
   take,
   takeUntil,
   timer,
-  type Observable,
 } from "rxjs";
 import {
   plainMessageBar,
@@ -32,8 +32,9 @@ import { SNACK_BAR_CHUNK } from "./snackBarChunk";
 const log = new Logger("NotificationService");
 
 const successDuration = 4000;
-// Counted from the person's next touch, click or key, so an error that came
-// while they looked away still waits for them
+// Counted from the person's next touch, click or key, so an error, or a
+// success with an action, that came while they looked away still waits for
+// them
 const errorDuration = 8000;
 
 interface PersistentMessage {
@@ -77,8 +78,35 @@ export class NotificationService extends Notifier {
     this._open(this._text(key, params), undefined, {
       duration: successDuration,
       politeness: "polite",
-      panelClass: "notification-success",
+      panelClass: ["notification-success"],
     });
+  }
+
+  /**
+   * A success with what may come next ("Saved": "See it"). It stays as an
+   * error does, so there's time to reach its button. Shows when subscribed
+   * to, emits once, when the action is picked, and closes when unsubscribed
+   * from (the screen that offers it left).
+   */
+  successWithAction(
+    key: TextKey,
+    action: TextKey,
+    params?: TextParams,
+  ): Observable<void> {
+    return new Observable((subscriber) =>
+      this._open(
+        this._text(key, params),
+        this._text(action),
+        {
+          politeness: "polite",
+          panelClass: ["notification-success", "notification-action"],
+        },
+        (ref) => {
+          this._closeOnceSeen(ref);
+          ref.onAction().subscribe(subscriber);
+        },
+      ),
+    );
   }
 
   error(key: TextKey, params?: TextParams): void {
@@ -91,23 +119,28 @@ export class NotificationService extends Notifier {
     this._open(
       message,
       this._text(this._texts.close),
-      { politeness: "assertive", panelClass: "notification-error" },
+      { politeness: "assertive", panelClass: ["notification-error"] },
       (ref) => {
-        // Captured, so a handler that stops the event doesn't hide it
-        merge(
-          fromEvent(this._document, "pointerdown", { capture: true }),
-          fromEvent(this._document, "keydown", { capture: true }),
-        )
-          .pipe(
-            take(1),
-            switchMap(() => timer(errorDuration)),
-            takeUntil(ref.afterDismissed()),
-          )
-          .subscribe(() => {
-            ref.dismiss();
-          });
+        this._closeOnceSeen(ref);
       },
     );
+  }
+
+  // Closes it a while after the person does something
+  private _closeOnceSeen(ref: Message): void {
+    // Captured, so a handler that stops the event doesn't hide it
+    merge(
+      fromEvent(this._document, "pointerdown", { capture: true }),
+      fromEvent(this._document, "keydown", { capture: true }),
+    )
+      .pipe(
+        take(1),
+        switchMap(() => timer(errorDuration)),
+        takeUntil(ref.afterDismissed()),
+      )
+      .subscribe(() => {
+        ref.dismiss();
+      });
   }
 
   /**
@@ -138,37 +171,44 @@ export class NotificationService extends Notifier {
     );
   }
 
+  // Answers what closes it, shown yet or not
   private _open(
     message: string,
     action: string | undefined,
     config: MessageConfig,
     opened?: (ref: Message) => void,
-  ): void {
+  ): () => void {
     const id = ++this._lastId;
     this._showing = true;
-    const show = (bar: MessageBar) => {
-      const ref = bar.open(message, action, config);
-      ref.afterDismissed().subscribe(() => {
-        // Replaced by a newer message, which brings the persistent one back
-        // when it closes
-        if (id !== this._lastId) return;
-        this._showing = false;
-        // Material dismisses its snackbars when the injector goes (a test's
-        // teardown), and couldn't open another
-        if (this._persistent && !this._destroyRef.destroyed)
-          this._showPersistent(this._persistent);
-      });
-      opened?.(ref);
+    let shown: Message | undefined;
+    let closed = false;
+    const onClosed = () => {
+      closed = true;
+      // Replaced by a newer message, which brings the persistent one back
+      // when it closes
+      if (id !== this._lastId) return;
+      this._showing = false;
+      // Material dismisses its snackbars when the injector goes (a test's
+      // teardown), and couldn't open another
+      if (this._persistent && !this._destroyRef.destroyed)
+        this._showPersistent(this._persistent);
     };
-    if (this._bar) {
-      show(this._bar);
-      return;
-    }
-    void this.ready.then(() => {
-      // A newer message came while the snackbar loaded: it shows instead.
-      // With no bar the app is gone
-      if (id === this._lastId && this._bar) show(this._bar);
-    });
+    const show = (bar: MessageBar) => {
+      shown = bar.open(message, action, config);
+      shown.afterDismissed().subscribe(onClosed);
+      opened?.(shown);
+    };
+    if (this._bar) show(this._bar);
+    else
+      void this.ready.then(() => {
+        // A newer message came while the snackbar loaded: it shows instead.
+        // With no bar the app is gone
+        if (id === this._lastId && !closed && this._bar) show(this._bar);
+      });
+    return () => {
+      if (shown) shown.dismiss();
+      else onClosed();
+    };
   }
 
   private async _load(): Promise<void> {
