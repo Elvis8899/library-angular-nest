@@ -1,5 +1,21 @@
 # @elvis8899/kit-server
 
+## 0.7.0
+
+### Minor Changes
+
+- 4910720: Files an API makes (the README's "CSV and PDF"):
+
+  - `csvFile(rows)` and `csvDay(day)`: a CSV that Excel in Portuguese opens as it is. What people typed never runs as a formula in it;
+  - `@elvis8899/kit-server/pdf`, with the optional peer `pdfmake` (`^0.3.15`, and `@types/pdfmake` for its types): `PdfRenderer`, a document's definition as a PDF's bytes, which reads nothing but its fonts.
+
+### Patch Changes
+
+- 0123015: - `serveApi({ secretPages: ["/invites/:token"] })` names the app's pages whose address holds a secret: the request log hides their parameters in `Referer`, however short. Without it, as before, only segments of 16 characters or more are;
+  - `@elvis8899/kit-server/audit` exports `auditEntryOf`, what a command's entry is made of, and its `AuditedCommand`;
+  - the README's `ClaimCheck` example compiles: a header may be a list.
+- @elvis8899/kit-routes@0.7.0
+
 ## 0.6.1
 
 ### Patch Changes

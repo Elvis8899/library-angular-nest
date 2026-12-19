@@ -1,5 +1,39 @@
 # @elvis8899/kit-angular-testing
 
+## 0.7.0
+
+### Minor Changes
+
+- c8a60da: Charts, in an entry of their own, `@elvis8899/kit-angular/charts` (the README's "Charts"): `app-chart`, `ChartData`, `chartSheet`, `loadCharts`, and `CHART_PALETTE` for an app's own colours. ECharts is an optional peer (`echarts`, `^6.1.0`) that an app that imports the entry installs, and it loads with the first chart shown. A screen reader gets the figures as a table, which is also what's shown when ECharts can't load. Printed, a chart is drawn anew in the light colours, its series named.
+
+  - `KitTexts.chart` (`pickOne`, `category`, `notes`) is optional: an app with no charts changes nothing;
+  - `BrowserLogin.accountId` is a signal of the login's account, which the series chosen are remembered by;
+  - kit-angular-testing: `chartTesting`, in an entry of its own, `@elvis8899/kit-angular-testing/charts`.
+
+- 1d4a553: Saving, printing and Excel files, two new entries that nothing in the first bundle needs (the README's "Files and printing"):
+
+  - `@elvis8899/kit-angular/files`: `saveFile`, `openFile`, `printDocument`, `drawnPrintDocument`, `printAs`, `escapeHtml`. No peer of its own;
+  - `@elvis8899/kit-angular/xlsx`, with the optional peer `fflate` (`^0.8.2`), which an app that imports it installs: `saveSheets`, `sheetOf`, `dayCell`, `momentCell`, `writeXlsx`, `readXlsx`. What starts with `=`, `+`, `-` or `@` stays text;
+  - `/i18n`: `dayFormat` and `momentFormat`, the `date` pipe's days and moments for text built in TypeScript;
+  - kit-angular-testing: `catchSavedFiles`, the files a spec's screens saved.
+
+### Patch Changes
+
+- Updated dependencies [50ba7e3]
+- Updated dependencies [8b1e43b]
+- Updated dependencies [c8a60da]
+- Updated dependencies [1d4a553]
+- Updated dependencies [837dcfe]
+- Updated dependencies [0ff4e4f]
+- Updated dependencies [bacbf3a]
+- Updated dependencies [0ff4e4f]
+- Updated dependencies [9ce8d08]
+- Updated dependencies [ba7dc69]
+- Updated dependencies [2449c23]
+- Updated dependencies [a08622b]
+  - @elvis8899/kit-angular@0.7.0
+  - @elvis8899/kit-routes@0.7.0
+
 ## 0.6.1
 
 No changes in this release.

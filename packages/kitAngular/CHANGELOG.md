@@ -1,5 +1,45 @@
 # @elvis8899/kit-angular
 
+## 0.7.0
+
+### Minor Changes
+
+- c8a60da: Charts, in an entry of their own, `@elvis8899/kit-angular/charts` (the README's "Charts"): `app-chart`, `ChartData`, `chartSheet`, `loadCharts`, and `CHART_PALETTE` for an app's own colours. ECharts is an optional peer (`echarts`, `^6.1.0`) that an app that imports the entry installs, and it loads with the first chart shown. A screen reader gets the figures as a table, which is also what's shown when ECharts can't load. Printed, a chart is drawn anew in the light colours, its series named.
+
+  - `KitTexts.chart` (`pickOne`, `category`, `notes`) is optional: an app with no charts changes nothing;
+  - `BrowserLogin.accountId` is a signal of the login's account, which the series chosen are remembered by;
+  - kit-angular-testing: `chartTesting`, in an entry of its own, `@elvis8899/kit-angular-testing/charts`.
+
+- 1d4a553: Saving, printing and Excel files, two new entries that nothing in the first bundle needs (the README's "Files and printing"):
+
+  - `@elvis8899/kit-angular/files`: `saveFile`, `openFile`, `printDocument`, `drawnPrintDocument`, `printAs`, `escapeHtml`. No peer of its own;
+  - `@elvis8899/kit-angular/xlsx`, with the optional peer `fflate` (`^0.8.2`), which an app that imports it installs: `saveSheets`, `sheetOf`, `dayCell`, `momentCell`, `writeXlsx`, `readXlsx`. What starts with `=`, `+`, `-` or `@` stays text;
+  - `/i18n`: `dayFormat` and `momentFormat`, the `date` pipe's days and moments for text built in TypeScript;
+  - kit-angular-testing: `catchSavedFiles`, the files a spec's screens saved.
+
+- 0ff4e4f: The app's language is the kit's: `I18nService` and `provideLanguages({ texts, fallback, appTitle, notLoaded, titles })`, in `/i18n` (the README's "Languages"). It loads each language's texts before using it, in two parts, remembers the choice, and keeps `<html lang>` and the tab's title.
+
+  An app that deletes its own service: gives the languages' loaders to `provideLanguages`, in its config and its specs' setup, and imports this one in its place. `languages` is an array where `supportedLanguages` was a signal, and there's no `init`, `setTitle` nor `setLanguage("")`. The language is saved only once the person picks one. `notLoaded` is a text of the app's: what's said when a language picked can't load ("Reload the page to use this language"), where `setLanguage` was rejected.
+
+- 0ff4e4f: The messages at the bottom of the screen are the kit's: `NotificationService`, in an entry of its own, `@elvis8899/kit-angular/notifications`, and `provideNotifications()` in place of the two lines that gave the app's own as `Notifier` and `ErrorNotifier`. Material's snackbar loads by itself, outside the first bundle, and where it can't a plain bar shows the messages in its place; an error waits for the person's next touch, click or key and then 8 seconds; a persistent message comes back after the others.
+
+  An app that deletes its own service imports this one in its place: `success`, `error`, `errorMessage`, `persistent` and `ready` are as they were. A spec that reads the snackbar awaits `ready`.
+
+### Patch Changes
+
+- 50ba7e3: In Safari before 26.2, Back over a changed dialog or page stays at its address: `provideUnsavedChanges` held it, but the address kept the previous page's.
+- 8b1e43b: `BusyDirective` (`button[appBusy]`) is an entry of its own, `@elvis8899/kit-angular/busy`, still exported by `/material`. A dialog or a page in the first bundle imports it from there, and the menus, hints and progress bar of `/material` stay out of it. An app that kept its own copy for that deletes it.
+- 837dcfe: `BrowserLogin` takes `homePage`, where it loads the app anew instead of the page that logs out: "/" when left out. An app whose "/" isn't the first page of who's logged in gives its own (`super({ …, homePage: "/home" })`).
+- bacbf3a: `BrowserLogin` never loads the app anew at the page that logs out. A tab there, logging out while another person logged in on another tab, loaded `/logout` again with that person's login and logged them out. It now opens the app's first page instead. An app whose page has another address gives it as `logoutPage` ("/logout" when left out); one whose own `LOAD_APP` did this deletes it.
+
+  The page itself should go to the login in its own place in the history (`replaceUrl: true`), and nowhere when `end()` answers false.
+
+- 9ce8d08: `/dialogs` exports `OpenDialogs`, what `provideUnsavedChanges` knows of the open dialogs and layers, for what leaves the screen by the app's own doing (a notification tapped): `isChanged(ref)`, `isSaving(ref)` and `closeLayer()`, which closes the app's `layers` too.
+- ba7dc69: `KitTexts.searchSelect` is optional: an app without `app-search-select` and `app-person-select` leaves it out. They throw without it.
+- 2449c23: The search of `app-search-select` and `app-person-select` has 16 px letters on a touch screen, so an iPhone no longer zooms in on it.
+- a08622b: `provideUnsavedChanges` is in an entry of its own too, `@elvis8899/kit-angular/unsaved-changes`, which loads the question and Material's dialog after the first page. Until they load, and in a tab where they can't, the browser's own `confirm()` asks in the same words. An app whose first bundle opens no dialog imports it from there and adopts it for 1 kB instead of 180; `/dialogs`' stays as it is, for the others and for what reads `MAT_DIALOG_DEFAULT_OPTIONS`.
+- @elvis8899/kit-routes@0.7.0
+
 ## 0.6.1
 
 ### Patch Changes
