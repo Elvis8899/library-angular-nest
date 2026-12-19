@@ -18,6 +18,14 @@ on:
 permissions:
   contents: read
 
+# A pull request's new push cancels its older run, Dependabot's rebases
+# included. Each of main's runs, by hand or pushed, has a group of its own
+# (one group would keep a single waiting run, dropping a commit's between two
+# quick pushes), so nothing cancels or drops one
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('ci-{0}', github.ref) || format('ci-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   # On main, pending changesets (.changeset/*.md) are released: this job
   # applies them (changeset version: versions, changelogs, bun.lock)
@@ -252,8 +260,11 @@ jobs:
     needs: [version, backend, frontend]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    # One release at a time
-    concurrency: release
+    # One release at a time, the others waiting their turn: by default a
+    # group keeps one waiting job and cancels it when another comes
+    concurrency:
+      group: release
+      queue: max
     permissions:
       contents: write
       # The OIDC identity npm trusts, which also signs the provenance
@@ -293,8 +304,10 @@ jobs:
     # its own
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    # One push to the branch at a time
-    concurrency: badges
+    # One push to the branch at a time, all of them in turn
+    concurrency:
+      group: badges
+      queue: max
     permissions:
       contents: write
 
@@ -376,11 +389,12 @@ jobs:
             frontend/dist/frontend/browser
           docker push "$image:$GITHUB_SHA"
 
-  # Starts deploying the tested commit, its API's images and the stack's files checked, and ends once the server has taken it:
-  # the server's deploy hook (make serverHook) runs make dockerDeploy in the
-  # background, one at a time, queueing a newer commit behind the running
-  # one. How it ended is at /hooks/deploy/status and in .docker/deploy.log.
-  # Skipped until the repository's DEPLOY_URL variable is set
+  # Starts deploying the tested commit, its API's images and the stack's files
+  # checked, and ends once the server has taken it: the server's deploy hook
+  # (make serverHook) runs make dockerDeploy in the background, one at a time,
+  # queueing a newer commit behind the running one. How it ended is at
+  # /hooks/deploy/status and in .docker/deploy.log. Skipped until the
+  # repository's DEPLOY_URL variable is set
   deploy:
     needs: [frontend-image, api-image, stack]
     if: vars.DEPLOY_URL != ''
