@@ -1,3 +1,4 @@
+import { realpathSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, sep } from "node:path";
 import pdfmake from "pdfmake";
@@ -9,11 +10,22 @@ export type PdfDocument = TDocumentDefinitions;
 
 // The fonts pdfmake ships (Roboto, with its italics), read from its folder
 const fontFolder =
-  join(
-    dirname(createRequire(import.meta.url).resolve("pdfmake/package.json")),
-    "fonts",
-    "Roboto",
+  realpathSync(
+    join(
+      dirname(createRequire(import.meta.url).resolve("pdfmake/package.json")),
+      "fonts",
+      "Roboto",
+    ),
   ) + sep;
+
+// By the file it really is: through no `..` and no link
+const isFont = (path: string): boolean => {
+  try {
+    return realpathSync(path).startsWith(fontFolder);
+  } catch {
+    return false;
+  }
+};
 
 pdfmake.setFonts({
   Roboto: {
@@ -23,7 +35,7 @@ pdfmake.setFonts({
     bolditalics: `${fontFolder}Roboto-MediumItalic.ttf`,
   },
 });
-pdfmake.setLocalAccessPolicy((path) => path.startsWith(fontFolder));
+pdfmake.setLocalAccessPolicy(isFont);
 pdfmake.setUrlAccessPolicy(() => false);
 
 /**

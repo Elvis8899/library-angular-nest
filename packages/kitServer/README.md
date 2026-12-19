@@ -150,7 +150,7 @@ Domain errors register their codes when their classes load: a route listing a co
 - where nothing names a path's parts, its long opaque segments (16 characters or more with a digit or a capital), so a record's UUID too: the page in `Referer`, which may be the one a link with a token opened, and a path no route matches;
 - the cookies an answer sets (with `createAppLog`).
 
-`serveApi({ secretNames: ["pin"] })` adds names of the app's own; nothing takes one away. A route's secret named otherwise (`:code`) needs its name there. `secretPages: ["/invites/:token"]` names the app's pages whose address holds a secret: every parameter of theirs is hidden in `Referer`, however short, where without it only the long ones are. The routes, the checks and the use cases read the request as it came. What a use case logs of its input is its `logged`'s.
+`serveApi({ secretNames: ["pin"] })` adds names of the app's own; nothing takes one away. A route's secret named otherwise (`:code`) needs its name there. `secretPages: ["/invites/:token"]` names the app's pages whose address holds a secret: every parameter of theirs is hidden in `Referer`, however short, where without it only the long ones are. Each is the page's whole path as the address shows it, with the prefix of an app served under one (`/app/invites/:token`). The routes, the checks and the use cases read the request as it came. What a use case logs of its input is its `logged`'s.
 
 `createAppLog({ name, level, pretty })` writes JSON lines with the app's `name` and the time in ISO, or with `pretty` one readable line each through `pino-pretty`, which the app installs; a spec reads them from its own `stream`.
 
@@ -321,7 +321,7 @@ factory(FileStorage, [], () => new S3FileStorage(s3BucketOf(s3Settings(process.e
 
 `csvFile(rows)` writes rows as the CSV Excel in Portuguese opens as it is: semicolons, decimals after a comma, marked as UTF-8. A cell is text, a number, `{ value, decimals: 2 }` for an amount, or null; `csvDay(day)` writes a day as 13/11/2026. Text that would run as a formula once opened (`=`, `+`, `-` or `@` first, full-width ones too, a tab or a line break) starts with a `'`; phones, one or several in a cell, and a signed number stay as they were typed.
 
-`@elvis8899/kit-server/pdf` has `PdfRenderer`, a provider whose `render(document)` gives a PDF's bytes (a `TaskEither`) from pdfmake's definition (`PdfDocument`), in the Roboto pdfmake ships. `pdfmake` is an optional peer: the app that imports the entry installs it. Whatever a document was made from, it reads only its fonts from the disk and nothing from the network, so a logo comes in as a data URL. The documents' layouts are the app's.
+`@elvis8899/kit-server/pdf` has `PdfRenderer`, a provider whose `render(document)` gives a PDF's bytes (a `TaskEither`) from pdfmake's definition (`PdfDocument`), in the Roboto pdfmake ships. `pdfmake` is an optional peer: the app that imports the entry installs it, and `@types/pdfmake` with it, without which `PdfDocument` is `any` and nothing checks a document. Whatever a document was made from, it reads only its fonts from the disk and nothing from the network, so a logo comes in as a data URL. The documents' layouts are the app's.
 
 ## Metrics
 
@@ -482,7 +482,7 @@ Run the e2e specs, read `sort -u extraFields.txt`, then for each field either le
 - **Peers**, which the app installs and configures itself, one copy shared with the kit: `fastify`, `zod`, `fp-ts` (the app writes its pipelines with the same types), `pino` and `pino-http` (`createAppLog` builds the app's log on them), `@fastify/request-context` (registered by `serveApi`, read by the app).
 - **Dependencies**, the plugins `serveApi` registers itself: `@fastify/helmet`, `@fastify/multipart`, `@fastify/rate-limit`, `@fastify/swagger`, `@fastify/swagger-ui`; `jsonwebtoken`, the sessions' (their options are the kit's own types); and `@elvis8899/kit-routes`, at the kit's version.
 - `@types/node`, for the types of `Buffer` and `node:http`'s `Server`.
-- **Optional peers**, installed only by an app that uses their entry: `@aws-sdk/client-s3` for `/storage/s3`, `prom-client` for `/metrics`, `pdfmake` for `/pdf`.
+- **Optional peers**, installed only by an app that uses their entry: `@aws-sdk/client-s3` for `/storage/s3`, `prom-client` for `/metrics`, `pdfmake` (and `@types/pdfmake`) for `/pdf`.
 - No Prisma: `/prisma` reads the shapes of Prisma's client and errors (Prisma 7 and its pg adapter), so an app on another database installs nothing for it.
 
 ## Development

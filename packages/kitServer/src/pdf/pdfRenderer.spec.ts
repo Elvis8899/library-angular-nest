@@ -1,6 +1,7 @@
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 import { E } from "../application/monads.js";
 import { PdfRenderer } from "./index.js";
@@ -27,7 +28,16 @@ describe("PdfRenderer", () => {
     const file = join(folder, "pixel.png");
     writeFileSync(file, Buffer.from(pixel, "base64"));
 
+    const fonts = join(
+      dirname(createRequire(import.meta.url).resolve("pdfmake/package.json")),
+      "fonts",
+      "Roboto",
+    );
+    const around = `${fonts}/${relative(fonts, file)}`;
+
     const local = await render({ content: [{ image: file }] })();
+    const through = await render({ content: [{ image: around }] })();
+    const missing = await render({ content: [{ image: `${file}x` }] })();
     const remote = await render({
       content: [{ image: "logo" }],
       images: { logo: "http://127.0.0.1:1/logo.png" },
@@ -35,6 +45,8 @@ describe("PdfRenderer", () => {
     rmSync(folder, { recursive: true });
 
     expect(E.isLeft(local) && local.left.message).toMatch(/access|denied/i);
+    expect(E.isLeft(through) && through.left.message).toMatch(/access|denied/i);
+    expect(E.isLeft(missing)).toBe(true);
     expect(E.isLeft(remote) && remote.left.message).toMatch(/access|denied/i);
   });
 });
