@@ -55,6 +55,9 @@ describe("kitConfig", () => {
       "src/BadFolder/inside.ts": ["check-file/folder-naming-convention"],
       "src/BadName.ts": ["check-file/filename-naming-convention"],
       "src/cast.ts": ["@typescript-eslint/consistent-type-assertions"],
+      "src/compared.ts": [
+        "@typescript-eslint/no-unnecessary-boolean-literal-compare",
+      ],
       "src/goodName.ts": [],
       "src/logged.ts": ["no-console"],
       "src/matchers.spec.ts": [],
@@ -76,6 +79,9 @@ describe("kitConfig", () => {
       "src/BadFolder/inside.ts": [],
       "src/BadName.ts": [],
       "src/cast.ts": [],
+      "src/compared.ts": [
+        "@typescript-eslint/no-unnecessary-boolean-literal-compare",
+      ],
       "src/goodName.ts": [],
       "src/logged.ts": ["no-console"],
       "src/matchers.spec.ts": ["@typescript-eslint/no-unsafe-member-access"],

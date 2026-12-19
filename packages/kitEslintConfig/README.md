@@ -42,6 +42,10 @@ export default kitAngularTemplates();
 
 Then `oxlint src test` (and `eslint "src/**/*.{html,ts}"` for the templates).
 
+### Fixing
+
+`oxlint --fix src test && oxlint src test`: the second run tells what the first leaves to a person, the unused disable directives and `no-unnecessary-boolean-literal-compare`. That rule's fix turns `done === false` into `!done`, not the same where the value is missing in spite of its type, and Oxlint can't keep a rule without its fix, so `kitOxlintConfig` leaves the rule out when the command has `--fix`. A pre-commit hook that fixes the staged files runs both on them too, or the two first show up in CI.
+
 - **`"server"`**: no Nest (`@nestjs/*`, `nestjs-pino`, `reflect-metadata`: the kit's container, routes and `Logger` replace them); no `as` (`noTypeAssertions`: casts go through `FPF.unsafeCoerce`); `no-unsafe-member-access` allowing optional chaining; `no-unused-vars` ignoring `_` names; `no-extraneous-class` and `no-unsafe-class-instance-assignment` off (fakes stand in for ports as plain values of their shape).
 - **`"angular"`**: angular-eslint's recommended TypeScript rules (its `@angular-eslint/eslint-plugin` as a JS plugin, `angular-eslint` installed); `HttpClient` only through `ApiService`; `**/*.spec.ts` as spec files; names checked in `.ts` and `.html` files; Angular's idioms the strict rules refuse (`ignoreArrowShorthand` for void callbacks, `!` allowed, decorated empty classes, `void` types, unbound methods, options classes as literals, `obj["private"]` in specs, numbers in templates' strings); the selectors prefixed `app` (an attribute's camelCase, an element's kebab-case).
 - The options add to a preset's bans (`restrictedImports`), spec files and plugins, and win over its rules (`rules`, `noTypeAssertions`): a rule the app sets again is the app's. An override that sets `no-restricted-imports` replaces it whole for its files: `oxlintRestrictedImports(…)` gives it with relative imports banned.
@@ -131,7 +135,7 @@ Type-aware ESLint builds a TypeScript program in Node's heap: an app of a thousa
 
 - `kitOxlintConfig(options)` starts from `oxlintBase`: `kitConfig`'s rules in Oxlint's names (`typescript/…` for typescript-eslint's), generated from it by `bun run oxlint:base` (a spec fails when they drift apart). The options are `kitConfig`'s, but for `tsconfigRootDir`, `files`, `extends`, `processor` and `untypedFiles`; `rules` take Oxlint's names, and `jsPlugins` and `overrides` are Oxlint's (the presets bring an Angular app's).
 - The bans `no-restricted-syntax` gave: labels (`no-labels`), `with` (`no-with`, in the base), setters (`kit/no-setters`, from the kit's own JS plugin, `@elvis8899/kit-eslint-config/oxlintPlugin`). `no-octal` has no equivalent: TypeScript rejects octal literals itself.
-- Disable directives: an unused one is an error, and so is a bare `eslint-disable` naming no rule (`unicorn/no-abusive-eslint-disable`). Each says why after `--` (`// eslint-disable-next-line no-console -- the command's output`), as eslint-comments' `require-description` asked: `kit/require-description`, from the kit's plugin; `typescript/ban-ts-comment` (in the base) asks the same of `@ts-expect-error`.
+- Disable directives: an unused one is an error, (in a run without `--fix`), and so is a bare `eslint-disable` naming no rule (`unicorn/no-abusive-eslint-disable`). Each says why after `--` (`// eslint-disable-next-line no-console -- the command's output`), as eslint-comments' `require-description` asked: `kit/require-description`, from the kit's plugin; `typescript/ban-ts-comment` (in the base) asks the same of `@ts-expect-error`.
 - `oxlintRestrictedImports({ paths, patterns })` gives the rule's entry with relative imports included, for an override.
 - Oxlint's `no-restricted-imports` also checks dynamic `import()`s, which ESLint's doesn't: lazy routes import by alias too.
 - Prettier isn't a lint rule here: format with Prettier itself (a pre-commit hook).

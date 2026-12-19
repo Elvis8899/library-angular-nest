@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { rm, writeFile } from "node:fs/promises";
+import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { promisify } from "node:util";
@@ -72,6 +72,7 @@ describe("kitOxlintConfig", () => {
       "src/abusiveDisable.ts": bare,
       "src/BadFolder/inside.ts": ["check-file(folder-naming-convention)"],
       "src/cast.ts": ["typescript(consistent-type-assertions)"],
+      "src/compared.ts": ["typescript(no-unnecessary-boolean-literal-compare)"],
       "src/logged.ts": ["eslint(no-console)"],
       "src/nested/parentImport.ts": ["eslint(no-restricted-imports)"],
       "src/noReason.ts": noReason,
@@ -86,6 +87,7 @@ describe("kitOxlintConfig", () => {
   it("Should leave out what isn't asked for", async () => {
     expect(await findings(kitOxlintConfig())).toEqual({
       "src/abusiveDisable.ts": bare,
+      "src/compared.ts": ["typescript(no-unnecessary-boolean-literal-compare)"],
       "src/logged.ts": ["eslint(no-console)"],
       "src/matchers.spec.ts": ["typescript(no-unsafe-member-access)"],
       "src/nested/parentImport.ts": ["eslint(no-restricted-imports)"],
@@ -95,6 +97,35 @@ describe("kitOxlintConfig", () => {
       "src/unsafe.ts": ["typescript(no-unsafe-member-access)"],
       "src/unusedDisable.ts": [unused],
     });
+  });
+
+  it("Should leave a comparison with a boolean as it's written when fixing", async () => {
+    // Beside the fixtures, where the packages are found
+    const folder = await mkdtemp(join(fixtures, "..", "fixing-"));
+    const argv = process.argv;
+    try {
+      await cp(fixtures, folder, { recursive: true });
+      const compared = join(folder, "src", "compared.ts");
+      const written = `// eslint-disable-next-line @typescript-eslint/no-unnecessary-boolean-literal-compare -- it may be missing
+export const kept = (done: boolean): boolean => done === true;
+${await readFile(compared, "utf8")}`;
+      await writeFile(compared, written);
+
+      process.argv = [...argv, "--fix"];
+      const config = join(folder, ".oxlintrc.json");
+      await writeFile(config, JSON.stringify(kitOxlintConfig()));
+      const { stdout } = await promisify(execFile)(
+        oxlint,
+        ["-c", config, "--format", "json", "--fix", "src/compared.ts"],
+        { cwd: folder },
+      );
+
+      expect(await readFile(compared, "utf8")).toBe(written);
+      expect(JSON.parse(stdout)).toMatchObject({ diagnostics: [] });
+    } finally {
+      process.argv = argv;
+      await rm(folder, { recursive: true });
+    }
   });
 
   it("Should apply the app's ignores, plugins, rules and overrides", () => {
@@ -119,6 +150,7 @@ describe("kitOxlintConfig", () => {
     expect(await findings(kitOxlintConfig({ preset: "server" }))).toEqual({
       "src/abusiveDisable.ts": bare,
       "src/cast.ts": ["typescript(consistent-type-assertions)"],
+      "src/compared.ts": ["typescript(no-unnecessary-boolean-literal-compare)"],
       "src/logged.ts": ["eslint(no-console)"],
       "src/matchers.spec.ts": ["typescript(no-unsafe-member-access)"],
       "src/nested/parentImport.ts": ["eslint(no-restricted-imports)"],
@@ -156,6 +188,7 @@ describe("kitOxlintConfig", () => {
     // The specs are spec files; angular-eslint's plugin loads
     expect(await findings(kitOxlintConfig({ preset: "angular" }))).toEqual({
       "src/abusiveDisable.ts": bare,
+      "src/compared.ts": ["typescript(no-unnecessary-boolean-literal-compare)"],
       "src/logged.ts": ["eslint(no-console)"],
       "src/nested/parentImport.ts": ["eslint(no-restricted-imports)"],
       "src/noReason.ts": noReason,

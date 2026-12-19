@@ -10,7 +10,7 @@
     "start:dev": "bun --watch --no-clear-screen src/main.ts",
     "start:debug": "bun --inspect src/main.ts",
     "start:prod": "NODE_ENV=production bun src/main.ts",
-    "lint": "oxlint --fix src test prisma scripts",
+    "lint": "oxlint --fix src test prisma scripts && oxlint src test prisma scripts",
     "lint:check": "oxlint src test prisma scripts",
     "lint:changed": "sh -c 'files=$({ git diff --name-only --relative --diff-filter=d HEAD -- \"*.ts\"; git ls-files --others --exclude-standard -- \"*.ts\"; } | sort -u); if [ -n \"$files\" ]; then oxlint --no-error-on-unmatched-pattern $files; else echo No changed files.; fi'",
     "typecheck": "tsc --noEmit",

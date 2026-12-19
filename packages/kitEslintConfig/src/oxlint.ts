@@ -60,6 +60,15 @@ const kitPlugin = fileURLToPath(
   ),
 );
 
+// A rule whose fix changes what the code does: it turns `done === false`
+// into `!done`, not the same where the value is missing in spite of its
+// type (an answer's older field, a form's). Oxlint can't turn off a fix and
+// keep its rule, so a fixing run goes without the rule and a checking one
+// tells it. The directives that turn it off somewhere would be unused in
+// the first, which leaves those to the second too
+const unfixable = "typescript/no-unnecessary-boolean-literal-compare";
+const isFixing = () => process.argv.some((arg) => /^--fix(?:-|$)/.test(arg));
+
 const anyInSpecs = {
   "typescript/no-unsafe-argument": "off",
   "typescript/no-unsafe-assignment": "off",
@@ -227,7 +236,8 @@ const namingOverride = (naming: NamingOptions): OxlintOverride => ({
  * app's, labels, `with`, setters through the kit's plugin), unused disable
  * directives, a bare `eslint-disable` and one that doesn't say why as
  * errors, the preset's bans and relaxations, and the options' additions. Neither ESLint nor TypeScript 6
- * is needed.
+ * is needed. With `oxlint --fix` it leaves out what only a run without it
+ * tells (README, "Fixing"): run both.
  *
  *   // oxlint.config.mts
  *   export default kitOxlintConfig({ preset: "server", naming: { roots: ["src"] } });
@@ -246,6 +256,7 @@ export const kitOxlintConfig = (
       ...(options.restrictedImports?.patterns ?? []),
     ],
   };
+  const fixing = isFixing();
   const specFiles = [...preset.specFiles, ...(options.specFiles ?? [])];
   const naming = options.naming && {
     ...(preset.namingExtensions && { extensions: preset.namingExtensions }),
@@ -254,7 +265,10 @@ export const kitOxlintConfig = (
   return {
     ...oxlintBase,
     plugins: ["typescript", "unicorn"],
-    options: { typeAware: true, reportUnusedDisableDirectives: "error" },
+    options: {
+      typeAware: true,
+      reportUnusedDisableDirectives: fixing ? "off" : "error",
+    },
     ...(options.ignores && { ignorePatterns: options.ignores }),
     jsPlugins: [
       { name: "kit", specifier: kitPlugin },
@@ -275,6 +289,7 @@ export const kitOxlintConfig = (
         ],
       }),
       ...preset.rules,
+      ...(fixing && { [unfixable]: "off" }),
       ...options.rules,
     },
     overrides: [
