@@ -242,7 +242,7 @@ A day or a moment in text built in TypeScript (a sheet, a file's heading) is wri
 - `success(key, params?)` goes by itself after 4 seconds. `error(key, params?)` and `errorMessage(text)` (the API's, already translated) stay until the person touches, clicks or types something, and 8 seconds more, or until they close it: an error that came while they looked away waits for them.
 - `persistent(key, action)` ("A new version is available": "Update") stays until its action is picked, which it emits once. Other messages show over it, and it comes back after them.
 
-The snackbar loads as the service starts, in a chunk of its own (15 kB), and the newest message asked for before then shows once it has. A spec that reads the snackbar awaits `ready` first. Errors have the class `notification-error` and the rest `notification-success`, for the app's theme to colour.
+The snackbar loads as the service starts, in a chunk of its own (15 kB), and the newest message asked for before then shows once it has. When it can't load (no connection, a new deploy), a plain bar of the kit's shows the messages in its place, with their button and read by a screen reader, until the page reloads: a browser never asks again for a chunk that failed. A spec that reads the snackbar awaits `ready` first. Errors have the class `notification-error` and the rest `notification-success`, for the app's theme to colour.
 
 ## Files and printing
 

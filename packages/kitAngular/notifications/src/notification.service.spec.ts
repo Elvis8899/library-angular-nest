@@ -359,34 +359,57 @@ describe("NotificationService before the snackbar loads", () => {
 
 describe("NotificationService whose snackbar doesn't load", () => {
   const chunk = vi.fn<() => Promise<typeof MatSnackBar>>();
-  const snackBar = new FakeSnackBar();
   const createService = createServiceFactory({
     service: NotificationService,
     providers: [
       provideTranslateService(),
       { provide: SNACK_BAR_CHUNK, useValue: chunk },
-      { provide: MatSnackBar, useValue: snackBar },
     ],
   });
+  const alert = () => document.querySelector("[role=alert]");
+  const status = () => document.querySelector("[role=status]");
 
-  it("Should log it, and try again at the next message", async () => {
+  it("Should still show every message, with no library", async () => {
     // Arrange
     const log = vi.spyOn(Logger.prototype, "error").mockReturnValue();
-    chunk
-      .mockRejectedValueOnce(new Error("offline"))
-      .mockResolvedValue(MatSnackBar);
+    chunk.mockRejectedValue(new Error("offline"));
     const { service } = createService();
-    // Act
-    service.success(key("created"));
+    const picked = vi.fn();
+    // Act: one asked for before it failed, and one after
+    service.persistent(...updateKeys).subscribe(picked);
     await service.ready;
     // Assert
     expect(log).toHaveBeenCalledOnce();
-    expect(snackBar.opened).toHaveLength(0);
+    expect(status()?.textContent).toContain("update.available");
     // Act
-    service.persistent(...updateKeys);
+    service.errorMessage("Not saved");
     // Assert
-    await vi.waitFor(() => {
-      expect(snackBar.current?.message).toBe("update.available");
-    });
+    expect(alert()?.textContent).toContain("Not saved");
+    expect(status()?.textContent).toBe("");
+    // Act: closed, the persistent one comes back
+    alert()!.querySelector("button")!.click();
+    // Assert
+    expect(alert()?.textContent).toBe("");
+    expect(status()?.textContent).toContain("update.available");
+    // Act
+    status()!.querySelector("button")!.click();
+    // Assert
+    expect(picked).toHaveBeenCalledOnce();
+    expect(status()?.textContent).toBe("");
+    expect(chunk).toHaveBeenCalledOnce();
+  });
+
+  it("Should leave nothing on the page once the app is gone", async () => {
+    // Arrange
+    vi.spyOn(Logger.prototype, "error").mockReturnValue();
+    chunk.mockRejectedValue(new Error("offline"));
+    const { service } = createService();
+    await service.ready;
+    service.persistent(...updateKeys);
+    // Act
+    TestBed.resetTestingModule();
+    // Assert
+    expect(alert()).toBeNull();
+    expect(status()).toBeNull();
   });
 });
