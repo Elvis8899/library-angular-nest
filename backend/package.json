@@ -32,7 +32,7 @@
     "generate": "bun --bun prisma generate"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.1184.0",
+    "@aws-sdk/client-s3": "^3.1191.0",
     "@elvis8899/kit-server": "^0.7.0",
     "@fastify/rate-limit": "^11.3.0",
     "@fastify/request-context": "^7.0.6",
@@ -42,7 +42,7 @@
     "bcrypt": "^6.0.0",
     "dotenv": "^18.0.10",
     "env-var": "^7.5.0",
-    "fastify": "^5.12.8",
+    "fastify": "^5.12.10",
     "fp-ts": "^2.16.11",
     "pino": "^10.4.0",
     "pino-http": "^11.0.0",
@@ -54,21 +54,21 @@
   "devDependencies": {
     "@elvis8899/kit-eslint-config": "^0.7.0",
     "@types/bcrypt": "^6.0.0",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "@types/supertest": "^7.2.1",
     "@vitest/coverage-v8": "^5.1.2",
     "eslint-plugin-check-file": "^3.3.2",
     "jiti": "^2.7.0",
-    "oxlint": "^1.96.0",
+    "oxlint": "^1.98.0",
     "oxlint-tsgolint": "^7.0.2009",
-    "prettier": "^3.10.2",
+    "prettier": "^3.10.3",
     "prettier-plugin-organize-imports": "^4.3.0",
     "prettier-plugin-prisma": "^5.0.0",
     "prisma": "^7.10.1",
     "socket.io-client": "^4.8.4",
     "supertest": "^7.3.2",
     "typescript": "~6.0.3",
-    "vite": "^8.3.8",
+    "vite": "^8.4.4",
     "vitest": "^5.1.2"
   }
 }
