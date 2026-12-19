@@ -1,5 +1,12 @@
 # @elvis8899/kit-eslint-config
 
+## 0.9.0
+
+### Minor Changes
+
+- cb0ba24: `typescript/no-unnecessary-boolean-literal-compare` without its automatic fix, which turned `done === false` into `!done`, not the same where the value is missing in spite of its type. Oxlint can't keep a rule without its fix, so `kitOxlintConfig` leaves it out of a run with `--fix`, along with the unused disable directives (its own would be unused there), and one without `--fix` tells both. An app's `lint` script and a pre-commit hook that fix run Oxlint again after: `oxlint --fix src && oxlint src`.
+- 19befc6: `kit/require-description`, on in `kitOxlintConfig`: every `eslint-disable` and `oxlint-disable` directive says why after `--` (`// eslint-disable-next-line no-console -- the command's output`). The ones without a reason are new errors in an app's lint: write it, or drop the directive.
+
 ## 0.8.0
 
 ### Minor Changes

@@ -1,5 +1,18 @@
 # @elvis8899/kit-angular
 
+## 0.9.0
+
+### Minor Changes
+
+- 58a50a2: A style for a screen's filters, the same on every screen: `@use "@elvis8899/kit-angular/styles/filters"` in the app's global styles, then `<div class="filters">` with `.filter-pair`, `.filter-line` and `.filter-actions` (README, "Styles"). An entry of its own: an app that doesn't load it keeps its `.filters` as they are, and one that does drops its own.
+- 0592168: `NotificationService.successWithAction(key, action, params?)`: a success with what may come next ("Saved": "See it"), which stays as an error does, emits once its action is picked and closes when unsubscribed from. The styles keep it above a phone's `.save-row` (`--save-row-height`, 72px): an app with a rule of its own for that drops it.
+
+### Patch Changes
+
+- 0b1acae: The confirm dialog's buttons have a gap between them where they stack, on a phone with long labels.
+- Updated dependencies [2db24e6]
+  - @elvis8899/kit-routes@0.9.0
+
 ## 0.8.0
 
 ### Patch Changes
