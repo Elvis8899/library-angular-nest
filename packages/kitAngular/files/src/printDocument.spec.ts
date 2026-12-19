@@ -1,6 +1,7 @@
 import {
   drawnPrintDocument,
   escapeHtml,
+  printAs,
   printDocument,
   type DrawnPrintOptions,
 } from "./printDocument";
@@ -94,6 +95,23 @@ describe("drawnPrintDocument", () => {
     expect(styles.at(-1)).toContain("size: A5;");
     expect(styles.at(-1)).toMatch(/\.kept { color: black; }$/);
     expect(stylesOf(pageOf()).at(-1)).toContain("size: A4 landscape;");
+  });
+
+  it("Should print a phone's cards as a table, and a drawing as paper takes it", () => {
+    // Arrange
+    const area = document.createElement("div");
+    area.innerHTML =
+      '<table class="data-table stacked"></table><p class="drawing">dark</p>';
+    printAs(area.querySelector(".drawing")!, () => "light");
+    // Act
+    const html = drawnPrintDocument(area, heading);
+    // Assert
+    expect(html).toContain(
+      '<table class="data-table"></table><p class="drawing">light</p>',
+    );
+    // The screen keeps its own
+    expect(area.innerHTML).toContain("stacked");
+    expect(area.innerHTML).toContain("dark");
   });
 
   it("Should be in the page's language", () => {

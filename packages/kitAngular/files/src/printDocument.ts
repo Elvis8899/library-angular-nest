@@ -61,12 +61,22 @@ export interface DrawnPrintOptions {
   size?: string;
 }
 
+const paperDrawings = new WeakMap<Element, () => string>();
+
+/** What an element drawn for the screen's scheme and width (a drawing of the
+ * app's own) holds on paper instead: its HTML, made when it's printed, its
+ * text through `escapeHtml`. `app-chart` says its own. */
+export const printAs = (element: Element, draw: () => string): void => {
+  paperDrawings.set(element, draw);
+};
+
 // Light on white whatever the screen's scheme
 const drawnPrintStyles = (size: string) => `
 @page { size: ${size}; margin: 10mm; }
-html { color-scheme: light !important; }
+html { color-scheme: light !important; background: #fff; }
 body { margin: 0; background: #fff;
   -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+app-chart svg { max-width: 100%; height: auto; }
 .print-heading { margin-bottom: 12px; }
 .print-heading h1 { margin: 0; font: var(--mat-sys-headline-small); }
 .print-heading p { margin: 2px 0 0; font: var(--mat-sys-body-medium); }
@@ -75,7 +85,9 @@ body { margin: 0; background: #fff;
 /**
  * What's drawn in `area` as a page to print or save as a PDF
  * (`printDocument`), under `heading`: a copy without what `omitted`
- * matches, styled with the app's own styles and then `styles`.
+ * matches, styled with the app's own styles and then `styles`. The sheet is
+ * wide and light whatever the screen is: a phone's cards are tables again
+ * (`appStackable`), and a chart is drawn anew (`printAs`).
  */
 export const drawnPrintDocument = (
   area: HTMLElement,
@@ -85,6 +97,14 @@ export const drawnPrintDocument = (
   const { ownerDocument: document } = area;
   const content = document.createElement("div");
   content.innerHTML = area.innerHTML;
+  const copies = content.querySelectorAll("*");
+  area.querySelectorAll("*").forEach((element, index) => {
+    const draw = paperDrawings.get(element);
+    if (draw) copies[index].innerHTML = draw();
+  });
+  content.querySelectorAll("table.stacked").forEach((table) => {
+    table.classList.remove("stacked");
+  });
   if (omitted) {
     content.querySelectorAll(omitted).forEach((element) => {
       element.remove();

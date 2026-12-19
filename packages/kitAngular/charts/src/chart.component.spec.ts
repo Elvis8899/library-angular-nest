@@ -11,13 +11,14 @@ import {
   type SpectatorHost,
 } from "@elvis8899/kit-angular-testing";
 import { chartTesting } from "@elvis8899/kit-angular-testing/charts";
+import { drawnPrintDocument } from "@elvis8899/kit-angular/files";
 import { provideKitTexts } from "@elvis8899/kit-angular/i18n";
 import { provideTranslateService } from "@ngx-translate/core";
 import { getInstanceByDom } from "echarts/core";
 import { specTexts } from "../../src/testing/specTexts";
 import { ChartComponent } from "./chart.component";
-import { CHART_PALETTE, type ChartData } from "./chartData";
-import * as engine from "./chartEngine";
+import { CHART_PALETTE, chartPalette, type ChartData } from "./chartData";
+import type * as engine from "./chartEngine";
 import { CHART_ENGINE, engineLoader, loadCharts } from "./loadCharts";
 
 interface DrawnOption {
@@ -184,6 +185,67 @@ describe("ChartComponent", () => {
     expect(cells("thead th")).toEqual(["chart.category", "Feito", "Estoque"]);
   });
 
+  describe("printed", () => {
+    const paper = () =>
+      new DOMParser()
+        .parseFromString(
+          drawnPrintDocument(
+            spectator.hostElement,
+            { title: "T", subtitle: "S", printedOn: "P" },
+            { omitted: ".picker" },
+          ),
+          "text/html",
+        )
+        .querySelector("app-chart")!;
+
+    it("Should be in the light colours, as wide as the sheet, its series named", () => {
+      // Arrange
+      colorScheme.set("dark");
+      spectator = create({
+        ...data,
+        series: [
+          { ...data.series[0], label: "A <b>" },
+          ...data.series.slice(1),
+        ],
+      });
+      // Act
+      const printed = paper();
+      // Assert
+      expect(printed.querySelector("svg")!.getAttribute("viewBox")).toBe(
+        "0 0 960 320",
+      );
+      expect(printed.innerHTML).toContain(chartPalette.light[0]);
+      expect(printed.innerHTML).not.toContain(chartPalette.dark[0]);
+      const names = printed.querySelectorAll(".chart-legend > span");
+      expect(Array.from(names, (name) => name.textContent)).toEqual([
+        "A <b>",
+        "Estoque",
+      ]);
+      expect(names[0].innerHTML).toContain(
+        `3px solid ${chartPalette.light[0]}`,
+      );
+      expect(names[1].innerHTML).toContain(
+        `3px dashed ${chartPalette.light[1]}`,
+      );
+      // The screen keeps its own
+      expect(drawn()[0].color).toBe(chartPalette.dark[0]);
+    });
+
+    it("Should name no series of a chart with one", () => {
+      spectator = create({ ...data, series: data.series.slice(0, 1) });
+      expect(paper().querySelector("svg")).not.toBeNull();
+      expect(paper().querySelector(".chart-legend")).toBeNull();
+    });
+
+    it("Should be nothing with every series hidden", () => {
+      spectator = create({
+        ...data,
+        series: data.series.map((s) => ({ ...s, defaultOn: false })),
+      });
+      expect(paper().innerHTML).toBe("");
+    });
+  });
+
   it("Should draw again in the other scheme, in its colours", () => {
     // Arrange
     spectator = create();
@@ -258,12 +320,10 @@ describe("ChartComponent while ECharts doesn't load", () => {
     ],
   });
 
-  it("Should show its figures, then the drawing once it loads", async () => {
+  it("Should show its figures to everyone", async () => {
     // Arrange
     const error = vi.spyOn(Logger.prototype, "error").mockReturnValue();
-    chunk
-      .mockRejectedValueOnce(new Error("offline"))
-      .mockResolvedValueOnce(engine);
+    chunk.mockRejectedValueOnce(new Error("offline"));
     // Act
     const spectator = createHost(`<app-chart [data]="data" chartId="a" />`, {
       hostProps: { data },
@@ -274,12 +334,6 @@ describe("ChartComponent while ECharts doesn't load", () => {
     expect(error).toHaveBeenCalledOnce();
     expect(spectator.query(".figures")).not.toHaveClass("unseen");
     expect(spectator.get<HTMLElement>(".canvas").hidden).toBe(true);
-    // Act: a later chart loads it
-    await spectator.inject(CHART_ENGINE).load();
-    spectator.detectChanges();
-    // Assert
-    expect(spectator.query(".figures")).toHaveClass("unseen");
-    expect(spectator.query(".canvas svg")).toExist();
   });
 });
 

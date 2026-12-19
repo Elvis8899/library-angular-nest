@@ -249,12 +249,14 @@ The snackbar loads as the service starts, in a chunk of its own (15 kB), and the
 
 From `@elvis8899/kit-angular/files`:
 
-| Export                                        |                                                                                                                                                                                                                                  |
-| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `saveFile(blob, name)`                        | Hands the browser a file to save: one the API sent (`api.download`) or one made here.                                                                                                                                            |
-| `openFile(blob)`                              | Opens it in another tab, as the browser shows a PDF or an image.                                                                                                                                                                 |
-| `printDocument(html)`                         | Prints a page of the app's own through a hidden frame, once its images loaded. Its text goes through `escapeHtml`. A PDF is the print window's "Save as PDF".                                                                    |
-| `drawnPrintDocument(area, heading, options?)` | What a screen draws (a dashboard) as such a page: a light copy in the app's styles under a title, subtitle and who printed it, without what `omitted` matches, with `styles` of its own and the sheet's `size` ("A4 landscape"). |
+| Export                                        |                                                                                                                                                                                                                                                                                                          |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `saveFile(blob, name)`                        | Hands the browser a file to save: one the API sent (`api.download`) or one made here.                                                                                                                                                                                                                    |
+| `openFile(blob)`                              | Opens it in another tab, as the browser shows a PDF or an image.                                                                                                                                                                                                                                         |
+| `printDocument(html)`                         | Prints a page of the app's own through a hidden frame, once its images loaded. Its text goes through `escapeHtml`. A PDF is the print window's "Save as PDF".                                                                                                                                            |
+| `drawnPrintDocument(area, heading, options?)` | What a screen draws (a dashboard) as such a page: a light copy in the app's styles under a title, subtitle and who printed it, its `app-chart`s drawn anew for paper and a phone's cards tables again, without what `omitted` matches, with `styles` of its own and the sheet's `size` ("A4 landscape"). |
+
+A drawing of the app's own made for the screen's theme or width says what paper gets in its place: `printAs(element, () => html)`.
 
 The layouts that name a business document (an order, a label) are the app's.
 
@@ -288,8 +290,9 @@ A spec reads what a screen saved with `catchSavedFiles` (`@elvis8899/kit-angular
 `app-chart` (`ChartComponent`, `@elvis8899/kit-angular/charts`) draws lines or bars over categories (days, weeks, months) with ECharts, which is a chunk of its own, some 500 kB, loaded with the first chart shown: import the component in pages loaded lazily, and nothing of it is in the first bundle. `loadCharts()` loads it sooner.
 
 - `data` (`ChartData`): the `categories` and, per series, its `key`, `label`, a value or null per category, and how it's drawn (`stack`, `dashed`, `kind`, `right` for a second axis) and written (`format`, its unit); `notes` per category, marked ✎; `stackTotal`.
-- Above it, a box per series shows or hides it (`defaultOn: false` starts hidden, `group` gathers some under a heading). The choice is remembered per `chartId` and, with a `BrowserLogin`, per account (`chartSeries:<account>:<chart>`).
-- A screen reader gets the figures as a table named `label` (the series' names without one): a row per category, the series shown, the stacks' total and the notes. It's also what everyone sees when ECharts can't load.
+- Above it, a box per series shows or hides it (`defaultOn: false` starts hidden, `group` gathers some under a heading). The choice is remembered per `chartId` and, with a `BrowserLogin`, per account (`chartSeries:<account>:<chart>`): a `BrowserLogin` must be provided and keep its `accountId`, or everyone who uses the browser shares the choice.
+- A screen reader gets the figures as a table named `label` (the series' names without one): a row per category, the series shown, the stacks' total and the notes. It's also what everyone sees when ECharts can't load, until the page reloads: a browser never asks again for a chunk that failed.
+- Printed (`drawnPrintDocument`), it's in the light colours and as wide as the sheet whatever the screen, with the names of the series shown in place of their boxes.
 - Its texts are `KitTexts.chart`, optional until the app shows a chart, which throws without them.
 - Its colours are `chartPalette`, in order of the series, told apart in both schemes. An app's own: `{ provide: CHART_PALETTE, useValue: { light: ["#…"], dark: ["#…"] } }`.
 - `chartSheet(name, data, { category, notes })` is the chart's figures as a sheet for `saveSheets`.

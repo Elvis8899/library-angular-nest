@@ -1,13 +1,14 @@
 import { InjectionToken, signal, type Signal } from "@angular/core";
 
 /** ECharts, with what the charts draw. */
-type ChartEngine = typeof import("./chartEngine");
+export type ChartEngine = typeof import("./chartEngine");
 
 /** A library that loads once, however many ask for it. */
 interface EngineLoader {
   /** Once loaded; null until then. */
   engine: Signal<ChartEngine | null>;
-  /** Rejected when it can't load, and tried again by the next call. */
+  /** Rejected when it can't load, for good: a browser never asks again for
+   * a chunk that failed, until the page reloads. */
   load: () => Promise<void>;
 }
 
@@ -19,15 +20,9 @@ export const engineLoader = (
   return {
     engine: engine.asReadonly(),
     load: () =>
-      (loading ??= chunk().then(
-        (loaded) => {
-          engine.set(loaded);
-        },
-        (error: unknown) => {
-          loading = undefined;
-          throw error;
-        },
-      )),
+      (loading ??= chunk().then((loaded) => {
+        engine.set(loaded);
+      })),
   };
 };
 
@@ -42,8 +37,8 @@ export const CHART_ENGINE = new InjectionToken<EngineLoader>("CHART_ENGINE", {
 
 /**
  * Loads ECharts, a chunk of its own (some 500 kB) that the first chart
- * shown asks for by itself: called before, the chart is drawn at once. One
- * that fails (no connection, a new deploy) is asked for again by the next
- * call.
+ * shown asks for by itself: called before, the chart is drawn at once. When
+ * it fails (no connection, a new deploy) the charts show their figures as a
+ * table until the page reloads, as a browser never asks for the chunk again.
  */
 export const loadCharts = (): Promise<void> => echarts.load();

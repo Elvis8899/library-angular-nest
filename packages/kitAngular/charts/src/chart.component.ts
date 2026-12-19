@@ -17,6 +17,7 @@ import {
   ThemeService,
   writePreference,
 } from "@elvis8899/kit-angular";
+import { escapeHtml, printAs } from "@elvis8899/kit-angular/files";
 import {
   injectCurrentLocale,
   injectTextsOf,
@@ -33,7 +34,10 @@ import {
 } from "./chartData";
 import { buildChartOption } from "./chartOption";
 import { chartTable } from "./chartTable";
-import { CHART_ENGINE } from "./loadCharts";
+import { CHART_ENGINE, type ChartEngine } from "./loadCharts";
+
+// A landscape A4's width, or near it
+const paperWidth = 960;
 
 type SeriesChoices = Record<string, boolean>;
 
@@ -57,6 +61,8 @@ const readChoices = (key: string): SeriesChoices => {
  * the tooltip shows each value with its unit, and the notes are marked ✎.
  * It follows the scheme, the language and its container's size, and its
  * figures are also a table only a screen reader reads, named `label`.
+ * Printed (`drawnPrintDocument`), it's drawn anew in the light colours, as
+ * wide as the sheet, the series shown named in place of the boxes.
  *
  *   <app-chart [data]="history()" [label]="title" chartId="stock" kind="bar" />
  */
@@ -93,12 +99,8 @@ export class ChartComponent {
     viewChild.required<ElementRef<HTMLDivElement>>("canvas");
   /* v8 ignore stop */
   private readonly _chart = signal<ECharts | null>(null);
-  private readonly _failed = signal(false);
-  /** It can't be drawn: its figures are shown instead, until ECharts loads
-   * for a later chart. */
-  protected readonly undrawn = computed(
-    () => this._failed() && !this._engine.engine(),
-  );
+  /** It can't be drawn: its figures are shown instead. */
+  protected readonly undrawn = signal(false);
 
   private readonly _choicesKey = computed(() =>
     ["chartSeries", this._login?.accountId(), this.chartId()]
@@ -142,9 +144,10 @@ export class ChartComponent {
   });
 
   constructor() {
+    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
     this._engine.load().catch((error: unknown) => {
       log.error("ECharts didn't load", error);
-      this._failed.set(true);
+      this.undrawn.set(true);
     });
     // A new chart for each scheme: ECharts sets its theme only on init. Made
     // once its element has a size, and resized only while it has one: an
@@ -154,6 +157,7 @@ export class ChartComponent {
       const engine = this._engine.engine();
       if (!engine) return;
       const element = this._canvas().nativeElement;
+      printAs(host, () => this._onPaper(engine, element.clientWidth));
       const theme = this._theme.colorScheme() === "dark" ? "dark" : undefined;
       let chart: ECharts | null = null;
       const fit = () => {
@@ -174,18 +178,49 @@ export class ChartComponent {
       });
     });
     effect(() => {
-      this._chart()?.setOption(
-        buildChartOption({
-          data: this.data(),
-          kind: this.kind(),
-          shown: this.shown(),
-          colors: this._colors(),
-          locale: this._locale(),
-          yAxisName: this.yAxisName(),
-        }),
-        { notMerge: true },
-      );
+      this._chart()?.setOption(this._option(this._colors()), {
+        notMerge: true,
+      });
     });
+  }
+
+  private _option(colors: readonly string[]) {
+    return buildChartOption({
+      data: this.data(),
+      kind: this.kind(),
+      shown: this.shown(),
+      colors,
+      locale: this._locale(),
+      yAxisName: this.yAxisName(),
+    });
+  }
+
+  private _onPaper(engine: ChartEngine, screenWidth: number): string {
+    if (!this.shown().length) return "";
+    const colors = this._palette.light;
+    const chart = engine.init(null, undefined, {
+      renderer: "svg",
+      ssr: true,
+      width: Math.max(screenWidth, paperWidth),
+      height: this.height(),
+    });
+    chart.setOption(this._option(colors));
+    const svg = chart.renderToSVGString();
+    chart.dispose();
+    return this._legend(colors) + svg;
+  }
+
+  // The boxes are for a screen; a single series has none there either
+  private _legend(colors: readonly string[]): string {
+    const { series: all } = this.data();
+    if (all.length < 2) return "";
+    const names = this.shown().map(
+      ({ key, label, dashed }) =>
+        `<span><span style="display:inline-block;width:14px;margin-right:4px;vertical-align:middle;border-top:3px ${
+          dashed ? "dashed" : "solid"
+        } ${escapeHtml(seriesColor(all, key, colors))}"></span>${escapeHtml(label)}</span>`,
+    );
+    return `<p class="chart-legend" style="display:flex;flex-wrap:wrap;gap:4px 16px;margin:0 0 8px;font:var(--mat-sys-body-small)">${names.join("")}</p>`;
   }
 
   protected color(series: ChartSeries): string {
