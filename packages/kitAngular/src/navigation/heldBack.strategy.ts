@@ -14,6 +14,9 @@ const materialLayers = [
   ".mat-mdc-autocomplete-visible",
 ];
 
+// WebKit drops a forward asked while it's still arriving
+const forwardDelay = 50;
+
 /** Closes what's open on top, as Escape does, or answers false: nothing is,
  * or a dialog is over it. */
 const closeLayer = (
@@ -63,9 +66,9 @@ export class HeldBackStrategy extends PathLocationStrategy {
   holds: () => boolean = () => false;
 
   private readonly _document = inject(DOCUMENT);
-  // Older browsers lack it (Safari before 26.2)
-  private readonly _navigation = (window as { navigation?: Navigation })
-    .navigation;
+  // Older browsers lack it (Safari before 26.2), or have one that doesn't
+  // follow the app's entries: dropped once it shows
+  private _navigation = (window as { navigation?: Navigation }).navigation;
   // The entry the last move left
   private _left: NavigationHistoryEntry | undefined;
   // While the browser returns: whether it's there, else it's sent again
@@ -92,10 +95,7 @@ export class HeldBackStrategy extends PathLocationStrategy {
   }
 
   override ngOnDestroy() {
-    this._navigation?.removeEventListener(
-      "currententrychange",
-      this._onEntryChange,
-    );
+    this._forget();
     super.ngOnDestroy();
   }
 
@@ -126,10 +126,21 @@ export class HeldBackStrategy extends PathLocationStrategy {
     return true;
   }
 
+  private _forget() {
+    this._navigation?.removeEventListener(
+      "currententrychange",
+      this._onEntryChange,
+    );
+    this._navigation = undefined;
+    this._left = undefined;
+  }
+
   private _wayBack(): () => boolean {
     const navigation = this._navigation;
     const entry = this._left;
-    if (navigation && entry)
+    // The entry left is also the one reached (WebKit 26.0)
+    if (entry && navigation?.currentEntry?.key === entry.key) this._forget();
+    else if (navigation && entry)
       return () => {
         // Gone (index -1) if the app went elsewhere meanwhile
         if (entry.index < 0 || navigation.currentEntry?.key === entry.key)
@@ -139,7 +150,10 @@ export class HeldBackStrategy extends PathLocationStrategy {
         return false;
       };
     // With no way to tell which entry it left, it was a Back by one
-    this.forward();
+    this._wanted = null;
+    setTimeout(() => {
+      this.forward();
+    }, forwardDelay);
     let moves = 0;
     return () => moves++ > 0;
   }

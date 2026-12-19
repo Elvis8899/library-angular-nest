@@ -265,6 +265,8 @@ describe("provideUnsavedChanges", () => {
     const back = async () => {
       browser.forward.mockImplementationOnce(() => setTimeout(pop));
       pop();
+      // It goes forward a moment later
+      await new Promise((resolve) => setTimeout(resolve, 60));
       await settle();
     };
     const openCount = async (count: number) => {

@@ -35,6 +35,9 @@ describe("HeldBackStrategy", () => {
     }
   }
 
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
   let strategy: HeldBackStrategy;
   const start = () => {
     const spectator = createContext();
@@ -136,6 +139,30 @@ describe("HeldBackStrategy", () => {
       expect(holds).toHaveBeenCalledTimes(2);
     });
 
+    it("Should go by one where the API doesn't follow the app's entries", () => {
+      // Arrange: WebKit 26.0 gives one entry, left and reached
+      start();
+      const { currentEntry } = navigation;
+      // Act
+      navigation.go(currentEntry.index);
+      vi.runAllTimers();
+      // Assert
+      expect(navigation.traverseTo).not.toHaveBeenCalled();
+      expect(browser.forward).toHaveBeenCalledTimes(1);
+      // Act: back on it, then held again, the API trusted no more
+      browser.emit();
+      navigation.go(1);
+      vi.runAllTimers();
+      // Assert
+      expect(navigation.traverseTo).not.toHaveBeenCalled();
+      expect(browser.forward).toHaveBeenCalledTimes(2);
+      // Act: back on it, then agreed
+      browser.emit();
+      strategy.goOn();
+      // Assert
+      expect(browser.back).toHaveBeenCalledTimes(1);
+    });
+
     it("Should stop listening with the app", () => {
       // Arrange
       const stop = vi.spyOn(navigation, "removeEventListener");
@@ -157,7 +184,9 @@ describe("HeldBackStrategy", () => {
     // Act
     browser.emit();
     browser.emit();
-    // Assert
+    // Assert: not at once, which WebKit drops
+    expect(browser.forward).not.toHaveBeenCalled();
+    vi.runAllTimers();
     expect(browser.forward).toHaveBeenCalledTimes(1);
     expect(holds).toHaveBeenCalledTimes(1);
     expect(heard).not.toHaveBeenCalled();
@@ -215,6 +244,7 @@ describe("HeldBackStrategy", () => {
       show("div", layer);
       // Act
       browser.emit();
+      vi.runAllTimers();
       // Assert
       expect(keys.mock.lastCall?.[0].key).toBe("Escape");
       expect(browser.forward).toHaveBeenCalledTimes(1);
