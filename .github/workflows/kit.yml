@@ -205,6 +205,26 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  # The API's images as the server builds them for a deploy (Makefile): the
+  # suites run the sources, with every dependency, and an image has only what
+  # its Dockerfile installs and copies. So the images themselves apply the
+  # migrations to an empty database and start, before a deploy whose server
+  # would be the first to try. They're of the pushed commit, which the server
+  # checks out, without the version job's patch, and go nowhere from here.
+  # Built from nothing each time (about a minute), beside the suites
+  api-image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the API's images
+        run: |
+          docker build --file backend/.docker/Dockerfile --tag api .
+          docker build --file backend/.docker/Dockerfile --target migrate --tag migrations .
+      - name: Check that they migrate and start
+        run: scripts/checkApiImage.sh api migrations
+
   # Releases the kit once everything passed: commits the version job's
   # patch to main as "Version the kit" (refused when main has moved on
   # since this run's commit: the newer commit's run releases instead, so
@@ -344,13 +364,13 @@ jobs:
             frontend/dist/frontend/browser
           docker push "$image:$GITHUB_SHA"
 
-  # Starts deploying the tested commit and ends once the server has taken it:
+  # Starts deploying the tested commit, its API's images checked, and ends once the server has taken it:
   # the server's deploy hook (make serverHook) runs make dockerDeploy in the
   # background, one at a time, queueing a newer commit behind the running
   # one. How it ended is at /hooks/deploy/status and in .docker/deploy.log.
   # Skipped until the repository's DEPLOY_URL variable is set
   deploy:
-    needs: frontend-image
+    needs: [frontend-image, api-image]
     if: vars.DEPLOY_URL != ''
     runs-on: ubuntu-latest
     environment: production
