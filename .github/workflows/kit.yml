@@ -225,6 +225,18 @@ jobs:
       - name: Check that they migrate and start
         run: scripts/checkApiImage.sh api migrations
 
+  # Production's nginx, Prometheus and Grafana files, read by the programs
+  # themselves: the server would be the first to otherwise, where a bad
+  # nginx.conf takes down the site and the deploy hook with it
+  stack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check nginx's, Prometheus's and Grafana's files
+        run: scripts/checkStackConfig.sh
+
   # Releases the kit once everything passed: commits the version job's
   # patch to main as "Version the kit" (refused when main has moved on
   # since this run's commit: the newer commit's run releases instead, so
@@ -364,13 +376,13 @@ jobs:
             frontend/dist/frontend/browser
           docker push "$image:$GITHUB_SHA"
 
-  # Starts deploying the tested commit, its API's images checked, and ends once the server has taken it:
+  # Starts deploying the tested commit, its API's images and the stack's files checked, and ends once the server has taken it:
   # the server's deploy hook (make serverHook) runs make dockerDeploy in the
   # background, one at a time, queueing a newer commit behind the running
   # one. How it ended is at /hooks/deploy/status and in .docker/deploy.log.
   # Skipped until the repository's DEPLOY_URL variable is set
   deploy:
-    needs: [frontend-image, api-image]
+    needs: [frontend-image, api-image, stack]
     if: vars.DEPLOY_URL != ''
     runs-on: ubuntu-latest
     environment: production
