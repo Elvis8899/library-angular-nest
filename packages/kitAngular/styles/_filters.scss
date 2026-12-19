@@ -1,0 +1,123 @@
+// A screen's filters, the same on every screen, for the app's global styles:
+//
+//   @use "@elvis8899/kit-angular/styles/filters";
+//
+// Apart from the kit's other styles, since an app may have a .filters of its
+// own. <div class="filters">, or the host of a component of them. Each child
+// is a field, but .filter-actions, which holds the rest (checkboxes, toggles,
+// a button that clears them), last.
+// They size by the room the block has, not the window's: under 35rem (three
+// fields' width) every line is filled, two fields a line, one when the text
+// is too large for two, the search and the rest on lines of their own; over
+// it each field has its natural width, growing half as much again to fill
+// its line, and the search takes what's left. Another natural width is the
+// screen's --filter-width
+//   .filter-pair: two fields never parted (a period's two days)
+//   .filter-line: a field whose text half a phone would cut, a line of its own
+$width: var(--filter-width, 11.25rem);
+// A date with its calendar, no less
+$min: 9rem;
+$gap: var(--space-2, 8px);
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $gap;
+  align-items: center;
+  margin: var(--space-2, 8px) 0 var(--space-3, 16px);
+  container-type: inline-size;
+
+  > * {
+    flex: 1 1 $width;
+    min-width: 0;
+    max-width: calc(1.5 * #{$width});
+  }
+
+  > .filter-pair {
+    display: flex;
+    flex: 2 1 calc(2 * #{$width} + #{$gap});
+    flex-wrap: wrap;
+    gap: $gap;
+    max-width: calc(3 * #{$width} + #{$gap});
+
+    > * {
+      flex: 1 1 $min;
+      min-width: 0;
+    }
+  }
+
+  > app-search-field {
+    flex: 99 1 20rem;
+    max-width: none;
+  }
+
+  > .filter-actions {
+    display: flex;
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+    gap: $gap;
+    align-items: center;
+    max-width: none;
+
+    > mat-button-toggle-group {
+      flex-wrap: wrap;
+      max-width: 100%;
+    }
+  }
+
+  // The header has room of its own under it
+  app-page-header + & {
+    margin-top: 0;
+  }
+
+  // A component of them among the others
+  > .filters {
+    margin: 0;
+  }
+
+  // A third of the line at least: two fit, and three never do
+  @container (width < 35rem) {
+    > * {
+      flex-basis: max(#{$min}, 100% / 3);
+      max-width: none;
+    }
+
+    > app-search-field,
+    > .filter-pair,
+    > .filter-actions,
+    > .filter-line {
+      flex-basis: 100%;
+      max-width: none;
+    }
+  }
+}
+
+// Filters among the page header's actions (app-page-header): as wide as their
+// fields beside the buttons, so the room they go by is the header's; on a
+// phone a line of their own, the buttons under them
+.page-header {
+  container-type: inline-size;
+
+  .filters {
+    margin: 0;
+    container-type: normal;
+  }
+
+  // What the header reckons its buttons' place by
+  @container (width >= 35rem) {
+    .filters > :not(.filter-actions, .filter-pair),
+    .filter-pair > * {
+      width: $width;
+    }
+  }
+
+  @container (width < 35rem) {
+    > .actions {
+      flex-grow: 1;
+    }
+
+    > .actions > .filters {
+      flex: 1 1 100%;
+    }
+  }
+}

@@ -466,6 +466,37 @@ The pieces take their colours, shapes and fonts from Material's system variables
 | `--save-row-height`                    | How far above a phone's `.save-row` a message with an action stands | 72px                                 |
 | `--cell-padding`                       | A report table's cells                                              | 4px 12px                             |
 
+`@use "@elvis8899/kit-angular/styles/filters";`, in the app's global styles too, lays out every screen's filters alike; it's apart since an app may have a `.filters` of its own, which it then drops. They go by the room they have, not the window's: side by side on a desk, the search taking what's left; two a line on a phone, the search on a line of its own.
+
+```html
+<div class="filters">
+  <!-- each child is a field -->
+  <app-search-field … />
+  <mat-form-field>…</mat-form-field>
+  <div class="filter-pair">…</div>
+  <!-- two fields never parted: a period's days -->
+  <mat-form-field class="filter-line">…</mat-form-field>
+  <!-- a line of its own on a phone -->
+  <div class="filter-actions">…</div>
+  <!-- the rest, last: checkboxes, toggles, "Clear" -->
+</div>
+```
+
+A field's natural width is 11.25rem, or the screen's `--filter-width`. They may sit among `app-page-header`'s actions. So no screen lays out its own again, Stylelint refuses the classes in the components' styles (`.stylelintrc`):
+
+```json
+{
+  "overrides": [
+    {
+      "files": ["src/app/**/*.scss"],
+      "rules": {
+        "selector-disallowed-list": [["/\\.filter(s|-pair|-line|-actions)(?![\\w-])/"], { "message": "The filters' layout is one for every screen: kit-angular/styles/filters" }]
+      }
+    }
+  ]
+}
+```
+
 A few class names are the app's to style, and nothing is missing without them: `save-row` (a save bar at the bottom of a phone), `has-hint` (an element with `appHint`), `message` (what `*appLoaded` says).
 
 ## Development

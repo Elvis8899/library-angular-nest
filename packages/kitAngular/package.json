@@ -71,6 +71,9 @@
     },
     "./styles": {
       "sass": "./styles/_index.scss"
+    },
+    "./styles/filters": {
+      "sass": "./styles/_filters.scss"
     }
   },
   "publishConfig": {
