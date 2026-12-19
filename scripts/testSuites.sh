@@ -4,7 +4,9 @@
 # each that passes, the end of the output of each that fails. `bun run test`
 # runs it, and the pre-push hook with the parts a push touches. The kit's and
 # the contracts' packages are built first, since the suites import the
-# builds. The frontend's runs after Stylelint. Where the shell has no Bun,
+# builds. The apps' run after their whole lint: the pre-commit hook lints
+# nothing, and a type changed in one file can break a rule in another. The
+# frontend's after Stylelint too. Where the shell has no Bun,
 # run it as it is: scripts/withBun.sh finds one.
 #
 # The kit's leaves out kit:peers, which fails by design while a changeset
@@ -83,11 +85,11 @@ fi
 if [ -n "$backend" ]; then
   # The test database first: a new Postgres has none, and the pushed commits
   # may bring a migration (quick when there's nothing to apply)
-  (export VITEST_MAX_WORKERS="$(workers 3)"; run_script backend test:migrate && run_script backend test:cov) >"$logs/backend" 2>&1 &
+  (export VITEST_MAX_WORKERS="$(workers 3)"; run_script backend lint:check && run_script backend test:migrate && run_script backend test:cov) >"$logs/backend" 2>&1 &
   pids="$pids $!:backend"
 fi
 if [ -n "$frontend" ]; then
-  (export VITEST_MAX_WORKERS="$(workers 2)"; run_script frontend lint:styles && run_script frontend test --watch=false) >"$logs/frontend" 2>&1 &
+  (export VITEST_MAX_WORKERS="$(workers 2)"; run_script frontend lint:check && run_script frontend lint:styles && run_script frontend test --watch=false) >"$logs/frontend" 2>&1 &
   pids="$pids $!:frontend"
 fi
 
