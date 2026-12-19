@@ -1,5 +1,11 @@
 # @elvis8899/kit-eslint-config
 
+## 0.8.0
+
+### Minor Changes
+
+- b739b65: `kit-updates`, a command that tells what Dependabot would, without waiting for it: the npm packages and Docker images with a newer version, and the known security problems, less what `.github/dependabot.yml` ignores (the README's "Updates"). In an app, add `"updates": "kit-updates"` to the root `package.json`'s scripts and run `bun run updates`; `kit-updates --reminder`, for the pre-push hook, prints one line at most once a week and never fails or holds a push. It runs on Bun and brings no dependency.
+
 ## 0.7.0
 
 No changes in this release.

@@ -1,5 +1,11 @@
 # @elvis8899/kit-angular
 
+## 0.8.0
+
+### Patch Changes
+
+- @elvis8899/kit-routes@0.8.0
+
 ## 0.7.0
 
 ### Minor Changes
