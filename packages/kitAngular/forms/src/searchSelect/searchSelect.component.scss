@@ -28,6 +28,11 @@ mat-form-field {
   );
   color: var(--mat-sys-on-surface);
   font: inherit;
+
+  // An iPhone zooms in on a field with smaller letters
+  @media (pointer: coarse) {
+    font-size: 16px;
+  }
 }
 
 .option-search-none {
