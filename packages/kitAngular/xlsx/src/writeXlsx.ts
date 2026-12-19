@@ -59,7 +59,7 @@ const columnName = (index: number): string => {
 // What Excel takes for a formula when it's typed. Written inline it's text,
 // but editing the cell, or saving the sheet as CSV and opening that, would
 // run it
-const looksLikeFormula = /^[=+\-@\t\r]/;
+const looksLikeFormula = /^[=+\-@＝＋－＠\t\r\n]/;
 
 /** The cells' styles, each kept once: their place is the cell's `s`. */
 const cellStyles = () => {

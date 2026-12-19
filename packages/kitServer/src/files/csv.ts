@@ -8,10 +8,11 @@ export interface CsvNumber {
  * fixed decimals, or nothing. */
 export type CsvCell = string | number | CsvNumber | null;
 
-// What a spreadsheet reads as a formula, but for a phone or a number typed
-// with its sign, which can't name a function or another cell
+// What a spreadsheet reads as a formula, in full-width signs too, but for
+// phones ("+55 11 91234-5678, +55 11 3333-4444") and numbers typed with
+// their sign: with no letter they name no function and no other cell
 const isFormula = (text: string): boolean =>
-  /^[=+\-@\t\r]/.test(text) && !/^[+-][\d\s().,-]*$/.test(text);
+  /^[=+\-@＝＋－＠\t\r\n]/.test(text) && !/^[+-][\d\s().,;/+-]*$/.test(text);
 
 const textOf = (cell: CsvCell): string => {
   if (cell === null) return "";

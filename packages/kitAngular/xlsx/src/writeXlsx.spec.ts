@@ -69,7 +69,19 @@ describe("writeXlsx", () => {
 
   it("Should keep as text what Excel would take for a formula, even once edited", () => {
     // Arrange
-    const typed = ["=1+1", "+55 11", "-x", "@SUM(A1)", "\tx", "\rx"];
+    const typed = [
+      "=1+1",
+      "+55 11",
+      "-x",
+      "@SUM(A1)",
+      "\tx",
+      "\rx",
+      "\nx",
+      "＝1",
+      "＋A1",
+      "－x",
+      "＠A1",
+    ];
     // Act
     const part = partsOf({
       name: "A",
@@ -87,9 +99,9 @@ describe("writeXlsx", () => {
     // Assert: no formula, and each marked as typed after an apostrophe
     expect(sheet).not.toContain("<f>");
     expect(styleOf("A1")).toContain('fontId="1" applyFont="1" quotePrefix="1"');
-    for (const ref of ["A2", "B2", "C2", "D2", "E2", "F2"])
+    for (const ref of [..."ABCDEFGHIJK"].map((column) => `${column}2`))
       expect(styleOf(ref)).toContain('quotePrefix="1"');
-    for (const ref of ["G2", "H2"]) expect(styleOf(ref)).toBe('<xf xfId="0"/>');
+    for (const ref of ["L2", "M2"]) expect(styleOf(ref)).toBe('<xf xfId="0"/>');
     const [read] = readXlsx(
       writeXlsx([{ name: "A", rows: [typed.slice(0, 4)] }]),
     );

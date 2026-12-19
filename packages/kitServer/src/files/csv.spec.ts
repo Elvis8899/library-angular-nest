@@ -31,14 +31,24 @@ describe("csvFile", () => {
     ["+A1", "'+A1"],
     ["-2+cmd|' /C calc'!A0", "'-2+cmd|' /C calc'!A0"],
     ["\t=1", "'\t=1"],
+    ["\n=1", `"'\n=1"`],
+    ["＝1+1", "'＝1+1"],
+    ["＋A1", "'＋A1"],
+    ["－1+1", "'－1+1"],
+    ["＠SUM(A1)", "'＠SUM(A1)"],
+    ["+55 11 3333-4444, =1", "'+55 11 3333-4444, =1"],
   ])("Should keep %s from running", (typed, written) => {
     expect(cell(typed)).toBe(written);
   });
 
-  it.each(["+55 (11) 91234-5678", "-12,5", "a=b", ""])(
-    "Should leave %s as it was typed",
-    (typed) => {
-      expect(cell(typed)).toBe(typed);
-    },
-  );
+  it.each([
+    "+55 (11) 91234-5678",
+    "+55 11 99999-9999, +55 11 3333-4444",
+    "+55 11 9999 / 3333",
+    "-12,5",
+    "a=b",
+    "",
+  ])("Should leave %s as it was typed", (typed) => {
+    expect(cell(typed)).toBe(typed);
+  });
 });

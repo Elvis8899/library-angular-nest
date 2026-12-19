@@ -275,7 +275,7 @@ saveSheets([sheetOf("Sales", columns, sales)], "sales", from, to);
 ```
 
 - Numbers stay numbers, so Excel writes them in its own language and sums them; `decimals` is how many they show. Days and moments are text as the screen writes them (`dayCell`, `momentCell`).
-- What people typed is always text: a cell starting with `=`, `+`, `-` or `@` is stored as text and marked so (Excel's `'`), and editing it doesn't turn it into a formula.
+- What people typed is always text: a cell starting with `=`, `+`, `-` or `@` (full-width ones too), a tab or a line break is stored as text and marked so (Excel's `'`), and editing it doesn't turn it into a formula.
 - Sheet names are cut to Excel's 31 characters, without the ones it refuses, and kept apart when two come out the same.
 - `readXlsx(bytes)` gives each sheet's rows of cells that hold something (`col`, `text`, `value`), `textsOf(row)` a row's texts; it throws `NotXlsxError` on anything else (an old `.xls`, a PDF). Finding a document's fields among them is the app's.
 

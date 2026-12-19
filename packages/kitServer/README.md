@@ -319,7 +319,7 @@ factory(FileStorage, [], () => new S3FileStorage(s3BucketOf(s3Settings(process.e
 
 ## CSV and PDF
 
-`csvFile(rows)` writes rows as the CSV Excel in Portuguese opens as it is: semicolons, decimals after a comma, marked as UTF-8. A cell is text, a number, `{ value, decimals: 2 }` for an amount, or null; `csvDay(day)` writes a day as 13/11/2026. Text that would run as a formula once opened (`=`, `+`, `-` or `@` first) starts with a `'`; a phone or a signed number stays as it was typed.
+`csvFile(rows)` writes rows as the CSV Excel in Portuguese opens as it is: semicolons, decimals after a comma, marked as UTF-8. A cell is text, a number, `{ value, decimals: 2 }` for an amount, or null; `csvDay(day)` writes a day as 13/11/2026. Text that would run as a formula once opened (`=`, `+`, `-` or `@` first, full-width ones too, a tab or a line break) starts with a `'`; phones, one or several in a cell, and a signed number stay as they were typed.
 
 `@elvis8899/kit-server/pdf` has `PdfRenderer`, a provider whose `render(document)` gives a PDF's bytes (a `TaskEither`) from pdfmake's definition (`PdfDocument`), in the Roboto pdfmake ships. `pdfmake` is an optional peer: the app that imports the entry installs it. Whatever a document was made from, it reads only its fonts from the disk and nothing from the network, so a logo comes in as a data URL. The documents' layouts are the app's.
 
