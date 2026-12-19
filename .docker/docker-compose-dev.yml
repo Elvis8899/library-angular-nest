@@ -2,7 +2,7 @@ name: "library-dev"
 
 services:
   nginx:
-    image: nginx:1.31.10
+    image: nginx:1.31.11
     # restart: always
     ports:
       - "3000:80"
@@ -75,7 +75,7 @@ services:
   # S3-compatible object storage (SeaweedFS) for the uploaded files; the API
   # creates its bucket. The tests reach it on localhost:8333
   storage:
-    image: chrislusf/seaweedfs:4.56
+    image: chrislusf/seaweedfs:4.57
     # Its Prometheus metrics on 9327
     command: mini -dir=/data -metricsPort=9327
     ports:
@@ -118,7 +118,7 @@ services:
   # Scrapes the API's metrics (app:9464, never behind nginx). Its data and
   # Grafana's survive a `down`
   prometheus:
-    image: prom/prometheus:v3.16.0
+    image: prom/prometheus:v3.17.0
     volumes:
       - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - library-prometheus:/prometheus
@@ -151,12 +151,12 @@ services:
 
   # Probes the site (nginx's /check/status) for the "site" job
   blackbox-exporter:
-    image: prom/blackbox-exporter:v0.29.1
+    image: prom/blackbox-exporter:v0.30.0
 
   # Comes with the Prometheus data source and the dashboards
   # (grafana/provisioning)
   grafana:
-    image: grafana/grafana:13.3.2
+    image: grafana/grafana:13.4.0
     volumes:
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
       - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
