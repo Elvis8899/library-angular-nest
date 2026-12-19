@@ -76,8 +76,12 @@ jobs:
           POSTGRES_USER: user
           POSTGRES_PASSWORD: password
           POSTGRES_DB: library-test
+        # Its data in memory: each run copies and drops a database per worker,
+        # which waits for the disk (14 s for the suite rather than 7, where it
+        # was measured)
         options: >-
-          --health-cmd pg_isready
+          --tmpfs /var/lib/postgresql
+          --health-cmd "pg_isready -U user"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
@@ -177,9 +181,10 @@ jobs:
         run: |
           bun run lint:check
           bun run lint:styles
-          # ng test doesn't check the specs' types
+          # The specs' types and templates, so ng test's build needn't check
+          # them again; bun run build checks the app's
           bun run typecheck
-          bun run test --watch=false
+          NG_BUILD_TYPE_CHECK=0 bun run test --watch=false
           bun run build
 
       - name: Upload coverage summary
