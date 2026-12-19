@@ -1,6 +1,7 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
 import { z } from "zod";
 import {
+  editQuery,
   optionalParam,
   page,
   PageQuery,
@@ -87,5 +88,31 @@ describe("common", () => {
       page?: number;
       limit?: number;
     }>();
+  });
+});
+
+describe("editQuery", () => {
+  const query = editQuery("O editFingerprint do livro");
+
+  it("Should ask for the fingerprint its form opened with, described by the app", () => {
+    const editFingerprint = "xarJw78lXdaxnnQV";
+    expect(query.parse({ editFingerprint })).toEqual({ editFingerprint });
+    expect(query.safeParse({}).success).toBe(false);
+    expect(query.safeParse({ editFingerprint: "x".repeat(33) }).success).toBe(
+      false,
+    );
+    expect(query.shape.editFingerprint.description).toBe(
+      "O editFingerprint do livro",
+    );
+    expectTypeOf<QueryParams<typeof query>>().toEqualTypeOf<{
+      editFingerprint: string;
+    }>();
+  });
+
+  it("Should let a save leave it out where the app accepts that", () => {
+    expect(query.partial().parse({})).toEqual({});
+    expectTypeOf<
+      QueryParams<ReturnType<typeof query.partial>>
+    >().toEqualTypeOf<{ editFingerprint?: string }>();
   });
 });

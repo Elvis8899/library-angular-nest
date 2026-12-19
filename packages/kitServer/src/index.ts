@@ -116,6 +116,16 @@ export {
   type DomainErrorOptions,
   type ErrorText,
 } from "./domain/domain.errors.js";
+// Saves over someone else's change, refused
+export {
+  editGuard,
+  inOrder,
+  type EditGuard,
+  type EditGuardOptions,
+  type EditedFields,
+  type EditedForm,
+  type Revision,
+} from "./domain/editGuard.js";
 export { domainErrorBody } from "./http/errorAnswers.js";
 export {
   HttpError,

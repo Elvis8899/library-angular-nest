@@ -17,6 +17,7 @@ Part of the `@elvis8899/kit-*` packages, which share one version number (see [`p
 - **Pipeline helpers**: the fp-ts modules (`FPF`, `RTE`, `TE`, `E`, `O`, …), `perform(port).method(…)` (a port's TaskEither methods as logged steps), `orFail`, `orConflict`, `allRTE`, `bindAll`, `inputRTE`, `inputsRTE`, `validateWith`, `executeTask`, `executeTasks`, `publishRTE`, `nothingChangedRTE`.
 - **Events**: `DomainEventPublisher` (each event checked against the app's schema, subscribers awaited, their errors logged), `onDomainEvent(key, Provider, handle)`, `afterCommand(Command, Provider, handle)`, and the `DomainEvents` interface an app merges its events into.
 - **Errors**: `domainError(kind, code, text)` and `changedMeanwhileError(code, text)` (one class per error, a `DomainErrorClass` of `DomainError`s; the code's HTTP status comes from its kind), `HttpError` with `unauthorized()`, `forbidden()`, `unprocessable()`, `tooManyRequests()`.
+- **Edits**: `editGuard({ changed })` gives `editedForm`, `takeAsRead` and `ifAsRead`, which refuse a save over someone else's change ([Edits over someone else's change](#edits-over-someone-elses-change)).
 - **HTTP**: `bindRoutes(tag, routes, bindings)` (every route of a table bound: its OpenAPI texts, `public`, `checks`, `rateLimit`, `headers`, and `run: bind(UseCase, (call, request) => input)` or `bindBy({...}, choose)`), `RouteCheck`, the `BindingOptions` interface an app merges its own binding fields into, `serveApi(options)` (which writes the OpenAPI document), `readUpload(request, maxBytes)`, `FileContent` for a route answering a file's bytes (served under its `name` to open in the browser, or without one as it is), `attemptLimit({ name, max, windowSeconds, keyFields, message })` for a binding's `rateLimit` (attempts per client IP and the body's key fields, each use naming what it limits and saying so in its 429; its counters' key, `attemptKey`, is `name:ip:fields…`, each field lowercased, and `name:ip` without key fields).
 - **Repositories**: `portBindings(DatabaseToken)` gives `portBinding({ port, real, fake, reads?, exported? })` (a port's adapters, declared once beside it, its Reads and what its module exports checked to be classes the port extends), `repositoryOf` (the owner module's binding, the port to its database repository), `readsOf` (the Reads another module takes, over a repository of its own, one provider per binding whichever module lists it) and `exportedOf`; `FakeRows<Entity>` (a fake's rows by id, in insertion order: `given`, `held`, and `read`, `readById`, `first`, `pageOf` for its methods), `uniqueKeys<T>()({ key: { key, error } })` with `clashOf`, `ensureFree`, `repeatedKey`, `afterWrite` and `scoped` (a row's unique keys declared once, which the domain's checks, the fake and the Prisma adapter all read), `validateRows`, `validateMaybeRow`, `loadPage`, `Paginated`, `PageWindow`, `PageRequestSchema` (a page's query as the window of its rows, for a query's input) with `PaginatedQueryParams<Filters>` (what a paginated read takes), `RowValidator`, and `unknownException` (a 500 coded `unknown`, its cause kept for the logs, its text in Portuguese and English).
 - **Infrastructure**: `createAppLog({ name, level, pretty? })` (the app's one pino: `requestLog` for `serveApi`, `logger` for the container, [Logs](#logs)), `Logger` (its lines carrying the request being answered), `Clock` with `SystemClock(timeZone)` and `clockProviders(timeZone)`, `RealUUIDGeneratorService`, `UUID`.
@@ -281,6 +282,61 @@ export class FakeUserRepository extends FakeRows<User> implements UserRepository
 }
 ```
 
+## Edits over someone else's change
+
+An edit form sends every field as it was when opened, so saving one over a change made meanwhile undoes that change unseen. `editGuard` refuses it. The record's answer carries a fingerprint of just what its form edits (16 characters, made only by the API), the save sends it back in the query string, and it's refused when those fields are no longer what they were. A change of anything else on the record (a stock, a status) refuses nobody, and a save that would leave the fields as they are passes, so one sent twice does.
+
+The app makes its guard once, with its own error:
+
+```ts
+// shared/utils/editGuard.ts
+export class EditedMeanwhileException extends changedMeanwhileError("edit.changedMeanwhile", "Outra pessoa alterou estes dados enquanto você os editava.") {}
+
+export const { editedForm, takeAsRead, ifAsRead } = editGuard({ changed: () => new EditedMeanwhileException() });
+
+// contracts: what Swagger says of it is the app's too
+export const EditFingerprint = editFingerprint("Uma marca do que o formulário edita"); // in the record's answer
+export const EditQuery = editQuery("O editFingerprint do registro como o formulário o abriu"); // the route's query
+```
+
+Then each edit form has a declaration, its guard in the use case and a conditional write:
+
+```ts
+// domain: every field of the request, with how the stored record holds it
+export const bookForm = editedForm(BookRequest)<Book>({
+  title: true, // the record's field of that name
+  authorIds: ({ authors }) => authors.map(({ id }) => id),
+  chapters: ({ chapters }) => inOrder(chapters), // a list in any order is the same one, unless the form orders it
+  confirmSimilar: null, // the record doesn't hold it
+});
+
+// the view
+editFingerprint: bookForm.fingerprint(book),
+
+// the command: Input = z.object({ id: UUID, book: BookRequest, ...EditQuery.shape })
+RTE.bind("after", ({ before }) => RTE.fromEither(FPF.pipe(changeBook(book, now)(before), bookForm.guard(editFingerprint, before)))),
+RTE.tap(({ before, after }) => perform(this.books).save(after, before.updatedAt)),
+
+// the Prisma repository: the row only as read, or of two saves at the same moment both would pass
+save = (book: Book, read?: Date) =>
+  transactionTask(this.prisma, async (tx) => {
+    await takeAsRead(read, (updatedAt) => tx.book.updateMany({ where: { id: book.id, updatedAt }, data: { updatedAt: book.updatedAt } }));
+    await tx.book.upsert({ … });
+  });
+
+// its fake
+save = (book: Book, read?: Date) => ifAsRead(this.rows.get(book.id)?.updatedAt, read, () => this.saveRow(book));
+```
+
+- **A field the form doesn't cover** doesn't compile, and where the types can't see it, the form's file doesn't load.
+- **The row read** is told by its revision: an `updatedAt`, or a `version` every write counts up. Each write must move it, so an `updatedAt` comes from the clock, and its column keeps milliseconds as a `Date` does (Prisma's `timestamp(3)`). `takeAsRead` without a `read` writes whatever is there: a new row, a write that isn't a form's. A repository whose writes are already conditional, with an error of its module's own (`ensureWritten(…, billChanged)`), needs only the form's guard.
+- **An outcome that holds more than the record** says where it is: `bookForm.guard(editFingerprint, before, ({ after }) => after)`.
+- **A save without a fingerprint** passes only while there's no record yet (`before` is null, or has none of the form's fields), which a route that also adds the record needs: its query is `EditQuery.partial()`. While tabs from before the app had fingerprints may still be open, `editGuard({ changed, acceptMissing: true })`, with every `EditQuery` partial, takes theirs: for the deploy that brings the guard, and gone in the next.
+- **Two forms on a record** are two declarations, each with a fingerprint of its own name in the answer; both travel as `editFingerprint`.
+- **What's hashed stays the same** across the kit's versions, since open tabs hold fingerprints through a deploy: a change of it is a breaking one.
+
+The form stays open when refused, with what was typed and the API's message. Its spec is `expectStaysWhenRefused`'s (`@elvis8899/kit-angular-testing`), the use case's `editGuardCases`' and the repository's `savedAsReadProblems`' ([Testing](#testing)).
+
 ## Prisma
 
 `@elvis8899/kit-server/prisma` holds the database helpers of an app on Prisma 7 through its pg adapter. They are structural: each reads the shape of what it's given (a model's delegate, `$transaction`, `$executeRawUnsafe`) and of Prisma's errors (their `code` and the pg adapter's `meta.driverAdapterError`), and imports nothing of Prisma, so the kit takes no Prisma dependency, not even a peer one, and a client extended with `$extends` works as the generated one does.
@@ -398,6 +454,7 @@ export class FakeAuditLog extends MemoryAuditLog<AuditedSection> {
 - **Metrics**: `useCaseRuns(metrics, "RenameBook")` (`{ ok: 2, notFound: 1 }`) and `requestsTo(metrics, "GET", "/v1/books/:id")` (`{ "200": 1 }`) read what was counted.
 - **Every use case's run**: `runChecks(...checks)` is the specs' `UseCaseObserver`, which the harnesses give each container (`container.override(UseCaseObserver, checks)`, or `handlerContainer`'s `observer`); its `ready()` reads what the checks need, once per worker, and `failures()` takes the failures of the test that just ran. The checks: `changeCheck({ eventKey, exempt })` (a command that succeeded published `eventKey`, or said it changed nothing with `nothingChangedRTE`; `exempt` names the commands that change no screen) and `routeErrorCheck(modules, { user })` (a refusal is one the run's own route documents in its contract's `errors`: its route is the one whose binding's literals the run's input holds, found by calling each binding with a request standing for any, uploads included; `user` builds the user the app's checks set, from a text standing for any value). `RunCheck` is the shape of an app's own.
 - **The app as a whole**: `unservedRoutes(modules, tables)` (the modules serve the contracts' tables exactly), `undocumentedRoutes(document, tables, prefix)` (the OpenAPI document has each route), `unprovidedUseCases(container, files)` (the container builds every command and query the files export), `domainErrorProblems(files, { locales })` (each domain error class is the kind and code it declares, its message readable and, where the app names its languages, written in each, every factory builds one from anything, no two share a code) and `moduleBoundaries(modules, { shared, open })` (each class takes only its module's providers, the shared module's, the `open` tokens, the container and its module's `uses`; the shared module takes nothing of the others'; every use is another module's provider that some class takes; no two modules share a name). `moduleExports({ dir, pattern, load })` reads the files these take, each loaded by the app's own `import()` so its aliases resolve (``load: (path) => import(/* @vite-ignore */ `@modules/${path}`)``, as `findPortBindings`' below).
+- **Edits**: `editGuardCases({ form, stored, send, mine, theirs, elsewhere? })` tries an edit form's guard through its use case, a test for each case (a save over someone else's change refused, one sent again let through, one after a change `elsewhere` on the record too), and `savedAsReadProblems({ stored, save })` a repository's save of the row only as read, for a port's suite, [below](#edit-forms).
 - **The sources and the database**: `uniqueIndexProblems({ migrations, sources, unbreakable })` (every unique index the migrations leave, partial ones included, has its domain error) and `moduleSeamProblems({ modules, schema, owners, allowed })` (no module imports another's repository port, names another's table or closes an import cycle), [below](#the-sources-and-the-database).
 - **E2e calls**: `e2eClient(tables, http, { prefix })`, the typed client of the app's route tables over an HTTP agent (`http`, any agent of the shape `E2eAgent`: supertest's `request(app.server)` is one, which the kit doesn't depend on). `api.get | post | put | delete(path, request?, { headers }?)` call a route by method and path as kit-angular's `ApiService` does (the path, parameters, query string, body or upload typed by the route; a query parameter left out, null or blank isn't sent, a `Date` goes as its ISO text; an upload's file is `{ name, bytes }`), expect its status (201, 204 or 200) and answer the body read with its contract (`RouteSent`), failing with what the API answered otherwise. A field the contract doesn't have fails the call too, named with its route (`GET users/:id answers fields its contract doesn't have: password`; `lines[].cost` inside a list, `prices.*.cost` in a record): the API sends a use case's answer as it is, and a contract only drops what it doesn't know. A union's answer is held to the option that fits it best, a codec's or a transform's to what it reads, and nothing is extra where the contract takes anything (`z.unknown()`, a loose object). `onExtraFields` lists them instead ([below](#finding-every-extra-field)); `api.download` and `api.downloadPost` answer a `content` route's bytes with their type and disposition (`FileAnswer`); `refusal.get | post | put | delete` make the same calls expecting a refusal (from 400) and answer its `Refusal` (`{ status, code?, details? }`, the code typed by the route's `errors`: a check's 403 or an input-shape 422 has only its status). A body its contract refuses goes through the agent itself, since these are typed.
 - **Harnesses**: `handlerContainer({ defaults, providers, observer })` (a spec's container: the app's defaults, the spec's providers replacing them, the run checks), `typedGet`, `findPortBindings({ dir, pattern, load })` (every `portBinding` the matching files export, each once), `fakeProviders(bindings)` (each port, its Reads and what it exports bound to its fake, the fake under its own class too) and `realProviders(bindings)` (to its database repository, beside the database's token: a port suite's other side), `workerDatabaseUrl(base, run, worker)` (a test worker's copy of the test database), `resetDatabase(db, Object.values(Prisma.ModelName))` (every model's table emptied, Postgres' `TRUNCATE … CASCADE`: a spec's database before each test; structural, so `/testing` takes no Prisma either), `MemoryRefreshSessions` (the sessions' store in memory, `find(id)` reading one; `/sessions` exports it too, for a port binding's fake), and `boundRoute`, `checkedRequest` and `passes` for a `RouteCheck`'s spec. `routeUseCases(modules, options)` lists each route's use cases with their literals (`presentLiteral` for what the request gave), for a spec of the app's bindings.
@@ -433,6 +490,35 @@ it("Should keep every module to its uses", () => {
 ```
 
 The failures wait on `globalThis`, so a setup file a runner loads again before each spec file (Vitest with `isolate: false`) and the harnesses that kept the first instance share them.
+
+### Edit forms
+
+```ts
+// test/util/editGuards.ts: each case on the data the spec's beforeEach makes
+export const itGuardsEdits = <Row, Fields>(route: string, edit: GuardedEdit<Row, Fields>) => {
+  it.each(editGuardCases(edit))(`Should $name (${route})`, async ({ problems }) => {
+    expect(await problems()).toEqual([]);
+  });
+};
+
+// a module's spec
+itGuardsEdits("updateBook", {
+  form: bookForm,
+  stored: () => ctx.books.findById(bookId(1)),
+  send: (title: string, editFingerprint) => ctx.update.execute({ id: bookId(1), book: { title }, editFingerprint }),
+  mine: "Dom Casmurro",
+  theirs: "Quincas Borba",
+  elsewhere: () => ctx.receive.execute({ id: bookId(1), copies: 2 }), // a change the form doesn't edit
+});
+
+// the port's suite, on the fake and on the database
+expect(
+  await savedAsReadProblems({
+    stored: () => ctx.books.findById(bookId(1)),
+    save: ({ updatedAt }) => ctx.books.save(book(1), updatedAt),
+  }),
+).toEqual([]);
+```
 
 ### The sources and the database
 

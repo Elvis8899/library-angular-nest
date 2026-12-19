@@ -95,6 +95,14 @@ it("Should save the book", () => {
 
 `apiCall(of(x))`: an Observable typed as an `ApiCall` that may fail with any code, for a spec that mocks a service whose methods answer `ApiCall`s (a plain Observable lacks the codes its type carries).
 
+## Edit forms
+
+`expectStaysWhenRefused({ put, save, notify, close?, editFingerprint, code })` tries an edit form whose record someone else changed meanwhile: the route (`put`, its `api.fn("PUT books/:id")`) refuses as kit-server's `editGuard` does, with the app's `code`, and the form must have sent the fingerprint it opened with, stayed open (`close`, its mock, not called) and shown the API's message (`notify.errorMessage`). Change the form first, then call it; an app wraps it with its own code.
+
+```ts
+expectStaysWhenRefused({ put: update, save: () => spectator.click("button[name='save']"), notify, close, editFingerprint: "as-read", code: "edit.changedMeanwhile" });
+```
+
 ## The browser
 
 - `screenSizeTesting()`, in a `describe`: `providers: [screenSize.provider]` stands in for the `BreakpointObserver` kit-angular's `injectIsSmallScreen` asks; each test starts on a desk, `screenSize.small()` makes it a phone and `small(false)` a desk again.

@@ -54,6 +54,24 @@ export const optionalParam = <T extends z.ZodType>(schema: T) =>
     schema.optional(),
   );
 
+/**
+ * In a record's answer, what its edit form opened it with: kit-server's
+ * `editGuard` makes it, and the form sends it back as it came (`editQuery`).
+ * `description` is what the OpenAPI document says of it.
+ */
+export const editFingerprint = (description: string) =>
+  z.string().max(32).describe(description);
+
+/**
+ * An edit route's query string: the record's fingerprint as its form opened
+ * it, so a save over someone else's change is refused. The description is the
+ * app's, as the error it's refused with. The save may leave it out where the
+ * app accepts that with `.partial()` (tabs from before it had fingerprints,
+ * a route that also adds the record).
+ */
+export const editQuery = (description: string) =>
+  z.object({ editFingerprint: editFingerprint(description) });
+
 /** A query string's contract, for code that takes any of them. */
 export type QueryContract = z.ZodObject;
 

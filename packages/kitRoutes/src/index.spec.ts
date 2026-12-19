@@ -12,6 +12,8 @@ describe("kit-routes", () => {
       "contractRef",
       "contractSchemas",
       "contracts",
+      "editFingerprint",
+      "editQuery",
       "oneOf",
       "optionalParam",
       "page",
