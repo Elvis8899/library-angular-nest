@@ -50,6 +50,10 @@ const findings = async (config: OxlintConfig) => {
 };
 
 const unused = "Unused eslint-disable directive (no problems were reported).";
+// Every rule off, the kit's that asks why too
+const bare = ["unicorn(no-abusive-eslint-disable)"];
+// Three directives, the others described or not one
+const noReason = Array.from({ length: 3 }, () => "kit(require-description)");
 
 describe("kitOxlintConfig", () => {
   it("Should find what the kit forbids, type-aware, and what the options add", async () => {
@@ -65,11 +69,12 @@ describe("kitOxlintConfig", () => {
         }),
       ),
     ).toEqual({
-      "src/abusiveDisable.ts": [unused, "unicorn(no-abusive-eslint-disable)"],
+      "src/abusiveDisable.ts": bare,
       "src/BadFolder/inside.ts": ["check-file(folder-naming-convention)"],
       "src/cast.ts": ["typescript(consistent-type-assertions)"],
       "src/logged.ts": ["eslint(no-console)"],
       "src/nested/parentImport.ts": ["eslint(no-restricted-imports)"],
+      "src/noReason.ts": noReason,
       "src/relative.ts": ["eslint(no-restricted-imports)"],
       "src/setter.ts": ["kit(no-setters)"],
       "src/unsafe.ts": ["typescript(no-unsafe-member-access)"],
@@ -80,10 +85,11 @@ describe("kitOxlintConfig", () => {
 
   it("Should leave out what isn't asked for", async () => {
     expect(await findings(kitOxlintConfig())).toEqual({
-      "src/abusiveDisable.ts": [unused, "unicorn(no-abusive-eslint-disable)"],
+      "src/abusiveDisable.ts": bare,
       "src/logged.ts": ["eslint(no-console)"],
       "src/matchers.spec.ts": ["typescript(no-unsafe-member-access)"],
       "src/nested/parentImport.ts": ["eslint(no-restricted-imports)"],
+      "src/noReason.ts": noReason,
       "src/relative.ts": ["eslint(no-restricted-imports)"],
       "src/setter.ts": ["kit(no-setters)"],
       "src/unsafe.ts": ["typescript(no-unsafe-member-access)"],
@@ -111,11 +117,12 @@ describe("kitOxlintConfig", () => {
 
   it("Should bring a kit-server app's bans and relaxations with the server preset", async () => {
     expect(await findings(kitOxlintConfig({ preset: "server" }))).toEqual({
-      "src/abusiveDisable.ts": [unused, "unicorn(no-abusive-eslint-disable)"],
+      "src/abusiveDisable.ts": bare,
       "src/cast.ts": ["typescript(consistent-type-assertions)"],
       "src/logged.ts": ["eslint(no-console)"],
       "src/matchers.spec.ts": ["typescript(no-unsafe-member-access)"],
       "src/nested/parentImport.ts": ["eslint(no-restricted-imports)"],
+      "src/noReason.ts": noReason,
       "src/relative.ts": ["eslint(no-restricted-imports)"],
       "src/setter.ts": ["kit(no-setters)"],
       "src/unsafe.ts": ["typescript(no-unsafe-member-access)"],
@@ -148,9 +155,10 @@ describe("kitOxlintConfig", () => {
   it("Should bring a kit-angular app's rules and relaxations with the Angular preset", async () => {
     // The specs are spec files; angular-eslint's plugin loads
     expect(await findings(kitOxlintConfig({ preset: "angular" }))).toEqual({
-      "src/abusiveDisable.ts": [unused, "unicorn(no-abusive-eslint-disable)"],
+      "src/abusiveDisable.ts": bare,
       "src/logged.ts": ["eslint(no-console)"],
       "src/nested/parentImport.ts": ["eslint(no-restricted-imports)"],
+      "src/noReason.ts": noReason,
       "src/relative.ts": ["eslint(no-restricted-imports)"],
       "src/setter.ts": ["kit(no-setters)"],
       "src/unsafe.ts": ["typescript(no-unsafe-member-access)"],
@@ -206,7 +214,10 @@ describe("oxlintRestrictedImports", () => {
 
 describe("the kit's Oxlint plugin", () => {
   it("Should report setters, not getters or methods", () => {
-    const context: RuleContext = { report: vi.fn() };
+    const context: RuleContext = {
+      report: vi.fn(),
+      sourceCode: { getAllComments: () => [] },
+    };
     const visit = kitPlugin.rules["no-setters"].create(context);
     const setter = { type: "MethodDefinition", kind: "set" };
 
@@ -218,5 +229,36 @@ describe("the kit's Oxlint plugin", () => {
       node: setter,
       messageId: "setter",
     });
+  });
+
+  it("Should ask each directive that turns rules off why, and only those", () => {
+    const loc = {};
+    const reported = (value: string) => {
+      const report = vi.fn<RuleContext["report"]>();
+      kitPlugin.rules["require-description"]
+        .create({
+          report,
+          sourceCode: { getAllComments: () => [{ value, loc }] },
+        })
+        .Program();
+      return report.mock.calls.map(([problem]) => problem);
+    };
+
+    for (const value of [
+      " eslint-disable",
+      " eslint-disable no-console, no-labels ",
+      " eslint-disable-next-line no-console",
+      "oxlint-disable-line no-console --",
+      " oxlint-disable-next-line no-console --  ",
+    ])
+      expect(reported(value), value).toEqual([{ loc, messageId: "noReason" }]);
+    for (const value of [
+      " eslint-disable-next-line no-console -- the command's output",
+      "\n  oxlint-disable no-console\n  -- the command's output\n",
+      " eslint-enable no-console",
+      " eslint-disabled rules are listed here",
+      "* eslint-disable no-console",
+    ])
+      expect(reported(value), value).toEqual([]);
   });
 });

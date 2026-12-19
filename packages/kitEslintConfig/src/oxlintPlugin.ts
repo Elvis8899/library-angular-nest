@@ -6,8 +6,16 @@ interface Node {
   kind?: string;
 }
 
+interface Comment {
+  value: string;
+  loc: unknown;
+}
+
 export interface RuleContext {
-  report: (problem: { node: Node; messageId: string }) => void;
+  report: (
+    problem: { messageId: string } & ({ node: Node } | { loc: unknown }),
+  ) => void;
+  sourceCode: { getAllComments: () => Comment[] };
 }
 
 // kitConfig's `MethodDefinition[kind='set']` in no-restricted-syntax
@@ -25,4 +33,31 @@ const noSetters = {
   }),
 };
 
-export default { meta: { name: "kit" }, rules: { "no-setters": noSetters } };
+// eslint-comments' rule of that name, whose rules throw when they report
+// under Oxlint's JS plugins. It asks a directive that turns rules off, not
+// the one that turns them on again
+const directive = /^\s*(?:eslint|oxlint)-disable(?:-next-line|-line)?(?:\s|$)/;
+const described = /\s-{2,}\s+\S/;
+const requireDescription = {
+  meta: {
+    type: "suggestion",
+    docs: { description: "A disable directive says why" },
+    messages: {
+      noReason:
+        "Say why the rule is off here: `eslint-disable-next-line some-rule -- the reason`.",
+    },
+    schema: [],
+  },
+  create: (context: RuleContext) => ({
+    Program: () => {
+      for (const { value, loc } of context.sourceCode.getAllComments())
+        if (directive.test(value) && !described.test(value))
+          context.report({ loc, messageId: "noReason" });
+    },
+  }),
+};
+
+export default {
+  meta: { name: "kit" },
+  rules: { "no-setters": noSetters, "require-description": requireDescription },
+};

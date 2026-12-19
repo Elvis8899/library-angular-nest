@@ -225,8 +225,8 @@ const namingOverride = (naming: NamingOptions): OxlintOverride => ({
  * TypeScript 7, outside Node's heap): `kitConfig`'s rules in Oxlint's names
  * (`oxlintBase`, generated from it), its bans (relative imports and the
  * app's, labels, `with`, setters through the kit's plugin), unused disable
- * directives and a bare `eslint-disable` as errors, the preset's bans and
- * relaxations, and the options' additions. Neither ESLint nor TypeScript 6
+ * directives, a bare `eslint-disable` and one that doesn't say why as
+ * errors, the preset's bans and relaxations, and the options' additions. Neither ESLint nor TypeScript 6
  * is needed.
  *
  *   // oxlint.config.mts
@@ -266,6 +266,7 @@ export const kitOxlintConfig = (
       "no-restricted-imports": oxlintRestrictedImports(restrictedImports),
       "no-labels": "error",
       "kit/no-setters": "error",
+      "kit/require-description": "error",
       "unicorn/no-abusive-eslint-disable": "error",
       ...((options.noTypeAssertions ?? preset.noTypeAssertions) && {
         "typescript/consistent-type-assertions": [
