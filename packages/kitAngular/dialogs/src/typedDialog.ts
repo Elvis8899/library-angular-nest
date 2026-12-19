@@ -1,4 +1,5 @@
 import {
+  DestroyRef,
   Directive,
   inject,
   Injectable,
@@ -11,6 +12,7 @@ import {
   MatDialogConfig,
   MatDialogRef,
 } from "@angular/material/dialog";
+import { ɵOPEN_DIALOGS } from "@elvis8899/kit-angular";
 import { map, Observable } from "rxjs";
 
 // The factory Angular generates has a fallback for building the class
@@ -26,6 +28,13 @@ export abstract class StronglyTypedDialog<DialogData, DialogResult> {
     inject<
       MatDialogRef<StronglyTypedDialog<DialogData, DialogResult>, DialogResult>
     >(MatDialogRef);
+
+  constructor() {
+    const open = inject(ɵOPEN_DIALOGS);
+    const { id } = this.dialogRef;
+    open.set(id, { screen: this, ref: this.dialogRef });
+    inject(DestroyRef).onDestroy(() => open.delete(id));
+  }
 }
 
 /** MatDialog, opening a StronglyTypedDialog with its data and answering its

@@ -1,32 +1,17 @@
 import { inject, Injectable } from "@angular/core";
+import { CanDeactivateFn } from "@angular/router";
 import {
-  CanDeactivateFn,
-  ChildrenOutletContexts,
-  NavigationEnd,
-  NavigationError,
-  Router,
-} from "@angular/router";
-import { BrowserLogin, ɵHeldBackStrategy } from "@elvis8899/kit-angular";
+  BrowserLogin,
+  ɵChangedPage,
+  ɵHeldBackStrategy,
+  type ɵHasUnsavedChanges,
+} from "@elvis8899/kit-angular";
 import { injectKitTexts } from "@elvis8899/kit-angular/i18n";
-import { first, Observable } from "rxjs";
+import { Observable } from "rxjs";
 import { ConfirmDialog } from "../confirmDialog/confirm.dialog.component";
 
 /** A screen or a dialog that tells whether its changes are saved. */
-export interface HasUnsavedChanges {
-  hasUnsavedChanges(): boolean;
-}
-
-export const tellsItsChanges = (screen: unknown): screen is HasUnsavedChanges =>
-  typeof screen === "object" &&
-  screen !== null &&
-  "hasUnsavedChanges" in screen;
-
-// The page shown: the innermost outlet's
-const pageOf = (contexts: ChildrenOutletContexts): unknown => {
-  const context = contexts.getContext("primary");
-  if (!context?.outlet?.isActivated) return null;
-  return pageOf(context.children) ?? context.outlet.component;
-};
+export type HasUnsavedChanges = ɵHasUnsavedChanges;
 
 /**
  * The page with changes not saved (a form's), and its question before
@@ -37,14 +22,11 @@ const pageOf = (contexts: ChildrenOutletContexts): unknown => {
  */
 @Injectable({ providedIn: "root" })
 export class UnsavedPage {
-  private readonly _contexts = inject(ChildrenOutletContexts);
-  private readonly _router = inject(Router);
+  private readonly _page = inject(ɵChangedPage);
   private readonly _confirm = inject(ConfirmDialog);
   private readonly _back = inject(ɵHeldBackStrategy);
   private readonly _texts = injectKitTexts().unsavedChanges;
   private _asking = false;
-  // The page its person agreed to leave, until it's left
-  private _discarded: unknown = null;
 
   /** Whether Back's question is open. */
   get isAsking(): boolean {
@@ -52,12 +34,11 @@ export class UnsavedPage {
   }
 
   isChanged(): boolean {
-    const page = pageOf(this._contexts);
-    return tellsItsChanges(page) && page.hasUnsavedChanges();
+    return this._page.isChanged();
   }
 
   isDiscarded(page: unknown): boolean {
-    return page === this._discarded;
+    return this._page.isDiscarded(page);
   }
 
   ask(): Observable<boolean> {
@@ -71,21 +52,12 @@ export class UnsavedPage {
 
   /** Asks about a Back that was held, and goes on with it once it's agreed. */
   askOnBack() {
-    const page = pageOf(this._contexts);
+    const page = this._page.shown;
     this._asking = true;
     this.ask().subscribe((leaves) => {
       this._asking = false;
       if (!leaves) return;
-      this._discarded = page;
-      this._router.events
-        .pipe(
-          first(
-            (event) =>
-              event instanceof NavigationEnd ||
-              event instanceof NavigationError,
-          ),
-        )
-        .subscribe(() => (this._discarded = null));
+      this._page.discard(page);
       this._back.goOn();
     });
   }

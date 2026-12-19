@@ -1,8 +1,7 @@
 import { DOCUMENT } from "@angular/common";
 import { inject, Injectable } from "@angular/core";
 import { MatDialogRef } from "@angular/material/dialog";
-import { ɵHeldBackStrategy } from "@elvis8899/kit-angular";
-import { tellsItsChanges } from "./unsavedPage";
+import { ɵHeldBackStrategy, ɵtellsItsChanges } from "@elvis8899/kit-angular";
 
 // What the dialog of this id shows now
 const shows = (document: Document, id: string, selector: string): boolean =>
@@ -14,7 +13,7 @@ export const isDialogChanged = (
   dialog: unknown,
   id: string,
 ): boolean =>
-  tellsItsChanges(dialog)
+  ɵtellsItsChanges(dialog)
     ? dialog.hasUnsavedChanges()
     : shows(document, id, ".ng-dirty");
 

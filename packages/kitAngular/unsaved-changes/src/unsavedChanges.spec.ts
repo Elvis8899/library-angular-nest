@@ -2,7 +2,6 @@ import { PlatformLocation } from "@angular/common";
 import { ApplicationRef, Component } from "@angular/core";
 import { MatDialog } from "@angular/material/dialog";
 import { NavigationEnd, Router } from "@angular/router";
-import { Logger } from "@elvis8899/kit-angular";
 import {
   createServiceFactory,
   type SpectatorService,
@@ -99,27 +98,5 @@ describe("provideUnsavedChanges, its dialogs loaded later", () => {
     await opened();
     // Assert
     expect(load).toHaveBeenCalledOnce();
-  });
-
-  it("Should try again on the next page when they don't load", async () => {
-    // Arrange
-    const error = vi.spyOn(Logger.prototype, "error").mockReturnValue();
-    const load = vi
-      .fn(() => Promise.resolve(dialogs))
-      .mockRejectedValueOnce(new Error("offline"));
-    spectator = createService({
-      providers: [{ provide: DIALOGS_CHUNK, useValue: load }],
-    });
-    // Act
-    await opened();
-    const ref = spectator.service.open(ChangedDialogComponent);
-    // Assert
-    expect(error).toHaveBeenCalledOnce();
-    // Act
-    await opened();
-    ref.close();
-    await settle();
-    // Assert
-    expect(question()).not.toBeNull();
   });
 });

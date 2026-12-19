@@ -38,4 +38,10 @@ export * from "./utils/saving";
 export * from "./utils/smallScreen";
 export * from "./utils/startFrom";
 // The other entries' own, not the apps'
+export {
+  ChangedPage as ɵChangedPage,
+  tellsItsChanges as ɵtellsItsChanges,
+  type HasUnsavedChanges as ɵHasUnsavedChanges,
+} from "./navigation/changedPage";
 export { HeldBackStrategy as ɵHeldBackStrategy } from "./navigation/heldBack.strategy";
+export { OPEN_DIALOGS as ɵOPEN_DIALOGS } from "./navigation/openDialogs";
