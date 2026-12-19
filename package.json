@@ -27,6 +27,7 @@
     "kit:test": "bun run kit:peers && bun run --cwd packages/kitRoutes test && bun run --cwd packages/kitServer test && bun run --cwd packages/kitEslintConfig test && bun run --cwd packages/kitAngular test && bun run --cwd packages/kitAngularTesting test",
     "kit:format": "bun run --cwd packages/kitRoutes format && bun run --cwd packages/kitServer format && bun run --cwd packages/kitEslintConfig format && bun run --cwd packages/kitAngular format && bun run --cwd packages/kitAngularTesting format",
     "kit:format:check": "bun run --cwd packages/kitRoutes format:check && bun run --cwd packages/kitServer format:check && bun run --cwd packages/kitEslintConfig format:check && bun run --cwd packages/kitAngular format:check && bun run --cwd packages/kitAngularTesting format:check",
+    "updates": "bun packages/kitEslintConfig/src/updates/bin.ts",
     "changeset": "changeset",
     "kit:peers": "bun scripts/kitPeers.mjs",
     "kit:version": "changeset version && bun run kit:peers && bun install --lockfile-only",

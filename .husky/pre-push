@@ -1,0 +1,5 @@
+# At most once a week, a line when something has a newer version (bun run
+# updates). It never stops a push; Git's list of refs, the stdin, isn't its
+if command -v bun >/dev/null 2>&1; then
+  bun run --silent updates --reminder </dev/null || true
+fi

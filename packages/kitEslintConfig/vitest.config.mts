@@ -7,6 +7,8 @@ export default defineConfig({
     testTimeout: 60_000,
     coverage: {
       include: ["src/**/*.ts"],
+      // Only hands the process's own things to what the specs check
+      exclude: ["src/updates/bin.ts", "**/*.d.ts"],
       thresholds: {
         statements: 100,
         branches: 100,

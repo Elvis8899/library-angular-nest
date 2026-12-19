@@ -219,6 +219,9 @@
     "packages/kitEslintConfig": {
       "name": "@elvis8899/kit-eslint-config",
       "version": "0.7.0",
+      "bin": {
+        "kit-updates": "./dist/updates/bin.js",
+      },
       "devDependencies": {
         "@eslint/js": "^10.0.1",
         "@oxlint/migrate": "^1.98.0",

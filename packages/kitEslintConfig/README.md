@@ -1,6 +1,6 @@
 # @elvis8899/kit-eslint-config
 
-The lint config the kit's apps share. An app lints with Oxlint, type-aware, from a preset for what it is: `kitOxlintConfig({ preset: "server" })` for an API on `@elvis8899/kit-server`, `{ preset: "angular" }` for an Angular app on `@elvis8899/kit-angular`, which keeps ESLint only for its templates (`kitAngularTemplates()`). Both start from typescript-eslint's `strictTypeChecked` and `stylisticTypeChecked` with the relaxations the apps agree on, no relative imports (path aliases instead), and camelCase file and folder names with a role suffix (`createUser.command.ts`). `kitConfig`, the flat ESLint config the Oxlint rules are generated from, is still exported for an app that lints with ESLint.
+The lint config the kit's apps share, and `kit-updates`, the command that tells what has a newer version ([Updates](#updates)). An app lints with Oxlint, type-aware, from a preset for what it is: `kitOxlintConfig({ preset: "server" })` for an API on `@elvis8899/kit-server`, `{ preset: "angular" }` for an Angular app on `@elvis8899/kit-angular`, which keeps ESLint only for its templates (`kitAngularTemplates()`). Both start from typescript-eslint's `strictTypeChecked` and `stylisticTypeChecked` with the relaxations the apps agree on, no relative imports (path aliases instead), and camelCase file and folder names with a role suffix (`createUser.command.ts`). `kitConfig`, the flat ESLint config the Oxlint rules are generated from, is still exported for an app that lints with ESLint.
 
 ```bash
 bun add -D @elvis8899/kit-eslint-config oxlint oxlint-tsgolint eslint-plugin-check-file
@@ -137,6 +137,44 @@ Type-aware ESLint builds a TypeScript program in Node's heap: an app of a thousa
 - Prettier isn't a lint rule here: format with Prettier itself (a pre-commit hook).
 - Oxlint parses no Angular templates: an Angular app keeps ESLint for angular-eslint's template rules alone (`kitAngularTemplates()`: no type information, no `kitConfig`).
 
+## Updates
+
+`kit-updates` tells what Dependabot would, without waiting for it: the npm packages and Docker images with a newer version, and the known security problems. It's a script of the app's root `package.json`, run on Bun from there:
+
+```json
+"updates": "kit-updates"
+```
+
+```
+$ bun run updates
+npm packages (1)
+  env-var  7.5.0 → 8.0.0  backend
+
+Docker images (2)
+  certbot/certbot  v5.12.0 → v5.12.1  .docker/docker-compose.yml
+  dpage/pgadmin4   9.19.0 → 9.20.0    .docker/docker-compose-dev.yml, .docker/docker-compose.yml
+
+Security problems (1)
+  effect 3.20.0  high: Effect: ReDoS in Schema.TemplateLiteral compiled regex
+    through prisma; https://github.com/advisories/GHSA-7589-6fvf-x4pw
+
+What .github/dependabot.yml ignores isn't listed.
+```
+
+- **npm packages**: what the workspaces' `package.json`s and the root's overrides ask for, at the version `bun.lock` installs, against npm's latest release (no prereleases, and no deprecated version when the latest is held back).
+- **Docker images**: those the compose files, Dockerfiles, workflows and shell scripts name (`image:`, `FROM`, `docker run` or `podman run` lines, an `image=` variable), asked of their registries without a login. Only tags of the same shape count: the same prefix, number of parts and suffix, so `26-slim` is compared with `27-slim` alone. An image named at two versions is pointed out; variables, `localhost/` images and tags that aren't versions (`latest`) are skipped.
+- **Security problems**: npm's advisories for everything installed, as `bun audit` gives, with the dependencies that bring each package.
+- **What's held back on purpose** is `.github/dependabot.yml`'s `ignore`s, so there's one list to keep: `dependency-name` with its wildcards, `update-types` and `versions`, the `bun` and `npm` entries' for packages and the `docker` and `docker-compose` ones' for images, whichever their folders. `postgres`, `library/postgres` and `docker.io/library/postgres` are one image.
+- It exits with 0 whatever it finds, and with 1 when a check couldn't be made (a registry didn't answer), saying which.
+
+`--reminder` is for a pre-push hook: at most once a week it prints one line when there's something, `5 updates available, 1 security problem: bun run updates`. It always exits with 0, takes 8 seconds at most, and says nothing when it can't check (no internet), which it tries again on the next push. When it last checked is in the root's `node_modules/.cache/kit-updates/`. In `.husky/pre-push`, away from the hook's stdin, where Git lists what's pushed:
+
+```sh
+bun run --silent updates --reminder </dev/null || true
+```
+
+It lives in this package because it's the development tooling every app already has, in `devDependencies` alone: nothing of it reaches an app's server or bundle. It brings no dependency.
+
 ## Development
 
-`bun run build` (TypeScript 6, to `dist/`), `bun run typecheck` (TypeScript 7), `bun run test`: the specs lint the fixtures in `test/fixtures/` with both factories' configs, ESLint's and Oxlint's (the presets included), the templates in `test/templates/` with `kitAngularTemplates()`, and check that `oxlintBase` is `kitConfig`'s rules (`bun run oxlint:base` writes it again), 100% coverage.
+`bun run build` (TypeScript 6, to `dist/`), `bun run typecheck` (TypeScript 7), `bun run test`: the specs lint the fixtures in `test/fixtures/` with both factories' configs, ESLint's and Oxlint's (the presets included), the templates in `test/templates/` with `kitAngularTemplates()`, and check that `oxlintBase` is `kitConfig`'s rules (`bun run oxlint:base` writes it again), 100% coverage. They run on Bun, whose YAML, JSONC and version ranges `src/updates/` reads with; its specs answer for the registries.
